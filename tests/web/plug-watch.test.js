@@ -1,22 +1,29 @@
 // 12 Nov (Jamie: "when i put in a plug-in the sound stopped working for everything but the drums"): a trial plug-in (Pianoteq stops after 20
-// minutes) went silent and adding any plug-in reloaded it. While the song plays, a plug-in part that should sound but has been silent 4 seconds
-// is reloaded with its settings, once a minute at most.
+// minutes) went silent and adding any plug-in reloaded it. While the song plays, a plug-in part that stays silent through its notes gets a card.
 const {chromium}=require('playwright'), path=require('path'); const url='file://'+path.resolve(__dirname,'../../web/semitone-studio.html');
 (async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1600,height:950}}); const errs=[], fails=[]; p.on('pageerror',e=>errs.push(e.message)); const ok=(c,m)=>{ console.log((c?'ok   ':'FAIL ')+m); if(!c) fails.push(m); };
  await p.addInitScript(()=>{ window.__nlog=[]; const L={}; window.__JUCE__={backend:{emitEvent:(id,o)=>__nlog.push([id,o]),addEventListener:(id,fn)=>{(L[id]=L[id]||[]).push(fn);}}}; window.__fire=(id,o)=>(L[id]||[]).forEach(f=>f(o)); }); await p.goto(url); await p.waitForTimeout(1200);
  await p.evaluate(()=>__fire('st_init',{plugin:false,host:'',project:'',recent:[]})); await p.waitForTimeout(800);
- const r=await p.evaluate(()=>{ S.demo=false; S.parts.chords.sound='h:VST3-Pianoteq'; S.hostState={chords:'STATE'}; HOSTS.names={1:'Pianoteq 9'}; window.engineOwns=()=>true; window.posAt=()=>({si:1,beat:0}); S.playing=true; MTN.ch=Array(24).fill(0); __nlog.length=0;
-  pwTick(); const first=__nlog.filter(x=>x[0]==='st_host_load').length; PW.quiet.chords=Date.now()-4500; pwTick(); const loads=__nlog.filter(x=>x[0]==='st_host_load'); PW.quiet.chords=Date.now()-4500; pwTick(); const again=__nlog.filter(x=>x[0]==='st_host_load').length;
-  MTN.ch[hostCh('chords')]=.2; PW.last={}; PW.quiet.chords=Date.now()-4500; pwTick(); const sounding=__nlog.filter(x=>x[0]==='st_host_load').length; S.playing=false;
-  return {first,loads:loads.map(x=>x[1]),again,sounding,toast:$('#toast').textContent}; });
- ok(r.first===0,'it waits: a short quiet moment does nothing');
- ok(r.loads.length===1&&r.loads[0].id==='VST3-Pianoteq'&&r.loads[0].state==='STATE'&&/went quiet/.test(r.toast),'4 seconds of silence where Chords should play: Pianoteq is reloaded with its settings, and Semitone says so '+JSON.stringify(r));
- ok(r.again===1,'not again within a minute');
- ok(r.sounding===1,'a plug-in that is sounding is left alone');
- const r2=await p.evaluate(()=>{ S.playing=true; MTN.ch[hostCh('chords')]=0; PW.last={}; __nlog.length=0; PW.quiet.chords=Date.now()-4500; pwTick(); const loads=__nlog.filter(x=>x[0]==='st_host_load').length, tell=$('#pwTell'); S.playing=false; return {loads,tell:tell&&!tell.hidden?tell.textContent:''}; });
- ok(r2.loads===0&&/isn.t making any sound/.test(r2.tell),'still silent after one reload: no more reloads (they restart it and close its window); Semitone says what to check '+JSON.stringify(r2).slice(0,160));
- // 21 Nov: Opus is silent with all its outputs on; it loads with its main outputs only, like FL, and a plug-in found silent is reloaded that way
- const mo=await p.evaluate(()=>{ S.parts.lead.sound='h:VST3-Opus-dda9f5c-f44ef6d'; S.parts.bass.sound='h:VST3-Serum 2-3dfe7ae4-c441d38e'; HOSTS.bad=new Set(); BOOT.ready=true; __nlog.length=0; hostSync(); const L=__nlog.filter(x=>x[0]==='st_host_load'&&x[1].id); return L.map(x=>[x[1].id.slice(5,10),x[1].mainOnly]); });
- ok(JSON.stringify(mo).includes('["Opus-",true]')&&JSON.stringify(mo).includes('["Serum",false]'),'Opus loads with its main outputs only, other plug-ins as before '+JSON.stringify(mo));
- ok(r.loads[0].mainOnly===true,'a silent plug-in is reloaded with its main outputs only');
+ // 26 Nov (Reaktor took Semitone down): judged from the notes sent, never reloaded by itself, and outputs are only switched off for Opus.
+ const tick=o=>p.evaluate(o=>{ __nlog.length=0; const c=$('#pwTell'); if(c) c.hidden=true; $('#toast').textContent=''; S.playing=true; PW.last={}; PW.peak=[]; if(o.heard!=null) PW.heard=o.heard?{['chords|'+S.parts.chords.sound]:true}:{}; MTN.t=performance.now()-(o.stale||0); MTN.ch=Array(24).fill(0); MTN.ch[hostCh('chords')]=o.lv||0; NATIVE.tl={offset:0,notes:o.notes.flatMap(([b,k])=>[b,.5,hostCh('chords'),k,90])}; window.posAt=()=>({si:0,beat:12}); PW.quiet=o.none?{}:{chords:{t:Date.now()-(o.ms||4500),at:0}}; if(o.peak) PW.peak[hostCh('chords')]=o.peak; pwTick(); S.playing=false; const card=$('#pwTell'); return {loads:__nlog.filter(x=>x[0]==='st_host_load').length,card:card&&!card.hidden?card.textContent:'',quiet:!!PW.quiet.chords}; },o);
+ await p.evaluate(()=>{ S.demo=false; S.hostFx={}; S.parts.chords.on=true; S.parts.chords.sound='h:VST3-Pianoteq'; S.hostState={chords:'STATE'}; HOSTS.names={1:'Pianoteq 9'}; HOSTS.bad=new Set(); window.engineOwns=()=>true; nativeSync=()=>{}; });
+ const N=[[1,60],[3,64],[5,67],[7,60]]; let r;
+ r=await tick({notes:N,none:true}); ok(!r.card&&r.quiet,'it waits: a short quiet moment does nothing');
+ r=await tick({notes:N,ms:1500}); ok(!r.card,'nor does a second and a half');
+ r=await tick({notes:[[1,60],[9,60]]}); ok(!r.card,'one kick per bar at a slow tempo is not silence (too few notes yet)');
+ r=await tick({notes:[[1,60],[1,64],[1,67],[1,72]]}); ok(!r.card,'a chord is one moment, not four');
+ r=await tick({notes:N,stale:3000}); ok(!r.card&&!r.quiet,'no fresh readings (a big instrument is loading): nothing is judged, and the wait starts over');
+ r=await tick({notes:N,peak:.2}); ok(!r.card&&!r.quiet,'a short hit between two looks counts as sound');
+ r=await tick({notes:N,lv:.2}); ok(!r.card,'a plug-in that is sounding is left alone');
+ r=await tick({notes:N,heard:false}); ok(r.loads===0&&/isn.t making any sound/.test(r.card)&&/C4/.test(r.card),'never sounded: no reload, and it says which notes it was sent '+JSON.stringify(r).slice(0,200));
+ r=await tick({notes:N,heard:true}); ok(r.loads===0&&/has gone quiet/.test(r.card),'went quiet: still no reload by itself');
+ const re=await p.evaluate(async()=>{ __nlog.length=0; HOSTS.on[1]='VST3-Pianoteq'; $('#pwTell [data-pwre]').click(); const asked=__nlog.some(x=>x[0]==='st_host_state'); __fire('st_host_state',{ch:1,b64:'NOW'}); hostGotState({ch:1,b64:'NOW'}); await new Promise(r=>setTimeout(r,3200)); const L=__nlog.filter(x=>x[0]==='st_host_load'); return {asked,L:L.map(x=>x[1]),hid:$('#pwTell').hidden}; });
+ ok(re.asked&&re.L.length===1&&re.L[0].state==='NOW'&&re.L[0].mainOnly===false&&re.hid,'Load it again: its sound is fetched first, and its outputs stay on '+JSON.stringify(re));
+ const gone=await p.evaluate(()=>{ $('#pwTell').hidden=false; PW.card='chords'; S.playing=true; MTN.t=performance.now(); MTN.ch[hostCh('chords')]=.3; pwTick(); S.playing=false; return $('#pwTell').hidden; }); ok(gone,'the card goes once the part sounds again');
+ r=await p.evaluate(()=>{ S.parts.chords.vol=0; return 0; }); r=await tick({notes:N,heard:true}); ok(!r.card,'a part turned right down says nothing'); await p.evaluate(()=>{ S.parts.chords.vol=1; });
+ const mo=await p.evaluate(()=>{ localStorage.setItem('ss_host_main','["VST3-Reaktor 6-847ce046-defc2626"]'); __nlog.length=0; hostMainForget({prefs:{hostMainOnly:['VST3-Reaktor 6-847ce046-defc2626']}}); const pref=__nlog.find(x=>x[0]==='st_pref'); S.parts.lead.sound='h:VST3-Opus-dda9f5c-f44ef6d'; S.parts.bass.sound='h:VST3-Reaktor 6-847ce046-defc2626'; BOOT.ready=true; __nlog.length=0; hostSync(); return {L:__nlog.filter(x=>x[0]==='st_host_load'&&x[1].id).map(x=>[x[1].id.slice(5,10),x[1].mainOnly]),pref:pref&&pref[1],ls:localStorage.getItem('ss_host_main')}; });
+ ok(JSON.stringify(mo.L).includes('["Opus-",true]')&&JSON.stringify(mo.L).includes('["Reakt",false]'),'Opus loads with its main outputs only; Reaktor keeps them all, even if it was remembered '+JSON.stringify(mo.L));
+ ok(mo.pref&&mo.pref.key==='hostMainOnly'&&mo.pref.value.length===0&&mo.ls===null,'the remembered list is thrown away');
+ const dr=await p.evaluate(()=>{ S.parts.drums.sound='h:VST3-Reaktor 6-847ce046-defc2626'; window.rollPart=()=>'drums'; __nlog.length=0; S.playing=false; auditionNote(DRUM_M=gmOf('kick'),.8); return __nlog.filter(x=>x[0]==='st_host_note').length; }).catch(x=>x.message);
+ ok(dr===1,'clicking a drum key in the roll plays the plug-in, not the built-in kit '+dr);
  console.log(fails.length?`${fails.length} failed`:'all passed'); console.log(JSON.stringify(errs)); await b.close(); process.exit(fails.length?1:0); })();
