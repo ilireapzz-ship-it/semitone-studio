@@ -52,6 +52,67 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  await p.click('#kfStop');
  ok(await sig()===s0,'the song is not changed by the lesson');
  // phone width: nothing spills sideways
+ // ===== Key trainer for producers =====
+ // scheduler: Leitner boxes, due dates, today's set
+ const sch=await p.evaluate(()=>{ localStorage.removeItem('ss_keytrain'); KT.d=null; const D=KT_DAY, now=1e12, a=ktGrade('loop|0',true,now), b1=a.box, d1=a.due-now, b=ktGrade('loop|0',true,now), b2=b.box, d2=b.due-now, c=ktGrade('loop|0',false,now);
+   const r={b1,d1:d1/D,b2,d2:d2/D,b3:c.box,d3:c.due-now}; KT.d=null; localStorage.removeItem('ss_keytrain'); const set=ktBuild(now,10); r.n=set.length; r.worked=set.filter(x=>x.worked).map(x=>x.sc); r.adj=set.some((x,i)=>i&&x.sc===set[i-1].sc); r.order=set.every((x,i)=>x.worked||set.slice(0,i).some(y=>y.worked&&y.sc===x.sc)); r.kinds=[...new Set(set.map(x=>x.sc))];
+   // later: three kinds known, one item due and one learned far ahead
+   ['degree','loop','bass'].forEach(s=>Object.assign(ktSc(s),{seen:5,right:4})); ktLoad().items={'loop|3':{box:1,due:now-1,n:2,r:1},'degree|5':{box:4,due:now+8*D,n:4,r:4}}; const s2=ktBuild(now,10); r.due=s2.some(x=>x.sc==='loop'&&x.p==='3'); r.notDue=!s2.some(x=>x.sc==='degree'&&x.p==='5'); r.fresh=[...new Set(s2.filter(x=>x.worked).map(x=>x.sc))]; r.adj2=s2.some((x,i)=>i&&x.sc===s2[i-1].sc); KT.d=null; localStorage.removeItem('ss_keytrain'); return r; });
+ ok(sch.b1===1&&sch.d1===1&&sch.b2===2&&sch.d2===2&&sch.b3===1&&sch.d3===0,'Leitner: right moves an item up a box and 1, then 2 days away; a miss sends it back to box 1, due now '+JSON.stringify(sch));
+ ok(sch.n===10&&sch.worked.join()==='degree,loop,bass'&&sch.order&&!sch.adj,'the first set: ten items, three new kinds each opening with a worked example, mixed so no kind comes twice in a row');
+ ok(sch.due&&sch.notDue&&sch.fresh.length===2&&!sch.adj2,'a later set brings back what is due, leaves what is learned for later, and adds at most two new kinds');
+ // adaptive difficulty, aiming at about 85% right
+ const ad=await p.evaluate(()=>{ const T=true,F=false; return [ktAdapt(2,[T,T,T]),ktAdapt(2,[T,T,T,T]),ktAdapt(2,[T,F,F,T]),ktAdapt(2,[T,T,T,F,T,T]),ktAdapt(5,[T,T,T,T,T]),ktAdapt(1,[F,F,F,F]),ktAdapt(3,[T,T,T,F])].join(); });
+ ok(ad==='2,3,1,2,5,1,3','difficulty steps up at 90%+, down under 75%, holds near 85%, stays within 1 to 5 '+ad);
+ const lv=await p.evaluate(()=>{ KT.d=null; localStorage.removeItem('ss_keytrain'); Object.assign(ktSc('loop'),{seen:5,right:5,lvl:2,win:[]}); const harder=[1,2,3,4,5].map(l=>{ const s=ktLoopSpec({pc:0,minor:false},l,mulberry(9)); return [s.cadence,s.block,s.parts.bass,s.parts.drums,s.bars]; }); const go=ok=>{ KT.set=[{sc:'loop',p:'7'}]; KT.i=0; KT.retried=new Set(); KT.score=0; ktShow(); KT.pick=ok?KT.q.ans:KT.q.opts.find(o=>o.id!==KT.q.ans).id; ktCommit(true); };
+   [1,1,1,1].forEach(go); const up=ktSc('loop').lvl; [0,0,0,0].forEach(go); const down=ktSc('loop').lvl; return {up,down,harder}; });
+ ok(lv.up===3&&lv.down===2,'four right in a row raises the loop drills a level, four wrong lowers it '+JSON.stringify({up:lv.up,down:lv.down}));
+ ok(JSON.stringify(lv.harder[0])==='[true,true,true,false,4]'&&JSON.stringify(lv.harder[4])==='[false,false,false,true,2]','level 1 has a cadence first, block chords and a clear bass; level 5 has drums, no bass and a short clip '+JSON.stringify(lv.harder));
+ // pitching a sample: smallest move, relative = 0, speed change
+ const sh=await p.evaluate(()=>{ const K=(pc,minor)=>({pc,minor}); return {up3:ktShift(K(0,false),K(9,false)),dn2:ktShift(K(0,false),K(2,false)),six:[ktShiftOk(K(0,false),K(6,false),6),ktShiftOk(K(0,false),K(6,false),-6)],rel:ktShift(K(0,false),K(9,true)),rel2:ktShift(K(9,true),K(0,false)),minToMaj:ktShift(K(0,false),K(4,true)),majToMin:ktShift(K(9,true),K(7,false)),range:KT_KEYS.every(a=>KT_KEYS.every(b=>{ const n=ktShift(ktKey(a),ktKey(b)); return n>=-5&&n<=6; })),sp:[ktSpeed(12),ktSpeed(-12),+ktSpeed(3).toFixed(3)]}; });
+ ok(sh.up3===3&&sh.dn2===-2&&sh.six.every(Boolean),'song C, sample A: up 3; sample D: down 2; a tritone away either way is fine '+JSON.stringify(sh));
+ ok(sh.rel===0&&sh.rel2===0&&sh.minToMaj===5&&sh.majToMin===5&&sh.range,'the relative key needs 0; an E minor sample into C major goes to A minor (+5), a G major one into A minor goes to C major (+5); never more than 6 either way');
+ ok(sh.sp.join()==='2,0.5,1.189','re-pitching changes speed by 2^(n/12): +12 doubles it, +3 is 19% faster');
+ const pw=await p.evaluate(()=>{ const q=KT_BY.pitch.make('3',3,mulberry(5)); return {why:q.why,opts:q.opts.length,after:q.after.map(x=>{ const r=x.f(); return [x.l,r.ev.length,+Math.max(...r.ev.filter(e=>e.patch).map(e=>e.t)).toFixed(2)]; })}; });
+ ok(/faster|slower/.test(pw.why)&&/BPM/.test(pw.why)&&/chipmunky/.test(pw.why)&&pw.opts===13&&pw.after.length===2&&pw.after[0][2]!==pw.after[1][2],'the pitch drill explains speed and size, offers −6…+6, and plays the result re-pitched (shorter or longer) and stretched '+JSON.stringify(pw.after));
+ // Camelot and label equivalents
+ const cam=await p.evaluate(()=>{ const K=(pc,minor)=>({pc,minor}), n=k=>kfName(k); return {c:[K(0,false),K(9,true),K(7,false),K(4,true),K(6,false),K(1,false),K(4,false)].map(ktCam).join(),same:['8A','Am','A min','A minor','a minor'].map(x=>n(ktParse(x))).join('|'),b:n(ktParse('8B')),e:n(ktParse('12B')),bad:ktParse('13A'),round:KT_KEYS.every(x=>ktSame(ktParse(ktCam(ktKey(x))),ktKey(x))),comp:[ktCompat(K(0,false),K(9,true)),ktCompat(K(0,false),K(7,false)),ktCompat(K(0,false),K(5,false)),ktCompat(K(0,false),K(2,false)),ktCompat(K(0,false),K(4,true))].join()}; });
+ ok(cam.c==='8B,8A,9B,9A,2B,3B,12B'&&cam.same==='A minor|A minor|A minor|A minor|A minor'&&cam.b==='C major'&&cam.e==='E major'&&cam.bad===null&&cam.round,'Camelot: 8A = Am = A min = A minor; 8B = C major; every key round-trips '+JSON.stringify(cam.c));
+ ok(cam.comp==='true,true,true,false,false','compatible without pitching: the relative and a fifth either way, not a tone away or E minor from C '+cam.comp);
+ // every scenario at every level: the right answer is offered, ear drills have sound, eye drills have a picture or label, and there's a reason
+ const all=await p.evaluate(()=>{ const bad=[], how={}; KT_SC.forEach(s=>{ how[s.id]=s.how; const ps=s.params(); for(let l=1;l<=5;l++) for(let k=0;k<6;k++){ const p=ps[(k*7+l)%ps.length]; let q; try{ q=s.make(p,l,mulberry(k*13+l)); }catch(e){ bad.push([s.id,l,p,e.message]); continue; }
+   const ids=q.opts.map(o=>o.id), hit=q.check?ids.some(q.check):ids.includes(q.ans); if(!hit||new Set(ids).size!==ids.length) bad.push([s.id,l,p,'opts',ids,q.ans]); if(!q.why) bad.push([s.id,'why']); if(s.how!=='eye'&&!(q.ev&&q.ev.length)&&!q.secs) bad.push([s.id,'no sound']); if(s.how==='eye'&&!q.show) bad.push([s.id,'nothing to see']); if((q.ev||[]).some(e=>e.m!=null&&!isFinite(e.m)||!isFinite(e.t))) bad.push([s.id,'NaN']); } }); return {bad:bad.slice(0,4),how}; });
+ ok(!all.bad.length,'15 scenarios × 5 levels: answers offered, sound or picture present, reasons given '+JSON.stringify(all.bad));
+ const H=all.how, by=w=>Object.keys(H).filter(k=>H[k]===w).join(', '); console.log('     by ear: '+by('ear')+'\n     by eye: '+by('eye')+'\n     both:   '+by('both'));
+ // by clicks, each scenario: it plays (or shows), a wrong answer asks how sure, is marked, explained, contrasted, and comes back later in the set
+ await p.evaluate(()=>{ KT.d=null; localStorage.removeItem('ss_keytrain'); KT_SC.forEach(s=>Object.assign(ktSc(s.id),{seen:3,right:3,lvl:2})); });
+ for(const sc of Object.keys(H)){ await p.evaluate(sc=>{ const s=KT_BY[sc]; KT.set=[{sc,p:s.params()[1]},{sc:'names',p:'0'},{sc:'sig',p:'2'},{sc:'labels',p:'3'}]; KT.i=0; KT.score=0; KT.retried=new Set(); KT.last=null; stopAll(); ktShow(); },sc);
+   const r0=await p.evaluate(()=>({played:KT.last&&KT.last.label,show:!!document.querySelector('#ktBox .kt-label,#ktBox svg'),opts:document.querySelectorAll('#ktBox [data-kta]').length,stage:KT.q.stage}));
+   const wrongId=await p.evaluate(()=>KT.q.opts.find(o=>!(KT.q.check?KT.q.check(o.id):o.id===KT.q.ans)).id);
+   await p.click(`#ktBox [data-kta="${wrongId}"]`); const conf=await p.evaluate(()=>!!document.querySelector('#ktBox [data-ktsure]')); await p.click('#ktBox [data-ktsure="0"]');
+   const r1=await p.evaluate(()=>({no:!!document.querySelector('#ktBox .quiz-fb.no'),right:!!document.querySelector('#ktBox .btn.right'),why:($('#ktBox .kf-why')||{}).textContent||'',back:KT.set.length===5&&KT.set[3].retry,vs:!!$('#ktVs'),hist:ktLoad().hist.slice(-1)[0]}));
+   let vs=null; if(r1.vs){ await p.click('#ktVs'); vs=await p.evaluate(()=>KT.last&&{label:KT.last.label,drone:KT.last.drone.length,notes:KT.last.notes}); }
+   const ear=H[sc]!=='eye';
+   ok((ear?!!r0.played:r0.show)&&r0.opts>=2&&r0.stage==='alone'&&conf&&r1.no&&r1.right&&r1.why.length>30&&r1.back&&r1.hist.sure===false&&(!r1.vs||vs&&vs.label==='vs'&&vs.notes>0),`${sc} (${H[sc]}): ${ear?'plays':'shows'}, a wrong answer asks how sure, is marked and explained${r1.vs?`, plays yours then the right one${vs&&vs.drone?' over drones':''}`:''}, and comes back later in the set`);
+   await p.click('#ktNext'); const q2=await p.evaluate(()=>({sc:KT.q.sc}));
+   const rid=await p.evaluate(()=>KT.q.check?KT.q.opts.find(o=>KT.q.check(o.id)).id:KT.q.ans); await p.click(`#ktBox [data-kta="${rid}"]`); await p.click('#ktBox [data-ktsure="1"]');
+   if(sc===Object.keys(H)[0]) ok(await p.evaluate(()=>!!document.querySelector('#ktBox .quiz-fb.ok')&&KT.score===10),'a right answer on your own, no hints: +10');
+ }
+ // a fresh learner: the first item is a worked example (answer shown first), the next is half done, and hints cost points and fade with level
+ const sc1=await p.evaluate(()=>{ KT.d=null; localStorage.removeItem('ss_keytrain'); ktStart(); const q=KT.q, w={stage:q.stage,shown:!!document.querySelector('#ktBox .kt-worked'),hl:!!document.querySelector('#ktBox .btn.right')}; document.querySelector(`#ktBox [data-kta="${q.ans}"]`).click(); w.pts=KT.answered&&KT.answered.pts; w.hist=ktLoad().hist.length; const sc=q.sc; KT.set.splice(1,0,{sc,p:q.id.split('|')[1]}); ktNext(); w.next=KT.q.stage; w.nOpts=KT.q.opts.length; return w; });
+ ok(sc1.stage==='worked'&&sc1.shown&&sc1.hl&&sc1.pts===0&&sc1.hist===0&&sc1.next==='partial'&&sc1.nOpts<=3,'a new kind starts with a worked example (not scored), then a half-done one with fewer choices '+JSON.stringify(sc1));
+ const hint=await p.evaluate(()=>{ Object.assign(ktSc('loop'),{seen:5,right:5,lvl:1,win:[]}); KT.set=[{sc:'loop',p:'0'}]; KT.i=0; KT.score=0; KT.retried=new Set(); ktShow(); const h1=[...document.querySelectorAll('#ktBox [data-kthint]')].map(x=>x.dataset.kthint); document.querySelector('#ktBox [data-kthint="bass"]').click(); const shown=/Bass notes:/.test($('#ktBox').textContent); KT.pick=KT.q.ans; ktCommit(true); const pts=KT.answered.pts;
+   ktSc('loop').lvl=4; KT.set=[{sc:'loop',p:'0'}]; KT.i=0; ktShow(); const h4=document.querySelectorAll('#ktBox [data-kthint]').length, sweep=document.querySelectorAll('#ktBox [data-ktdrone]').length; document.querySelector('#ktBox [data-ktdrone="5"]').click(); return {h1,shown,pts,h4,sweep,drone:KT.last.drone}; });
+ ok(hint.h1.join()==='bass,hum'&&hint.shown&&hint.pts===7&&hint.h4===0&&hint.sweep===12&&hint.drone.join()==='5','hints cost 3 points and fade by level 4; the drone sweep holds a chosen note under the loop '+JSON.stringify(hint));
+ // calibration and the set summary
+ const cal=await p.evaluate(()=>{ const h=[...Array(10)].map((_,i)=>({ok:i<9,sure:true})).concat([...Array(6)].map((_,i)=>({ok:i<2,sure:false}))); const c=ktCalib(h); KT.done=true; ktRender(); return {c,txt:$('#ktBox').textContent}; });
+ ok(cal.c.sure.pct===90&&cal.c.guess.pct===33&&/trust it/.test(cal.c.msg)&&/Set done/.test(cal.txt)&&/by ear/.test(cal.txt)&&/by eye/.test(cal.txt),'calibration: sure 90%, guess 33%, says to trust sure answers; the summary lists each kind by ear or eye');
+ // loops in the song: their key, Camelot and the move to the song, and a drone under the loop
+ const lp=await p.evaluate(()=>{ const was=S.loops; S.loops=[{id:'ltest',name:'Dark_keys_Am_90bpm.wav',secs:[0],bars:4,srcBpm:90,srcKey:9,srcMinor:true}]; $('#ktMine').innerHTML=ktMineHTML(); const t=$('#ktMine').textContent; document.querySelector('[data-ktloop="ltest"]').click(); document.querySelector('[data-ktloopdrone="9"]').click(); const d=KT.last.drone; S.loops=was; $('#ktMine').innerHTML=ktMineHTML(); return {t,d,song:kfName({pc:S.key,minor:MINORISH.includes(S.mode)})}; });
+ ok(/A minor/.test(lp.t)&&/8A/.test(lp.t)&&/Find this loop’s key/.test(lp.t)&&lp.d.join()==='9','a loop in the song shows its key, Camelot and the move to the song ('+lp.song+'), and plays over a drone: '+JSON.stringify(lp.t.slice(0,120)));
+ ok(await p.evaluate(()=>!JSON.stringify(projectData()).includes('ktGo')&&!('ss_keytrain' in (S||{}))),'the trainer keeps its schedule in this computer’s storage, not in the song');
+ await p.evaluate(()=>stopAll());
+ ok(await sig()===s0,'the song is still not changed');
  await p.setViewportSize({width:390,height:800}); await p.waitForTimeout(300);
  ok(await p.evaluate(()=>{ const r=$('#kfPanel').getBoundingClientRect(); return r.right<=window.innerWidth+1&&document.documentElement.scrollWidth<=window.innerWidth+1; }),'fits a phone-width window');
  console.log(fails.length?`${fails.length} FAILED`:'all passed'); console.log(JSON.stringify(errs)); await b.close(); process.exit(fails.length||errs.length?1:0); })();
