@@ -35,8 +35,9 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  await p.keyboard.press(' '); await p.waitForTimeout(400);
  const dr=await p.evaluate(()=>{ const b=S.beats[S.song.sections[1].type]||{}; return {kick:(b.kick||[]).filter(Boolean).length,snare:(b.snare||[]).filter(Boolean).length,hat:(b.hat||[]).filter(Boolean).length,lit:document.querySelectorAll('#ss_dock .step.on,#ss_dock .step.acc').length}; });
  ok(dr0.rec&&dr0.into==='drums'&&dr0.beat&&/Recording Drums/.test(dr0.pill)&&lit>=3&&dr.kick>=1&&dr.snare>=1&&dr.hat>=1&&dr.lit>=3,'with the step grid open, Record plays drums into the grid, lit as you hit '+JSON.stringify({dr0,lit,dr}));
- // elsewhere Record opens the designed Record tab
- await p.evaluate(()=>shellDock('mix')); await p.click('#recOpen'); await p.waitForTimeout(250);
- const tab=await p.evaluate(()=>({pane:!document.querySelector('#ss_dock .dock-pane[data-pane="record"]').hidden,overlay:!$('#recView').hidden,rec:LIVE.rec}));
- ok(tab.pane&&!tab.overlay&&!tab.rec,'from the mixer, Record opens the Record tab for voice and instruments '+JSON.stringify(tab));
+ // 5 Dec: from the mixer, Record does what its label says (notes into the selected part), not something else because of the open pane
+ await p.evaluate(()=>{ trSelectPart('lead'); shellDock('mix'); }); const lab=await p.textContent('#recOpen'); await p.click('#recOpen'); await p.waitForTimeout(250);
+ const tab=await p.evaluate(()=>({roll:!document.querySelector('#ss_dock .dock-pane[data-pane="roll"]').hidden,overlay:!$('#recView').hidden,rec:LIVE.rec,into:LIVE.recInto,btn:$('#recOpen').textContent}));
+ ok(/Record notes → Melody/.test(lab)&&tab.rec&&tab.into==='lead'&&tab.roll&&!tab.overlay&&tab.btn==='■ Stop','from the mixer, Record says and records notes into Melody, opening the roll '+JSON.stringify({lab,tab}));
+ await p.keyboard.press(' '); await p.waitForTimeout(400);
  console.log(fails.length?`${fails.length} failed`:'all passed'); console.log(JSON.stringify(errs)); await b.close(); process.exit(fails.length?1:0); })();

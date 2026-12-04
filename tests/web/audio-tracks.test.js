@@ -15,7 +15,7 @@ const wav=`(()=>{ const sr=48000,n=sr*30,b=new ArrayBuffer(44+n*2),v=new DataVie
    return {v, st:{pan:st.pan,mono:st.mono,hp:hasHP(st)}, armed:AU.arm, row:!!row, rowArmed:row&&row.classList.contains('armed'), steps:H.past.length-before, btn:$('#recOpen').textContent, mixer:stripChannels('song').some(x=>x[0]==='vox'&&x[1]==='Vocals'), monoBtn:!!document.querySelector('#cMix .strip[data-ch="vox"] [data-stmore]')&&!!strip('song','vox').mono}; });
  ok(a.v&&a.v.ch===15&&a.v.input==='in1'&&a.v.kind==='lead','Vocals is a track on channel 16, mono input 1');
  ok(a.st.pan===0&&a.st.mono===true&&a.st.hp,'the lead vocal starts centred, mono and high-passed');
- ok(a.armed==='vox'&&a.row&&a.rowArmed&&/Rec · Vocals/.test(a.btn),'it is armed: its row is marked and Record says where it goes '+JSON.stringify([a.armed,a.row,a.rowArmed,a.btn]));
+ ok(a.armed==='vox'&&a.row&&a.rowArmed&&/Record audio → Vocals/.test(a.btn),'it is armed: its row is marked and Record says where it goes '+JSON.stringify([a.armed,a.row,a.rowArmed,a.btn]));
  ok(a.steps===1&&a.mixer&&a.monoBtn,'one undo step, and it has a mixer strip with Mono on (in its ⋯ menu)');
 
  // 2. smart placement: guitar off to the lighter side; a double puts the pair hard left and right; harmony opposite the lean
@@ -43,13 +43,13 @@ const wav=`(()=>{ const sr=48000,n=sr*30,b=new ArrayBuffer(44+n*2),v=new DataVie
  ok(q.C&&q.C[0]===q.old&&q.C[1]===q.old&&q.C[2]===q.nt&&q.C[q.bars-1]===q.nt&&q.b0===2,'punch-in: the bars before keep the old take, the rest use the new one');
  ok(q.n===q.bars-2,'the engine plays the new take only from where it came in');
 
- // 5. recording from the transport: armed track, whole song from the marker, input sent to the app, drawn live
- const live=await p.evaluate(async()=>{ __nlog.length=0; S.sel=0; S.playFrom=0; $('#recOpen').click(); const start=__nlog.find(x=>x[0]==='st_take_start'); __fire('st_take_started',{ok:true,inputs:2}); await new Promise(f=>setTimeout(f,400)); for(let i=0;i<6;i++){ __fire('st_peak',{l:0,r:0,ch:[],in:.6}); await new Promise(f=>setTimeout(f,40)); }
+ // 5. recording from the transport: the picked (and armed) track, whole song from the marker, input sent to the app, drawn live
+ const live=await p.evaluate(async()=>{ trPick('vox'); __nlog.length=0; S.sel=0; S.playFrom=0; $('#recOpen').click(); const start=__nlog.find(x=>x[0]==='st_take_start'); __fire('st_take_started',{ok:true,inputs:2}); await new Promise(f=>setTimeout(f,400)); for(let i=0;i<6;i++){ __fire('st_peak',{l:0,r:0,ch:[],in:.6}); await new Promise(f=>setTimeout(f,40)); }
    const mode=S.playMode, btn=$('#recOpen').textContent, cv=document.querySelector('.arr-row[data-au="vox"] canvas.au-live'), peaks=LIVE.take&&LIVE.take.peaks.length; $('#recOpen').click(); await new Promise(f=>setTimeout(f,80)); const stop=__nlog.some(x=>x[0]==='st_take_stop'); __fire('st_take_done',{file:'Take C.wav',frames:48000,dropped:0,inLat:0}); await new Promise(f=>setTimeout(f,400));
    return {input:start&&start[1].input, mode, btn, cv:!!cv, peaks, stop, after:$('#recOpen').textContent, n:TAKES.filter(t=>t.file==='Take C.wav').length}; });
- ok(live.input==='in1'&&live.mode==='song'&&live.btn==='Stop','Record with a track armed: the app records input 1 and the whole song plays from the marker');
+ ok(live.input==='in1'&&live.mode==='song'&&live.btn==='■ Stop','Record with a track armed: the app records input 1 and the whole song plays from the marker');
  ok(live.cv&&live.peaks>0,'the take is drawn into the track while it records');
- ok(live.stop&&live.n>=1&&/Rec · Vocals/.test(live.after),'Stop keeps it as a take on that track');
+ ok(live.stop&&live.n>=1&&/Record audio → Vocals/.test(live.after),'Stop keeps it as a take on that track');
 
  // 6. mix check: low end mono and centred, high-pass, then one undo puts it back
  const m=await p.evaluate(()=>{ strip('song','bass').mono=false; strip('song','bass').pan=.3; histCheck(true); const L=mixCheck(), keys=L.map(x=>x.k); const before=H.past.length; mixFix(L.filter(x=>x.k==='mono:bass'||x.k==='cen:bass'),'fix'); const after={mono:strip('song','bass').mono,pan:strip('song','bass').pan,steps:H.past.length-before,eng:nativeSoundInfo().mono}; histUndo(); return {keys,after,undone:{mono:!!strip('song','bass').mono,pan:strip('song','bass').pan}}; });
