@@ -5,8 +5,8 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  await p.evaluate(()=>{ S.demo=false; });
  const sig=()=>p.evaluate(()=>JSON.stringify([S.song.sections.map(x=>[x.name,x.bars]),S.bpm,S.key,S.style.id]));
  const s0=await sig();
- // a plain web page can't save files: no Export card there
- ok(await p.evaluate(()=>{ homeShow(); const n=document.querySelectorAll('#startView [data-area]').length, ex=!!document.querySelector('#startView [data-area="export"]'); startClose(); return !downloadsCap&&n===14&&!ex; }),'a plain web page (no file saving) shows every card but Export');
+ // 5 Dec: a plain web page saves files too (a browser download), so Export is there as well
+ ok(await p.evaluate(()=>{ homeShow(); const n=document.querySelectorAll('#startView [data-area]').length, ex=!!document.querySelector('#startView [data-area="export"]'); startClose(); return !!downloadsCap&&downloadsCap.web&&n===15&&ex; }),'a plain web page (files save as downloads) shows every card, Export too');
  await p.evaluate(()=>{ downloadsCap={save:()=>{}}; }); /* as in the app */
  await p.click('#hdHome'); await p.waitForTimeout(300);
  const h=await p.evaluate(()=>{ const v=$('#startView'), kids=[...v.children].map(x=>x.className.split(' ')[0]); return {open:!v.hidden,back:($('#stKeep')||{}).textContent,nw:!!$('#hmNew'),save:!!$('#hmSave'),saved:[...v.querySelectorAll('.label')].some(x=>/Saved songs/.test(x.textContent)),order:kids,cards:[...v.querySelectorAll('[data-area]')].map(x=>x.dataset.area),groups:[...v.querySelectorAll('.st-hub-g>.label')].map(x=>x.textContent),here:(v.querySelector('[data-area][aria-current="true"]')||{}).dataset}; });
@@ -19,7 +19,7 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  const views=['compose','learn','time','read','play','orch','ear'];
  const shown=()=>p.evaluate(v=>v.filter(k=>!$('#view-'+k).hidden),views);
  const pane=id=>p.evaluate(id=>{ const x=document.querySelector(`.dock-pane[data-pane="${id}"]`); return !!x&&!x.hidden&&x.offsetParent!==null; },id);
- const open=async()=>{ await p.evaluate(()=>{ ['pitchView','reviewView','degreeView','recipePop','dxModal'].forEach(i=>{ const x=$('#'+i); if(x) x.hidden=true; }); homeShow(); }); await p.waitForTimeout(150); };
+ const open=async()=>{ await p.evaluate(()=>{ ['pitchView','reviewView','degreeView','recipePop','dxModal','exModal'].forEach(i=>{ const x=$('#'+i); if(x) x.hidden=true; }); homeShow(); }); await p.waitForTimeout(150); };
  const go=async a=>{ await open(); await p.click(`#startView [data-area="${a}"]`); await p.waitForTimeout(350); return p.evaluate(()=>$('#startView').hidden); };
  const CHECK={
   song:async()=>{ const v=await shown(); return v.join()==='compose'&&await p.evaluate(()=>HEAD.lens!=='mix'); },
@@ -31,11 +31,11 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
   review:()=>p.evaluate(()=>!$('#reviewView').hidden),
   degree:()=>p.evaluate(()=>!$('#degreeView').hidden),
   game:()=>p.evaluate(()=>!$('#recipePop').hidden&&!!document.querySelector('#recipePop [data-game]')),
-  export:()=>p.evaluate(()=>!$('#dxModal').hidden) };
+  export:()=>p.evaluate(()=>!$('#exModal').hidden&&XW.tab==='audio') };
  for(const a of ['learn','time','read','play','ear']) CHECK[a]=async()=>{ const v=await shown(); return v.join()===a&&await p.evaluate(()=>!$('#classNav').hidden); };
  // from a lesson back to Song and Mix too, so each card works whichever area you came from
  for(const a of [...AREAS,'song','orch','mix','ear','song']){ const closed=await go(a); const r=await CHECK[a](); ok(closed&&r,`"${a}" card closes Home and opens its area (${(await shown()).join()}${a==='mix'||a==='song'?' lens '+await p.evaluate(()=>HEAD.lens):''})`); }
- await p.evaluate(()=>{ ['pitchView','reviewView','degreeView','recipePop','dxModal'].forEach(i=>{ const x=$('#'+i); if(x) x.hidden=true; }); location.hash='#orch'; }); await p.waitForTimeout(200);
+ await p.evaluate(()=>{ ['pitchView','reviewView','degreeView','recipePop','dxModal','exModal'].forEach(i=>{ const x=$('#'+i); if(x) x.hidden=true; }); location.hash='#orch'; }); await p.waitForTimeout(200);
  await p.evaluate(()=>homeShow()); await p.waitForTimeout(150);
  ok(await p.evaluate(()=>(document.querySelector('#startView [data-area][aria-current="true"]')||{}).dataset.area==='orch'),'opened from Orchestral, the Orchestral card is marked "here"');
  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
