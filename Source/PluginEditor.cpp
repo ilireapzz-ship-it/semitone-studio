@@ -30,9 +30,60 @@ static void bootMark (const juce::String& what)
     f.appendText (juce::String (juce::Time::currentTimeMillis()) + " +" + juce::String ((int) (juce::Time::getMillisecondCounterHiRes() - t0)) + " " + what + "\n");
 }
 
+#if JUCE_WINDOWS
+// 5 Dec: JUCE 8.0.4 doesn't let us answer WebView2's permission requests, so Hum a melody and Check level made WebView2
+// show its own box, "juce.backend wants to use your microphones" (juce.backend is Semitone's own page). WebView2 reads
+// extra browser switches from this environment variable when the web view is made: the switch below answers Allow for
+// our page. It is set only while the web view is being made and put back straight after (the plug-in shares FL Studio's
+// environment), and anything already in it (a debugging port) is kept. The app and the plug-in both set it, because
+// WebView2 refuses to start two copies with different switches on the same data folder.
+namespace
+{
+    struct WebViewArgs
+    {
+        bool set = false, had = false;
+        std::wstring was;
+        using GetFn = unsigned long (__stdcall*) (const wchar_t*, wchar_t*, unsigned long);
+        using SetFn = int (__stdcall*) (const wchar_t*, const wchar_t*);
+        static constexpr const wchar_t* key = L"WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS";
+
+        static juce::DynamicLibrary& kernel() { static juce::DynamicLibrary k ("kernel32.dll"); return k; }
+
+        void on()
+        {
+            if (set) return;
+            auto get = (GetFn) kernel().getFunction ("GetEnvironmentVariableW");
+            auto put = (SetFn) kernel().getFunction ("SetEnvironmentVariableW");
+            if (get == nullptr || put == nullptr) return;
+            std::vector<wchar_t> buf (8192, 0);
+            const auto n = get (key, buf.data(), (unsigned long) buf.size());
+            if (n >= buf.size()) return;                      // too long to keep safely: leave it alone
+            had = n > 0;
+            was = had ? std::wstring (buf.data(), (size_t) n) : std::wstring();
+            const std::wstring flag = L"--use-fake-ui-for-media-stream";
+            if (was.find (flag) != std::wstring::npos) return;
+            const auto now = was.empty() ? flag : was + L" " + flag;
+            set = put (key, now.c_str()) != 0;
+        }
+
+        void off()
+        {
+            if (! set) return;
+            set = false;
+            if (auto put = (SetFn) kernel().getFunction ("SetEnvironmentVariableW"))
+                put (key, had ? was.c_str() : nullptr);
+        }
+    };
+    WebViewArgs& webViewArgs() { static WebViewArgs a; return a; }
+}
+#endif
+
 SemitoneEditor::SemitoneEditor (SemitoneProcessor& p)
     : AudioProcessorEditor (p), proc (p), browser (makeOptions())
 {
+   #if JUCE_WINDOWS
+    webViewArgs().off();
+   #endif
     bootMark ("editor made");
     addAndMakeVisible (browser);
     setResizable (true, true);
@@ -255,6 +306,7 @@ juce::WebBrowserComponent::Options SemitoneEditor::makeOptions()
     auto o = Opt{};
    #if JUCE_WINDOWS
     o = o.withBackend (Opt::Backend::webview2);
+    webViewArgs().on();     // put back in the constructor, once the web view exists
    #endif
     return o
         .withWinWebView2Options (Opt::WinWebView2{}.withUserDataFolder (dataDir).withBackgroundColour (juce::Colour (0xff0A0B0D)))
@@ -410,10 +462,14 @@ std::optional<juce::WebBrowserComponent::Resource> SemitoneEditor::getResource (
     }
     if (path.startsWith ("takes/"))     // a finished take: only a plain file name in the Takes folder
     {
-        const auto name = path.fromFirstOccurrenceOf ("/", false, false);
-        const auto f = st::files::takesFolder().getChildFile (name);
+        // 5 Dec: the page escapes the name ("Take 2026-12-05 123456.wav" arrives as Take%202026...), so decode it
+        // before looking for the file, then check the decoded name: it must not lead out of the Takes folder.
+        const auto plain = st::takefile::plainName (path.fromFirstOccurrenceOf ("/", false, false).toStdString());
+        const auto name = juce::String::fromUTF8 (plain.c_str(), (int) plain.size());
         juce::MemoryBlock mb;
-        if (name.containsAnyOf ("/\\") || name.contains ("..") || ! f.loadFileAsData (mb)) return std::nullopt;
+        if (name.isEmpty() || name.containsAnyOf ("/\\:") || name.contains ("..")) return std::nullopt;
+        const auto f = st::files::takesFolder().getChildFile (name);
+        if (f.getParentDirectory() != st::files::takesFolder() || ! f.loadFileAsData (mb)) return std::nullopt;
         const auto* d = static_cast<const std::byte*> (mb.getData());
         return juce::WebBrowserComponent::Resource { std::vector<std::byte> (d, d + mb.getSize()), "audio/wav" };
     }
@@ -822,6 +878,7 @@ void SemitoneEditor::takeOpenInput (bool granted)
 {
     auto* o = new juce::DynamicObject();
     bool ok = false;
+    int live = 0;
    #if JucePlugin_Build_Standalone
     auto* h = juce::StandalonePluginHolder::getInstance();
     if (granted && h != nullptr && proc.isStandalone())
@@ -847,8 +904,28 @@ void SemitoneEditor::takeOpenInput (bool granted)
                     if (! names.isEmpty())
                         setup.inputDeviceName = names[juce::jlimit (0, names.size() - 1, type->getDefaultDeviceIndex (true))];
                 }
-            setup.useDefaultInputChannels = true;
-            const auto err = h->deviceManager.setAudioDeviceSetup (setup, true);
+            // 5 Dec: ask for the input channels by number. "Use the default input channels" means as many as the app needed
+            // when it started, which is none (its input bus is off until the first take), so the Focusrite opened with every
+            // input switched off and no take could start. Inputs 1 + 2 (or input 1 on a one-input device) are what
+            // every input choice reads from; this is the same as ticking them in Audio and MIDI settings.
+            auto deviceInputs = [h]
+            {
+                auto* dev = h->deviceManager.getCurrentAudioDevice();
+                return dev != nullptr ? dev->getInputChannelNames().size() : 0;
+            };
+            auto openWith = [h, &setup] (int n)
+            {
+                setup.useDefaultInputChannels = false;
+                setup.inputChannels.clear();
+                if (n > 0) setup.inputChannels.setRange (0, n, true);
+                return h->deviceManager.setAudioDeviceSetup (setup, true);
+            };
+            // the open device already is this input: it says how many channels it has. Otherwise ask for two (a one-input
+            // device ignores the second) and look again once it is open.
+            const int had = setup.inputDeviceName == before.inputDeviceName ? deviceInputs() : 0;
+            auto err = openWith (st::takefile::inputsWanted (had > 0 ? had : 2));
+            if (err.isEmpty() && liveInputs() == 0 && deviceInputs() > 0)
+                err = openWith (st::takefile::inputsWanted (deviceInputs()));
             if (err.isNotEmpty())
             {
                 // 25 Nov: JUCE closes the speakers too when the microphone can't open, and everything played silently after that
@@ -860,16 +937,31 @@ void SemitoneEditor::takeOpenInput (bool granted)
             h->startPlaying();
         }
         h->getMuteInputValue().setValue (false);    // the input only goes to the file: nothing reaches the speakers
-        ok = proc.getTotalNumInputChannels() > 0 && liveInputs() > 0;
-        o->setProperty ("inputDevice", h->deviceManager.getAudioDeviceSetup().inputDeviceName);
+        live = liveInputs();
+        ok = proc.getTotalNumInputChannels() > 0 && live > 0;
+        const auto inName = h->deviceManager.getAudioDeviceSetup().inputDeviceName;
+        o->setProperty ("inputDevice", inName);
+        // a plain reason the page can show when the take can't start
+        if (! ok)
+            o->setProperty ("why", o->hasProperty ("err") ? juce::String ("device")
+                                 : inName.isEmpty() ? juce::String ("noinput")
+                                 : juce::String ("nochannels"));
     }
+    else
+        o->setProperty ("why", granted ? "notapp" : "denied");
+   #else
+    o->setProperty ("why", "notapp");
    #endif
     if (ok)
     {
-        takeFile = st::files::takesFolder().getNonexistentChildFile ("Take " + juce::Time::getCurrentTime().formatted ("%Y-%m-%d %H%M%S"), ".wav", false);
+        const auto now = juce::Time::getCurrentTime();
+        const auto name = st::takefile::newName (now.getYear(), now.getMonth() + 1, now.getDayOfMonth(), now.getHours(), now.getMinutes(), now.getSeconds());
+        takeFile = st::files::takesFolder().getNonexistentChildFile (juce::String (name), ".wav", false);
         ok = proc.takeRecorder.start (takeFile.getFullPathName().toStdString(), proc.getSampleRateNow(), takeInput);
+        if (! ok) o->setProperty ("why", "file");
     }
-    o->setProperty ("inputs", proc.getTotalNumInputChannels());
+    o->setProperty ("inputs", live);                                     // input channels the device really has switched on
+    o->setProperty ("busInputs", proc.getTotalNumInputChannels());
     o->setProperty ("chans", proc.takeRecorder.channels());
     o->setProperty ("ok", ok);
     browser.emitEventIfBrowserIsVisible ("st_take_started", juce::var (o));

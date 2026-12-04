@@ -84,5 +84,19 @@ int main()
     assert (r.stop().frames == 0);
     std::printf ("ok: an unfinished take is readable, and one ended early is kept\n");
     std::remove (path);
+    // 5 Dec: the page asks for /takes/<encodeURIComponent(name)>, and old takes have spaces in their names
+    namespace tf = st::takefile;
+    assert (tf::unescape ("Take%202026-12-05%20123456.wav") == "Take 2026-12-05 123456.wav");
+    assert (tf::unescape ("a%2Bb+c%zz%4") == "a+b+c%zz%4");          // a plus stays, broken escapes are kept
+    assert (tf::unescape ("Caf%C3%A9.wav") == "Caf\xC3\xA9.wav");        // UTF-8 bytes
+    assert (tf::plainName ("Take%20audit-space%20test.wav") == "Take audit-space test.wav");
+    assert (tf::plainName ("Take_2026-12-05_123456.wav") == "Take_2026-12-05_123456.wav");
+    assert (tf::plainName ("").empty() && tf::plainName ("..%2Fsecret.wav").empty() && tf::plainName ("%2E%2E").empty());
+    assert (tf::plainName ("a%2Fb.wav").empty() && tf::plainName ("a%5Cb.wav").empty() && tf::plainName ("C%3Ax.wav").empty() && tf::plainName ("a%00.wav").empty());
+    std::printf ("ok: take names with spaces decode, and nothing outside the Takes folder is reachable\n");
+    // the input a take opens: inputs 1 + 2, or input 1 alone on a one-input device
+    assert (tf::inputsWanted (0) == 0 && tf::inputsWanted (1) == 1 && tf::inputsWanted (2) == 2 && tf::inputsWanted (18) == 2 && tf::inputsWanted (-1) == 0);
+    assert (tf::newName (2026, 12, 5, 9, 4, 7) == "Take_2026-12-05_090407" && tf::newName (2026, 12, 5, 9, 4, 7).find (' ') == std::string::npos);
+    std::printf ("ok: a take asks for inputs 1 + 2 and is named without spaces\n");
     std::printf ("all take tests passed\n");
 }

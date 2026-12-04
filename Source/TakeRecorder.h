@@ -163,4 +163,49 @@ private:
     Result last;
     int sr = 48000, mode = mix, chans = 1;
 };
+
+// Small rules for take files and the input they record from, kept here so tests/take_test.cpp can check them without JUCE.
+namespace takefile
+{
+    // The page asks for /takes/<encodeURIComponent(name)>: "%20" and the like back to the bytes they stand for.
+    // A broken escape is kept as it is. '+' stays a plus (encodeURIComponent writes a real plus as %2B).
+    inline std::string unescape (const std::string& s)
+    {
+        auto hex = [] (char c) -> int { return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1; };
+        std::string out;
+        out.reserve (s.size());
+        for (size_t i = 0; i < s.size(); ++i)
+        {
+            if (s[i] == '%' && i + 2 < s.size() && hex (s[i + 1]) >= 0 && hex (s[i + 2]) >= 0)
+            {
+                out.push_back ((char) (hex (s[i + 1]) * 16 + hex (s[i + 2])));
+                i += 2;
+            }
+            else out.push_back (s[i]);
+        }
+        return out;
+    }
+
+    // The decoded file name of a take, or "" when it isn't a plain name inside the Takes folder
+    // (a folder, a drive, "..", or a hidden zero byte could reach other files).
+    inline std::string plainName (const std::string& urlPart)
+    {
+        const auto n = unescape (urlPart);
+        if (n.empty() || n.find ("..") != std::string::npos) return {};
+        for (const char c : n) if (c == '/' || c == '\\' || c == ':' || c == 0) return {};
+        return n;
+    }
+
+    // How many input channels a take switches on: inputs 1 and 2 (every input mode reads from those two),
+    // or just input 1 on a one-input device. 0 means the device has no inputs at all.
+    inline int inputsWanted (int available) { return std::clamp (available, 0, 2); }
+
+    // A new take's file name, without spaces so nothing between the page and the disk has to escape it.
+    inline std::string newName (int y, int mo, int d, int h, int mi, int s)
+    {
+        char b[96];
+        std::snprintf (b, sizeof b, "Take_%04d-%02d-%02d_%02d%02d%02d", y, mo, d, h, mi, s);
+        return b;
+    }
+}
 }

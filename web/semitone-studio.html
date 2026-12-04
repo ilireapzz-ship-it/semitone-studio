@@ -8361,13 +8361,13 @@ function scheduleTakes(bar,t,spb,skip){ if(!TAKES.length||!S.parts) return; cons
       if(bar.b===tb) extra=(tk.beat0-tb*B+skip)*spb; else if(bar.b>tb&&S.firstBar) extra=dur(tb,bar.b)+skip*spb-(tk.beat0-tb*B)*spb; else return;
       const startIn=tk.off+extra; if(startIn>=tk.buf.duration) return; const lead=Math.max(0,-startIn); go(tk,startIn,t+skip*spb+lead,dur(bar.b,sec.bars)-skip*spb-lead,false); }); }); }
 function nativeTakeStart(tr,song,input){ ensureAudio(); if(S.playing) stopPlay(); const si=S.sel, from=S.playFrom||0, B=METERS[S.meter].B, sb=Math.floor(from/B+1e-9); AU.an=null; AU.inPeak=0; LIVE.take={native:true,si,beat0:sb*B,start:null,rec:{state:'recording'},tr,song:!!song,marks:{},peaks:[]}; renderLiveStatus('Starting…'); recBtnSync(); nEmit('st_take_start',{input:input||'mix'}); }
-function nativeTakeInit(){ if(!window.__JUCE__) return; nOn('st_take_started',d=>{ const T=LIVE.take; if(!T||!T.native) return; if(!d.ok){ LIVE.take=null; renderLiveStatus(); liveMsg('Semitone couldn’t open the audio input. Check the input in Options → Audio settings and that the app may use the microphone.'); return; } T.start=ac.currentTime; if(d.inputs===1&&(auGet(T.tr)||{}).input==='stereo') toast('This input has one channel, so the take is mono on both sides'); renderLiveStatus(LIVE.countIn?'Count-in…':''); const go=()=>{ play(T.song?'song':'section'); if(LIVE.take){ LIVE.take.playT0=PLAY_T0; auRecTick(); } renderLiveStatus(); }; LIVE.countIn?countIn(go):setTimeout(go,120); });
+function nativeTakeInit(){ if(!window.__JUCE__) return; nOn('st_take_started',d=>{ const T=LIVE.take; if(!T||!T.native) return; if(!d.ok){ LIVE.take=null; renderLiveStatus(); recBtnSync(); takeFailTell(d); return; } const tf=$('#takeFail'); if(tf) tf.hidden=true; T.start=ac.currentTime; if(d.inputs===1&&(auGet(T.tr)||{}).input==='stereo') toast('This input has one channel, so the take is mono on both sides'); renderLiveStatus(LIVE.countIn?'Count-in…':''); const go=()=>{ play(T.song?'song':'section'); if(LIVE.take){ LIVE.take.playT0=PLAY_T0; auRecTick(); } renderLiveStatus(); }; LIVE.countIn?countIn(go):setTimeout(go,120); });
   nOn('st_take_done',async d=>{ const T=LIVE.take; LIVE.take=null; renderLiveStatus(); recBtnSync(); arrRender(); if(!T||T.playT0==null||!d.frames){ toast('Take discarded'); return; } if(d.dropped) toast('Some audio was lost: the disk was too slow'); let ab; try{ const r=await fetch('/takes/'+encodeURIComponent(d.file)); ab=await r.arrayBuffer(); }catch(e){ toast('The take was saved in Documents but couldn’t be loaded'); return; }
     const lat=(ac.outputLatency||0)+(ac.baseLatency||0)+(d.inLat||0)+takeNudge()+(engineOwns()?HOSTS.latency||0:0); auRecMsg(await auFinish(T,ab,lat,d.file)); }); nOn('st_peak',d=>{ if(d.in!=null) AU.inPeak=Math.max(AU.inPeak,d.in); }); }
 function takeNudge(){ try{ return (+localStorage.getItem('ss_takeMs')||0)/1000; }catch(e){ return 0; } }
 async function startTakeRec(o){ o=o||{}; if(typeof NATIVE!=='undefined'&&NATIVE.on&&NATIVE.plugin){ liveMsg('Inside a DAW, record in the DAW: it keeps your takes in time with its own tracks.'); toast('Inside a DAW, record in the DAW: it keeps takes in time with its own tracks.'); return; } const tr=o.tr||auRecTarget(REC.mode); if(!tr) return; const A=auGet(tr); if(typeof NATIVE!=='undefined'&&NATIVE.on){ nativeTakeStart(tr,o.song,A&&A.input); return; } if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia||typeof MediaRecorder==='undefined'){ liveMsg('Recording isn’t available in this browser. Record on your phone or in any app, then use “Import a take”.'); return; }
-  rinStopTest(); const nch=A&&A.input==='stereo'&&!RIN.mono?2:1; let stream; try{ stream=await rinOpen(nch); }
-  catch(e){ liveMsg('The microphone was blocked. The artifact frame may not be allowed to use it: open it in its own browser tab and allow the mic, or record elsewhere and use “Import a take”.'); return; }
+  rinStopTest(); const nch=A&&A.input==='stereo'&&!RIN.mono?2:1; let stream; try{ stream=await micAsk(()=>rinOpen(nch)); }
+  catch(e){ liveMsg(micFailText(e,'press Record again','The microphone was blocked. The artifact frame may not be allowed to use it: open it in its own browser tab and allow the mic, or record elsewhere and use “Import a take”.')); return; }
   ensureAudio(); if(S.playing) stopPlay(); LIVE.stream=stream; let G=null; try{ G=rinGraph(stream,nch); }catch(e){ G=null; } const chunks=[], rec=new MediaRecorder(G?G.out:stream); const si=S.sel, from=S.playFrom||0, B=METERS[S.meter].B, sb=Math.floor(from/B+1e-9);
   if(G){ AU.an=G.an; AU.anBuf=null; } else try{ const src=ac.createMediaStreamSource(stream), an=ac.createAnalyser(); an.fftSize=1024; src.connect(an); AU.an=an; AU.anBuf=null; }catch(e){ AU.an=null; }
   LIVE.take={rec,si,beat0:sb*B,start:null,tr,song:!!o.song,marks:{},peaks:[],back:recBackApply('take')}; rinKick(); rec.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
@@ -8891,12 +8891,12 @@ function earTick(){ if(!MIC.an) return; const an=MIC.an, x=MIC.buf; an.getFloatT
 }
 function addChroma(db,sr,N,acc){ const bw=sr/N, lo=Math.ceil(60/bw), hi=Math.min(db.length-2,Math.floor(2500/bw)); let mx=-200; for(let k=lo;k<=hi;k++) if(db[k]>mx) mx=db[k];
   for(let k=lo;k<=hi;k++){ const v=db[k]; if(v<mx-45||v<db[k-1]||v<db[k+1]) continue; const f=k*bw, pc=mod(Math.round(12*Math.log2(f/440)+69),12), mag=Math.pow(10,v/20); acc[pc]+=Math.sqrt(mag)/(1+f/1200); } }
-async function earStart(user){ MIC.users.add(user); if(MIC.on) return true;
+async function earStart(user,again){ MIC.users.add(user); if(MIC.on) return true;
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ MIC.users.delete(user); return 'This browser can’t use a microphone here.'; }
-  try{ ensureAudio(); if(ac.state==='suspended') await ac.resume(); const st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  try{ ensureAudio(); if(ac.state==='suspended') await ac.resume(); const st=await micAsk(()=>navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}));
     MIC.stream=st; MIC.src=ac.createMediaStreamSource(st); const hp=ac.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=40; MIC.an=ac.createAnalyser(); MIC.an.fftSize=4096; MIC.an.smoothingTimeConstant=0; MIC.src.connect(hp); hp.connect(MIC.an);
     MIC.buf=new Float32Array(MIC.an.fftSize); MIC.fbuf=new Float32Array(MIC.an.frequencyBinCount); MIC.on=true; MIC.timer=setInterval(earTick,30); return true; }
-  catch(e){ MIC.users.delete(user); return 'The microphone was blocked. The artifact frame may not be allowed to use it: open it in its own browser tab and allow the mic.'; } }
+  catch(e){ MIC.users.delete(user); return micFailText(e,again||'try again','The microphone was blocked. The artifact frame may not be allowed to use it: open it in its own browser tab and allow the mic.'); } }
 function earStop(user){ MIC.users.delete(user); if(MIC.users.size||!MIC.on) return; clearInterval(MIC.timer); MIC.on=false; try{ MIC.src.disconnect(); }catch(e){} MIC.stream.getTracks().forEach(t=>t.stop()); MIC.an=null; if(MIC.cur){ earEmit({type:'off',m:MIC.cur.m}); MIC.cur=null; } }
 /* key estimation */
 function keyScores(ch){ const mean=a=>a.reduce((x,y)=>x+y,0)/a.length, corr=(a,b)=>{ const ma=mean(a), mb=mean(b); let n=0,da=0,dbb=0; for(let i=0;i<12;i++){ n+=(a[i]-ma)*(b[i]-mb); da+=(a[i]-ma)**2; dbb+=(b[i]-mb)**2; } return da&&dbb?n/Math.sqrt(da*dbb):0; };
@@ -8955,7 +8955,7 @@ function humClean(notes){ /* notes: {m,beat,dur} in section beats → merge wobb
   return out.filter(n=>n.dur>=.12); }
 function humClick(on){ clearInterval(LIVE.clickTimer); LIVE.clickTimer=null; if(!on) return; let next=0; const B=METERS[S.meter].B;
   LIVE.clickTimer=setInterval(()=>{ if(!S.playing||PLAY_T0==null) return; const spb=60/S.bpm, now=ac.currentTime; if(!next) next=Math.max(0,Math.ceil((now-PLAY_T0)/spb)); while(PLAY_T0+next*spb<now+.25){ const t=PLAY_T0+next*spb; if(t>=now){ const o=ac.createOscillator(), g=ac.createGain(); o.frequency.value=next%B===0?1760:1175; g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.22,t+.003); g.gain.exponentialRampToValueAtTime(.0001,t+.06); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+.08); } next++; } },40); }
-async function startHum(){ if(LIVE.rec){ stopPlay(); return; } const r=await earStart('hum'); if(r!==true){ liveMsg(r+' You can still record with a MIDI keyboard or the computer keys.'); return; }
+async function startHum(){ if(LIVE.rec){ stopPlay(); return; } const r=await earStart('hum','press Hum again'); if(r!==true){ liveMsg(r+' You can still record with a MIDI keyboard or the computer keys.'); return; }
   if(S.playing) stopPlay(); LIVE.humRestore=recBackApply('hum');
   LIVE.rec=true; LIVE.recSrc='mic'; LIVE.recSi=S.sel; LIVE.recNotes=[]; LIVE.humHeld=null; renderLiveStatus(LIVE.countIn?'Count-in… then sing or hum':'');
   const go=()=>{ play('section'); humClick(/^(click|none)$/.test(LIVE.humBack)&&CLK.when==='off'); renderLiveStatus(); }; LIVE.countIn?countIn(go):go(); }
@@ -11958,7 +11958,7 @@ async function rinOpen(ch){ const c={echoCancellation:false,noiseSuppression:fal
 function rinGraph(stream,ch){ ensureAudio(); rinUnhook(); const src=ac.createMediaStreamSource(stream), hp=ac.createBiquadFilter(), g=ac.createGain(), an=ac.createAnalyser(), dst=ac.createMediaStreamDestination(); hp.type='highpass'; hp.Q.value=.7; hp.frequency.value=RIN.lowcut?80:10; g.gain.value=Math.pow(10,rinDb()/20); an.fftSize=1024; try{ dst.channelCount=ch||1; }catch(e){} src.connect(hp); hp.connect(g); g.connect(an); g.connect(dst); const mon=ac.createGain(); mon.gain.value=RIN.hear?.9:0; g.connect(mon); mon.connect(ac.destination); RIN.node={src,hp,g,mon,an}; RIN.pk=-90; return {an,out:dst.stream}; }
 function rinUnhook(){ const n=RIN.node; if(!n) return; RIN.node=null; Object.values(n).forEach(x=>{ try{ x.disconnect(); }catch(e){} }); }
 function rinApply(){ const n=RIN.node; if(!n||!ac) return; const t=ac.currentTime; n.hp.frequency.setTargetAtTime(RIN.lowcut?80:10,t,.02); n.g.gain.setTargetAtTime(Math.pow(10,rinDb()/20),t,.02); n.mon.gain.setTargetAtTime(RIN.hear?.9:0,t,.02); }
-async function rinTest(){ if(RIN.test){ rinStopTest(); rinRender(); return; } if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ liveMsg('This browser can’t open a microphone. Record elsewhere and use Import a take.'); return; } try{ RIN.test=await rinOpen(1); }catch(e){ liveMsg('The microphone was blocked. Allow it for this page, or record elsewhere and use Import a take.'); return; } RIN.an=rinGraph(RIN.test,1).an; rinDevs(); rinRender(); rinKick(); }
+async function rinTest(){ if(RIN.test){ rinStopTest(); rinRender(); return; } if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ liveMsg('This browser can’t open a microphone. Record elsewhere and use Import a take.'); return; } try{ RIN.test=await micAsk(()=>rinOpen(1)); }catch(e){ liveMsg(micFailText(e,'press Check level again','The microphone was blocked. Allow it for this page, or record elsewhere and use Import a take.')); return; } RIN.an=rinGraph(RIN.test,1).an; rinDevs(); rinRender(); rinKick(); }
 function rinStopTest(){ if(!RIN.test) return; RIN.test.getTracks().forEach(t=>t.stop()); RIN.test=null; RIN.an=null; if(!LIVE.take) rinUnhook(); }
 async function rinDevs(){ try{ const all=await navigator.mediaDevices.enumerateDevices(); RIN.devs=all.filter(d=>d.kind==='audioinput').map((d,i)=>({id:d.deviceId,n:d.label||`Microphone ${i+1}`})); rinRender(); }catch(e){} }
 function rinKick(){ if(!RIN.raf) RIN.raf=requestAnimationFrame(rinTick); }
@@ -14352,6 +14352,39 @@ function initKeyTrain(){ const box=$('#ktBox'); if(!box) return; ktRender(); con
     if(lp) ktLoopPlay(lp.dataset.ktloop,null); if(ld&&KT.mine) ktLoopPlay(KT.mine.id,+ld.dataset.ktloopdrone); });
   pn.addEventListener('input',e=>{ if(e.target.id==='ktKnob') KT.knob=+e.target.value; });
   document.addEventListener('keydown',e=>{ if($('#view-learn').hidden||!KT.q||KT.q.tool!=='sweep'||KT.answered) return; const tg=e.target.tagName; if(tg==='INPUT'||tg==='TEXTAREA'||tg==='SELECT') return; if(e.key==='ArrowLeft'||e.key==='ArrowRight'){ e.preventDefault(); ktStep(e.key==='ArrowRight'?1:-1); } }); }
+
+/* ---------- recording: why a take couldn't start, and waiting for the microphone ---------- */
+// The app answers st_take_start with {ok, inputs (input channels switched on), inputDevice, why, err}. why: nochannels, noinput, device, denied, file, notapp.
+function takeFailWhy(d){ d=d||{}; if(d.why) return d.why; if(d.err) return 'device'; if(!d.inputDevice) return 'noinput'; return d.inputs?'other':'nochannels'; }
+function takeFailText(d){ d=d||{}; const dev=d.inputDevice||'your audio input', set='the gear menu › Options › Audio and MIDI settings', w=takeFailWhy(d);
+  if(w==='nochannels') return [`Recording couldn’t start: ${dev} has no inputs switched on.`,`Open ${set} and tick Input channel 1 + 2 under Active input channels, then press Record again.`];
+  if(w==='noinput') return ['Recording couldn’t start: Semitone found no audio input.',`Plug in your audio interface or microphone, pick it as the Input in ${set}, then press Record again.`];
+  if(w==='device') return [`Recording couldn’t start: ${dev} wouldn’t open.`,`Another program may be using it, or it was unplugged${d.err?' (the computer said: '+String(d.err).split('\n')[0]+')':''}. Check it in ${set}, then press Record again. Your music still plays.`];
+  if(w==='denied') return ['Recording couldn’t start: your computer didn’t let Semitone use the audio input.','Allow Semitone Studio to use the microphone in your computer’s privacy settings (Windows: Settings › Privacy & security › Microphone; Mac: System Settings › Privacy & Security › Microphone), then press Record again.'];
+  if(w==='file') return ['Recording couldn’t start: Semitone couldn’t create the take’s file.','Check there is free space in Documents › Semitone Studio › Songs › Takes, then press Record again.'];
+  if(w==='notapp') return ['Recording audio works in the desktop app.','Inside a DAW, record in the DAW.'];
+  return [`Recording couldn’t start on ${dev}.`,`Check the input in ${set}, then press Record again.`]; }
+function takeFailTell(d){ const [b,s]=takeFailText(d); liveMsg(b+' '+s); let t=$('#takeFail'); if(!t){ t=document.createElement('div'); t.id='takeFail'; t.className='th-card host-held'; t.setAttribute('role','alert'); document.body.append(t);
+    t.addEventListener('click',e=>{ if(e.target.closest('[data-tfset]')){ nEmit('st_options',{do:'audio'}); t.hidden=true; } if(e.target.closest('[data-tfx]')) t.hidden=true; }); }
+  const w=takeFailWhy(d), set=!!window.__JUCE__&&w!=='notapp'&&w!=='denied'&&w!=='file';
+  t.dataset.why=w; t.hidden=false; t.innerHTML=`<b>${esc(b)}</b><span>${esc(s)}</span><div>${set?'<button type="button" class="btn xs prim" data-tfset>Open Audio and MIDI settings</button>':''}<button type="button" class="btn xs" data-tfx>Close</button></div>`; }
+
+// Asking for the microphone. In the app, WebView2 may show its own box ("juce.backend wants to use your microphones");
+// on a web page the browser does. Say so after a second, and give up with a message after ten, so nothing waits silently.
+const MICW={hint:1000,give:10000,waiting:false};
+function micWaitText(){ return window.__JUCE__?'Waiting for permission to use the microphone… If a box asks whether “juce.backend” may use your microphones, that is Semitone: choose Allow.':'Waiting for permission to use the microphone… Choose Allow in the box your browser shows.'; }
+function micAsk(open){ let settled=false, gaveUp=false; const h1=setTimeout(()=>{ if(settled) return; MICW.waiting=true; liveMsg(micWaitText()); },MICW.hint);
+  return new Promise((res,rej)=>{ const h2=setTimeout(()=>{ if(settled) return; settled=gaveUp=true; MICW.waiting=false; const e=new Error('no answer about the microphone'); e.name='MicTimeout'; rej(e); },MICW.give);
+    let p; try{ p=Promise.resolve(open()); }catch(e){ p=Promise.reject(e); }
+    p.then(s=>{ if(gaveUp){ try{ s.getTracks().forEach(t=>t.stop()); }catch(e){} return; } settled=true; clearTimeout(h1); clearTimeout(h2); if(MICW.waiting){ MICW.waiting=false; const m=$('#liveMsg'); if(m&&m.textContent===micWaitText()) m.hidden=true; } res(s); },
+      e=>{ if(gaveUp) return; settled=true; clearTimeout(h1); clearTimeout(h2); MICW.waiting=false; rej(e); }); }); }
+// A plain message for a microphone that didn't open. again: what to do next ('press Hum again'). web: the older message for a web page.
+function micFailText(e,again,web){ const n=e&&e.name||'', app=!!window.__JUCE__; again=again||'try again';
+  if(n==='MicTimeout') return app?`Semitone still has no answer about the microphone. If a box is asking whether “juce.backend” may use your microphones, choose Allow, then ${again}.`:`The browser still hasn’t answered about the microphone. Choose Allow in its box (or the icon by the address), then ${again}.`;
+  if(n==='NotFoundError'||n==='OverconstrainedError') return `No microphone was found. Plug one in (or pick it as the Input in Record), then ${again}.`;
+  if(n==='NotReadableError'||n==='AbortError') return `The microphone couldn’t start: another program may be using it. Close that program, then ${again}.`;
+  if(app) return `The microphone is blocked for Semitone. In your computer’s privacy settings (Windows: Settings › Privacy & security › Microphone, and let desktop apps use it), allow it, then ${again}.`;
+  return web||`The microphone was blocked. Allow it for this page, then ${again}.`; }
 
 /* ---------- routing + boot ---------- */
 function route(){
