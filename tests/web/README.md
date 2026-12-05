@@ -24,7 +24,7 @@ node tests/web/regression.test.js
 | `length.test.js` | length suggests a shape, lands near its range at many tempos, hook timing, lyric target, pass moves, radio edit |
 | `key-lesson.test.js` | Learn the maths › What key is it in?: six clues with examples that play, the quiz checks each section's key (same, semitone, tone, relative, dominant), Read my song's keys, song untouched; Key trainer for producers: starts at “can’t name notes by ear yet” (no by-ear item asks for a name; drone stepper and keyboard match by clicks and MIDI; moving up only when offered and accepted), Leitner schedule and mixed sets, difficulty aimed at 85%, worked → half done → alone, hints that cost and fade, sample pitch shift (smallest, relative = 0, speed), Camelot, every scenario plays and checks, sure/guess calibration, loops in the song |
 | `coach.test.js` | five-layer weighing, Review, voices, skeleton, keep the demo, the dial, games, degree, mastery, golden songs |
-| `space.test.js` | 1440×900, 1280×800, 1024×680, 900×600: no page scroll, nothing outside the window, roll height; splitter, ⤢, ⌘J per lens, auto-rail (`SPACE_SHOTS=folder` saves pictures) |
+| `space.test.js` | 1440×900, 1280×800, 1024×680, 900×600: no page scroll, nothing outside the window, roll height; splitter, ⤢, ⌘J per lens, auto-rail, ＋ Part and ＋ section always visible, Mix lens faders in view at 1440×900 (`SPACE_SHOTS=folder` saves pictures) |
 | `ruler-sound.test.js` | the ruler at four sizes, click moves the marker, Play starts there, a click while playing jumps, Stop comes back, double-click plays; the picker on every track, search, one undo, kits; plug-ins on Drums and added parts; FL Studio note |
 | `themes.test.js` | every token from themes.json, five themes with no reload, saved locally, follow the system, contrast, plug-in shares the setting (`THEME_SHOTS=folder` saves a picture per theme) |
 | `song-files.test.js` | .semitone save / open / recents / title |
@@ -43,7 +43,7 @@ node tests/web/regression.test.js
 | `song-versions.test.js` | keep, switch, remove, exact restore, keeps playing for notes and chords, undo, saved with the song |
 | `redesign.test.js` | song view, dock tabs, arrangement, side panel, Mix tab, Record and Start screens, phone width |
 | `plugin-host.test.js` | find plug-ins, put one on a part, state saves, not offered inside a DAW |
-| `undo.test.js` | every kind of change undoes and redoes exactly, labels, no ghost steps, playing song keeps playing, 100-step cap, plugin |
+| `undo.test.js` | every kind of change undoes and redoes exactly, labels, no ghost steps (also in the app after an undo), playing song keeps playing (undo, redo, section edits), mixer numbers survive undo/redo, Renumber, web autosave sees a tempo change, 100-step cap, plugin |
 | `fl-markers.test.js` | Send structure to FL: marker list, setup panel |
 - `plugin-pass.test.js`: producer moves on plug-ins find controls by name, never swap a plug-in out, and every control returns afterwards.
 - `chord-ideas.test.js`: the sounding chord is lit while the song plays and while an idea previews in context.
@@ -54,7 +54,7 @@ node tests/web/regression.test.js
 - `toolbar.test.js`: snap and free move, Select, Draw, Erase, Slice, Quantize, the timeline grid and the menu bar.
 - `roll-feel.test.js`: hearing notes on click, entry and drag, moving a selection as one, the piano keys, plug-ins opening. Also Shift and drag to duplicate, one undo for it, Shift-click still selecting, and an empty click moving the play marker (a note click not).
 - `startup.test.js`: big songs reach the page in base64, unchanged, so opening never locks up.
-- `daw-tools.test.js`: Redo, Articulation mode, scrolling and zooming the roll and timeline, splitting, duplicate and empty tracks, track and mixer order.
+- `daw-tools.test.js`: Redo, Articulation mode, scrolling and zooming the roll and timeline, splitting, duplicate and empty tracks, track and mixer order; Ctrl+D on a clip, Copy/Cut/Paste of a box selection, section Insert before/after, Duplicate and Rename from the menu, Add and ＋, each one undo step.
 - `tool-pool.test.js`: the piano roll tool bar starts Select, Slice, Articulation mode; drag to reorder; the Tool Pool window (add, remove, drag in and out, move, undo, search, Starter/Default/Everything), right-click and ⚙ entry points, fits at 900×600, order kept after reopening.
 - `clip-copy.test.js`: right-click Copy on a timeline clip, then Paste and replace, Paste on top and Paste here (empty spot on an added track) for melody, bass and drums; other sections untouched, one undo, saving and opening, ⌘C and ⌘V on clips.
 - `mix-beat.test.js`: Piano roll / Beat / Automation tabs stay visible; beat grid drum names, hint line, About box; mixer faders line up and fit; Room row gone and the old-room notice turns it off with undo; + plug-in on every strip (faked app): menu, load on the right channel, engine takes playback, open, save, remove and undo.

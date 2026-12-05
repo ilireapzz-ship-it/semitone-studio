@@ -1,4 +1,4 @@
-// Redo, articulation mode, scrolling and zooming the roll and timeline, splitting, track and mixer order.
+// Redo, articulation mode, scrolling and zooming the roll and timeline, splitting, track and mixer order; Ctrl+D, box Copy/Paste and section Insert/Duplicate/Rename on the timeline.
 const path=require('path'), {chromium}=require('playwright');
 let fails=0; const ok=(c,m,x)=>{ if(!c){ fails++; console.log('FAIL',m,x===undefined?'':JSON.stringify(x)); } };
 (async()=>{ const b=await chromium.launch(), p=await b.newPage({viewport:{width:1440,height:900}}), errs=[]; p.on('pageerror',e=>errs.push(e.message));
@@ -63,4 +63,53 @@ let fails=0; const ok=(c,m,x)=>{ if(!c){ fails++; console.log('FAIL',m,x===undef
  // less repetition: the Sound tab has no second track list, Room is in Mix, Performance in Style & settings, the picker loads samples
  const td=await p.evaluate(()=>{ shellDock('sound'); const sv=!$('#mixer').getClientRects().length, room=!document.querySelector('.room-row').getClientRects().length, perf=!!document.querySelector('.dock-pane[data-pane="style"] #perfBox'), hand=[...document.querySelectorAll('.mix-off')].filter(x=>/Hand it off/.test(x.textContent)).every(x=>x.hidden); document.querySelector('[data-partpop="bass"] small').click(); const pop=$('#recipePop'), smp=!!pop.querySelector('[data-sa="sample"]'), sf=!!pop.querySelector('[data-sa="sf2"]'); pop.hidden=true; return {sv,room,perf,hand,smp,sf}; });
  ok(Object.values(td).every(Boolean),'Sound tab, Mix and the picker are tidied',td);
+ // batch 9: timeline editing like a DAW — Ctrl+D, a box selection's Copy/Paste, and sections from the timeline, each one undo step
+ { const q=await b.newPage({viewport:{width:1440,height:900}}); q.on('pageerror',e=>errs.push(e.message)); await q.addInitScript(()=>{ window.__noStart=1; try{ localStorage.clear(); }catch(e){} }); await q.goto('file://'+path.join(__dirname,'..','..','web','semitone-studio.html')); await q.waitForTimeout(1500);
+  await q.evaluate(()=>{ S.ctxOn=false; partHear=()=>{}; spPut({big:false}); H.quietUntil=0; }); await q.waitForTimeout(300);
+  const st=()=>q.evaluate(()=>{ const s=histCapture(); return s.song+'|'+s.orch; }), notes=(pp,si)=>q.evaluate(([pp,si])=>JSON.stringify(clipRead(pp,si).map(n=>[n.m,+n.start.toFixed(3),+n.dur.toFixed(3)])),[pp,si]), settle=()=>q.evaluate(()=>{ H.quietUntil=0; H.last=null; });
+  const clip=async(pp,si)=>{ await q.click(`[data-arrpart="${pp}"][data-arrsec="${si}"]`,{position:{x:8,y:6}}); await q.waitForTimeout(80); };
+  // Ctrl+D on a clip copies it into the next section
+  await settle(); let s0=await st(), n0=await q.evaluate(()=>H.past.length); const src=await notes('bass',1); ok(src!==await notes('bass',2),'bass differs between sections 2 and 3 to start with');
+  await clip('bass',1); await q.keyboard.press('Control+d'); await q.waitForTimeout(250);
+  ok(await notes('bass',2)===src,'Ctrl+D on a picked clip duplicates it into the next section',[src,await notes('bass',2)]); ok(await q.evaluate(()=>H.past.length)===n0+1,'one undo step: '+await q.evaluate(()=>H.past[H.past.length-1].label));
+  await q.evaluate(()=>histUndo()); await q.waitForTimeout(120); ok(await st()===s0,'undo takes the duplicate back exactly');
+  // a box selection copies and pastes as a block
+  await settle(); s0=await st(); n0=await q.evaluate(()=>H.past.length); const lead1=await notes('lead',1), bass1=await notes('bass',1);
+  await q.evaluate(()=>{ TLX.sel=new Set(['lead|1','bass|1']); TLX.on=true; tlxPaint(); TLP.pick=null; TLP.inArr=true; }); await q.keyboard.press('Control+c'); await q.waitForTimeout(80);
+  ok(await q.evaluate(()=>!!CLIP.multi&&CLIP.multi.items.length===2),'Ctrl+C copies both clips of the box selection');
+  await clip('lead',3); await q.keyboard.press('Control+v'); await q.waitForTimeout(300);
+  ok(await notes('lead',3)===lead1&&await notes('bass',3)===bass1,'Ctrl+V pastes them into the picked section, each on its own part');
+  ok(await q.evaluate(()=>H.past.length)===n0+1,'the paste is one undo step: '+await q.evaluate(()=>H.past[H.past.length-1].label));
+  await q.evaluate(()=>histUndo()); await q.waitForTimeout(120); ok(await st()===s0,'undo takes the whole paste back');
+  // Ctrl+X takes the box selection out (and keeps it to paste)
+  await settle(); s0=await st(); await q.evaluate(()=>{ TLX.sel=new Set(['bass|2']); TLX.on=true; TLP.pick=null; TLP.inArr=true; }); await q.keyboard.press('Control+x'); await q.waitForTimeout(200);
+  ok(await q.evaluate(()=>!!(S.secMute.bass||{})[2]&&!!CLIP.clip),'Ctrl+X takes the clip out and keeps a copy'); await q.evaluate(()=>histUndo()); await q.waitForTimeout(120); ok(await st()===s0,'undo puts it back');
+  // keys in the piano roll still belong to the roll after clicking there
+  await q.evaluate(()=>{ TLX.sel=new Set(['lead|1']); TLX.on=true; }); await q.click('#roll',{position:{x:200,y:100}}); ok(await q.evaluate(()=>TLP.inArr===false),'clicking the roll hands the keys back to it');
+  // the section menu: insert, duplicate, rename
+  const secs=()=>q.evaluate(()=>S.song.sections.map(s=>s.type+':'+s.name+':'+s.bars).join(','));
+  const pick=async label=>{ const ok_=await q.evaluate(l=>{ const b=[...document.querySelectorAll('#ctxMenu:not([hidden]) [data-ci]')].find(x=>x.textContent.startsWith(l)); if(b){ b.click(); return true; } return false; },label); await q.waitForTimeout(250); return ok_; };
+  await settle(); s0=await st(); const before=await secs(); await q.click('#timeline .sec[data-i="1"]',{button:'right'}); await q.waitForTimeout(80);
+  const it=await q.evaluate(()=>[...document.querySelectorAll('#ctxMenu [data-ci]')].map(b=>b.textContent)); ok(['Insert a section before','Insert a section after','Duplicate','Rename','Split','Delete'].every(w=>it.some(t=>t.startsWith(w))),'the section menu has Insert before/after, Duplicate, Rename, Split and Delete',it);
+  ok(await pick('Insert a section after'),'Insert a section after… opens the list'); ok(await pick('Bridge'),'pick Bridge');
+  let after=await q.evaluate(()=>({n:S.song.sections.length,t:S.song.sections[2].type,nm:S.song.sections[2].name,sel:S.sel,lab:H.past[H.past.length-1].label}));
+  ok(after.n===before.split(',').length+1&&after.t==='bridge'&&/^Bridge/.test(after.nm)&&after.sel===2,'a Bridge is inserted after Verse 1 and selected',after); ok(/^Add Bridge/.test(after.lab),'labelled '+after.lab);
+  await q.evaluate(()=>histUndo()); await q.waitForTimeout(150); ok(await secs()===before&&await st()===s0,'undo takes the inserted section out exactly');
+  await settle(); s0=await st(); await q.click('#timeline .sec[data-i="1"]',{button:'right'}); await q.waitForTimeout(80); await pick('Insert a section before'); await pick('Intro'); ok(await q.evaluate(()=>S.song.sections[1].type==='intro'&&S.song.sections[2].name==='Verse 1'),'Insert before puts the new section in front'); await q.evaluate(()=>histUndo()); await q.waitForTimeout(150); ok(await st()===s0,'and undoes');
+  await settle(); s0=await st(); const vl=await notes('lead',1); await q.click('#timeline .sec[data-i="1"]',{button:'right'}); await q.waitForTimeout(80); ok(await pick('Duplicate Verse 1'),'Duplicate Verse 1 is in the menu');
+  after=await q.evaluate(()=>({t:S.song.sections[2].type,nm:S.song.sections[2].name,bars:S.song.sections[2].bars===S.song.sections[1].bars,lab:H.past[H.past.length-1].label}));
+  ok(after.t==='verse'&&after.nm==='Verse 3'&&after.bars&&await notes('lead',2)===vl,'the copy sits right after it with the same notes and a new name',after); ok(after.lab==='Duplicate Verse 1','labelled '+after.lab);
+  await q.evaluate(()=>histUndo()); await q.waitForTimeout(150); ok(await st()===s0,'undo removes the copy exactly');
+  await settle(); s0=await st(); await q.click('#timeline .sec[data-i="1"]',{button:'right'}); await q.waitForTimeout(80); await pick('Rename Verse 1'); await q.waitForTimeout(80); ok(await q.evaluate(()=>!$('#secRen').hidden&&document.activeElement.id==='secRenIn'),'Rename opens a name box with the name selected');
+  await q.keyboard.type('Hook verse'); await q.keyboard.press('Enter'); await q.waitForTimeout(150); after=await q.evaluate(()=>({nm:S.song.sections[1].name,pill:document.querySelector('#timeline .sec[data-i="1"]').textContent,lab:H.past[H.past.length-1].label}));
+  ok(after.nm==='Hook verse'&&/Hook verse/.test(after.pill)&&after.lab==='Rename Verse 1 to Hook verse','the section is renamed in one step',after);
+  await q.evaluate(()=>histUndo()); await q.waitForTimeout(150); ok(await st()===s0&&await q.evaluate(()=>S.song.sections[1].name)==='Verse 1','undo gives the old name back');
+  await q.click('#timeline .sec[data-i="1"]',{button:'right'}); await q.waitForTimeout(80); await pick('Rename Verse 1'); await q.keyboard.type('Nope'); await q.keyboard.press('Escape'); await q.waitForTimeout(80); ok(await q.evaluate(()=>$('#secRen').hidden&&S.song.sections[1].name==='Verse 1'),'Esc closes the name box without renaming');
+  // Ctrl+D on a section block, and Add › Duplicate / Insert use the same functions
+  await settle(); s0=await st(); const n1=await q.evaluate(()=>S.song.sections.length); await q.click('#timeline .sec[data-i="0"]',{position:{x:40,y:8}}); await q.keyboard.press('Control+d'); await q.waitForTimeout(250); ok(await q.evaluate(n=>S.song.sections.length===n+1&&S.song.sections[1].type===S.song.sections[0].type,n1),'Ctrl+D on a section block duplicates the section'); await q.evaluate(()=>histUndo()); await q.waitForTimeout(150); ok(await st()===s0,'and undoes');
+  ok(await q.evaluate(()=>['Insert a section after this one…','Insert a section before this one…','Duplicate this section'].every(l=>mbItems('Add').some(i=>i&&i[0]&&(i[0]===l||/^Duplicate /.test(i[0]))))&&mbItems('Song').some(i=>i&&/^Rename /.test(i[0]||''))),'Add has Insert a section before/after and Duplicate; Song has Rename');
+  await settle(); s0=await st(); await q.evaluate(()=>{ selectSection(0); actRun('Insert a section after this one…'); }); await q.waitForTimeout(150); ok(await pick('Chorus'),'Add › Insert a section after… lists the kinds'); ok(await q.evaluate(()=>S.song.sections[1].type==='chorus'),'and inserts one after the selected section'); await q.evaluate(()=>histUndo()); await q.waitForTimeout(150); ok(await st()===s0,'and undoes');
+  // ＋ in the label row adds a section too
+  await settle(); s0=await st(); await q.click('#addSecBtn'); await q.waitForTimeout(120); ok(await pick('Outro'),'＋ beside the label opens the same list'); await q.evaluate(()=>histUndo()); await q.waitForTimeout(150); ok(await st()===s0,'and undoes');
+  console.log('timeline editing checks ran'); await q.close(); }
  ok(!errs.length,'no page errors',errs); await b.close(); console.log(fails?fails+' failed':'daw-tools ok'); process.exit(fails?1:0); })();
