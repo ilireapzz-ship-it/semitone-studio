@@ -10,7 +10,7 @@ const lum=h=>{ const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<
  const kebab=k=>k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
  const skip=new Set(['button','light','fontUi','fontDisplay','fontMono','inkSoft','sectionColors']);  // the two groups become one variable per entry, checked below
  for(const id of Object.keys(T.themes)){ const t=T.themes[id];
-  await p.evaluate(()=>{ if($('#themeCard').hidden) $('#themeBtn').click(); }); await p.click(`[data-theme-id="${id}"]`); await p.waitForTimeout(120);
+  await p.evaluate(()=>{ if($('#setModal').hidden||SETW.tab!=='look') setOpen('look'); }); await p.click(`#setModal [data-theme-id="${id}"]`); await p.waitForTimeout(120);
   const v=await p.evaluate(ks=>{ const c=getComputedStyle(document.documentElement); return {attr:document.documentElement.getAttribute('data-theme'),vals:Object.fromEntries(ks.map(k=>[k,c.getPropertyValue('--st-'+k).trim()])),paper:c.getPropertyValue('--paper').trim(),bodyFont:getComputedStyle(document.body).fontFamily}; },T.tokens.filter(k=>!skip.has(k)).map(kebab));
   ok(v.attr===id,id+': applied with no reload');
   const miss=T.tokens.filter(k=>!skip.has(k)&&!v.vals[kebab(k)]&&k!=='bgExtra'); ok(!miss.length,id+': every token set '+miss); ok(v.vals.bg.toLowerCase()===t.bg.toLowerCase(),id+': background is the token');
@@ -28,7 +28,7 @@ const lum=h=>{ const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<
  await p.reload(); await p.waitForTimeout(1500); ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='warm-studio','theme survives a reload');
  ok(!(await p.evaluate(()=>JSON.stringify(projectData()))).includes('warm-studio'),'theme is not saved in the song');
  // follow the system
- await p.emulateMedia({colorScheme:'light'}); await p.evaluate(()=>{ $('#themeBtn').click(); }); await p.check('#themeSys',{force:true}); await p.waitForTimeout(100);
+ await p.emulateMedia({colorScheme:'light'}); await p.evaluate(()=>{ setOpen('look'); }); await p.check('#themeSys',{force:true}); await p.waitForTimeout(100);
  ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='daylight','follow the system: light');
  await p.emulateMedia({colorScheme:'dark'}); await p.waitForTimeout(150); ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='studio-black','follow the system: dark');
  await p.reload(); await p.waitForTimeout(1200); ok(await p.evaluate(()=>THEME.pick)==='system','follow the system is remembered');

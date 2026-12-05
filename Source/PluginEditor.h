@@ -62,8 +62,9 @@ private:
     int loadsSeen = 0;                              // SemitoneProcessor::stateLoads when the page last got its song
     st::files::Chunks chunks;                       // loops and packs arriving in pieces
     int lastHostLatency = 0;
-    std::atomic<bool> bouncing { false };
+    std::atomic<bool> bouncing { false }, converting { false };
     void startBounce (const juce::var&);
+    void convertAudio();
     juce::File takeFile;
     int takeInput = 0;   // which input the next take records: st::TakeRecorder::Input
     bool lastPlaying = false;

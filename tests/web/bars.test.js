@@ -16,10 +16,10 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  await p.click('#drTools [data-sc="rt:down"]'); await p.waitForTimeout(100); ok(await p.evaluate(m0=>rollArr().map(n=>n.m).every((m,i)=>m===m0[i]),m0),'Octave down brings them back');
 
  // a ⋯ menu item dragged onto the transport bar
- await p.click('#rollMoreBtn'); await p.waitForTimeout(100); const src=await box('#copyBtn'); const tr=await box('#trRight'); await drag(src,{x:tr.r.x-6,y:tr.y});
+ await p.click('#rollMoreBtn'); await p.waitForTimeout(100); const src=await box('#cSlice'); const tr=await box('#trRight'); await drag(src,{x:tr.r.x-6,y:tr.y});
  const t1=await p.evaluate(()=>({tr:[...document.querySelectorAll('.transport .sc-slot .sc-b')].map(b=>b.dataset.sc),more:$('#rollMore').hidden,saved:JSON.parse(localStorage.getItem('ss_bars')||'{}')}));
- ok(t1.tr.includes('el:#copyBtn')&&t1.saved.slots&&t1.saved.slots.transport.includes('el:#copyBtn'),'Copy song chart dragged from ⋯ onto the transport bar, and saved '+JSON.stringify(t1.tr));
- const clicked=await p.evaluate(()=>{ let hit=0; const el=$('#copyBtn'), was=el.onclick; el.addEventListener('click',()=>hit++,{once:true}); document.querySelector('.transport [data-sc="el:#copyBtn"]').click(); return hit; });
+ ok(t1.tr.includes('el:#cSlice')&&t1.saved.slots&&t1.saved.slots.transport.includes('el:#cSlice'),'Slice dragged from ⋯ onto the transport bar, and saved '+JSON.stringify(t1.tr));
+ const clicked=await p.evaluate(()=>{ let hit=0; const el=$('#cSlice'), was=el.onclick; el.addEventListener('click',()=>hit++,{once:true}); document.querySelector('.transport [data-sc="el:#cSlice"]').click(); return hit; });
  ok(clicked===1,'the shortcut does what the ⋯ item does');
 
  // a rail tool onto the top bar (it stays on the rail too)
@@ -30,11 +30,11 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  await p.evaluate(()=>rollTool('select'));
 
  // move between bars, then drag off to remove
- const sc=await box('.transport [data-sc="el:#copyBtn"]'), mo=await box('#rollMoreBtn'); await drag(sc,{x:mo.r.x-4,y:mo.y});
+ const sc=await box('.transport [data-sc="el:#cSlice"]'), mo=await box('#rollMoreBtn'); await drag(sc,{x:mo.r.x-4,y:mo.y});
  const t3=await p.evaluate(()=>({tools:[...document.querySelectorAll('#drTools .sc-slot .sc-b')].map(b=>b.dataset.sc),tr:[...document.querySelectorAll('.transport .sc-slot .sc-b')].map(b=>b.dataset.sc)}));
- ok(t3.tools.includes('el:#copyBtn')&&!t3.tr.includes('el:#copyBtn'),'a shortcut moves from one bar to another '+JSON.stringify(t3));
- const sc2=await box('#drTools [data-sc="el:#copyBtn"]'); await drag(sc2,{x:700,y:600});
- ok(await p.evaluate(()=>!document.querySelector('[data-sc="el:#copyBtn"]')),'dragged off the bar, it is taken off');
+ ok(t3.tools.includes('el:#cSlice')&&!t3.tr.includes('el:#cSlice'),'a shortcut moves from one bar to another '+JSON.stringify(t3));
+ const sc2=await box('#drTools [data-sc="el:#cSlice"]'); await drag(sc2,{x:700,y:600});
+ ok(await p.evaluate(()=>!document.querySelector('[data-sc="el:#cSlice"]')),'dragged off the bar, it is taken off');
 
  // Customise this bar: re-order the transport's own sections; kept after reopening
  await p.evaluate(()=>scCustomise('transport')); await p.waitForTimeout(100);

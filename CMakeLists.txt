@@ -82,7 +82,8 @@ target_compile_definitions(SemitoneStudio PUBLIC
     JUCE_USE_WIN_WEBVIEW2_WITH_STATIC_LINKING=1
     JUCE_DISPLAY_SPLASH_SCREEN=0
     JUCE_PLUGINHOST_VST3=1
-    JUCE_PLUGINHOST_AU=1)
+    JUCE_PLUGINHOST_AU=1
+    JUCE_USE_MP3AUDIOFORMAT=1)
 
 target_link_libraries(SemitoneStudio
     PRIVATE

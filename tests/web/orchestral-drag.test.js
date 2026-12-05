@@ -4,7 +4,7 @@ const {chromium}=require('playwright');
  await p.goto('file://'+require('path').resolve(__dirname,'../../web/semitone-studio.html')+'#orchestral'); await p.waitForTimeout(1500);
  await p.evaluate(()=>{ location.hash='#orch'; }); await p.waitForTimeout(300);
  await p.evaluate(()=>__fire('st_init',{plugin:true,host:'FL Studio',project:'',sr:44100})); await p.waitForTimeout(800);
- await p.click('#tab-orch').catch(()=>{}); await p.waitForTimeout(2500);
+ await p.evaluate(()=>{ location.hash='#orch'; }); await p.waitForTimeout(2500);
  const lay=await p.evaluate(()=>{ const L=__nlog.filter(x=>x[0]==='st_audio_layout').pop()[1]; return {scope:nativeScope(),seq:L.seq,items:L.items,secs:O.sections.map(s=>s.name+s.bars)}; });
  console.log('scope',lay.scope,'items',JSON.stringify(lay.items),lay.secs.join(' '));
  await p.evaluate(l=>__fire('st_audio_need',{ids:[l.items[0].id],sr:44100,seq:l.seq}),lay);

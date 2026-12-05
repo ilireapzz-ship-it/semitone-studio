@@ -752,6 +752,40 @@ int main()
         std::remove (path);
     }
 
+    // Stems (5 Dec): each part exported alone, without the master chain, adds back up to the whole mix,
+    // and a part left out is really silent (two built-in parts, one plug-in, the room on, Polish on but left out)
+    {
+        auto mk = [] {
+            auto s = std::make_shared<SynthPatch>();
+            NoteBuffers nb {}; nb.fill (nullptr);
+            s->parts.push_back (junoPatch (0)); s->buffers.push_back (nb);
+            s->parts.push_back (prophetPatch (1)); s->buffers.push_back (nb);
+            s->hasExt = true; s->extLevel[2] = .8f; s->extPan[2] = .3f;
+            s->roomMix = .3f; s->roomT60 = 1.2f; s->polish.on = true; s->drumCh = 9;
+            return s;
+        };
+        std::vector<float> ext (256);
+        for (int i = 0; i < 256; ++i) ext[(size_t) i] = .2f * (float) std::sin (2 * synthPi * 375 * i / SR);   // 375 Hz repeats every 256 samples at 48 kHz
+        auto render = [&] (uint32_t solo) {
+            Synth sy; sy.prepare (SR); sy.setPatch (mk()); sy.soloMask = solo; sy.dryMaster = true;
+            sy.setExternal (2, ext.data(), ext.data());
+            return run (sy, { { 0, on (0, 57, 100) }, { 2000, on (1, 45, 90) }, { 30000, off (0, 57) }, { 40000, off (1, 45) } }, (int) (SR * 1.5), 256);
+        };
+        const auto all = render (0), a = render (1u << 0), b = render (1u << 1), c = render (1u << 2);
+        double err = 0, sum = 0;
+        for (size_t i = 0; i < all.l.size(); ++i)
+        {
+            const double dl = all.l[i] - (a.l[i] + b.l[i] + c.l[i]), dr = all.r[i] - (a.r[i] + b.r[i] + c.r[i]);
+            err += dl * dl + dr * dr; sum += (double) all.l[i] * all.l[i] + (double) all.r[i] * all.r[i];
+        }
+        const double db = 10 * std::log10 ((err + 1e-30) / (sum + 1e-30));
+        CHECK (sum > 0 && db < -80, "stems add up to the mix: the difference is %.1f dB below it", -db);
+        CHECK (rmsOf (a.l, 0, (int) a.l.size()) > .005f && rmsOf (b.l, 0, (int) b.l.size()) > .005f && rmsOf (c.l, 0, (int) c.l.size()) > .005f, "every stem has sound");
+        const auto none = render (1u << 5);
+        CHECK (peakOf (none.l, 0, (int) none.l.size()) == 0 && peakOf (none.r, 0, (int) none.r.size()) == 0, "a channel with nothing on it exports silence (peak %.6f)", peakOf (none.l, 0, (int) none.l.size()));
+        printf ("ok: stems add up to the mix (%.1f dB)\n", db);
+    }
+
     printf (failures ? "%d synth tests FAILED\n" : "all synth tests passed\n", failures);
     return failures ? 1 : 0;
 }

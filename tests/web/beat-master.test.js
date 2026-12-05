@@ -55,6 +55,6 @@ const wav=()=>{ const sr=44100,n=4410,b=Buffer.alloc(44+n*2); b.write('RIFF',0);
  ok(await p.evaluate(()=>!ROWS.includes('kick')&&!strip('song','bass').duck),'deleting the key row clears the sidechain');
  await p.evaluate(()=>$('#histUndo').click()); await p.waitForTimeout(500);
  ok(await p.evaluate(()=>ROWS.includes('kick')&&strip('song','bass').duck&&strip('song','bass').duck.row==='kick'),'undo brings the row and sidechain back');
- ok(await p.isVisible('#fsBtn'),'full screen button');
+ ok(await p.evaluate(()=>mbItems('View').some(i=>Array.isArray(i)&&i[0]==='Full screen')),'full screen is View › Full screen');
  ok(!errs.length,'no page errors',errs.slice(0,3));
  await br.close(); console.log(bad?`${bad} failed`:'beat-master ok'); process.exit(bad?1:0); })();

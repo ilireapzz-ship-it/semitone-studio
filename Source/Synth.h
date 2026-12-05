@@ -969,6 +969,9 @@ public:
         }
         if (! current || n <= 0) return;
         const uint32_t pmask = plugFx ? plugFxMask.load() : 0u;
+        // an export of some parts alone (stems): the others keep playing, unheard, so the heard ones sound exactly as in the mix
+        const uint32_t solo = soloMask;
+        auto heard = [&] (size_t c) { return solo == 0 || ((solo >> c) & 1u) != 0; };
         const bool pfx = pmask != 0 && n <= pfxCap && (int) preL.size() >= n;
         // audio tracks and mono channels always mix through their channel bus, like a part with effects
         uint32_t takeMask = 0;
@@ -1009,7 +1012,7 @@ public:
                     room.run (l, r, wl, wr);
                     l += wl * current->roomMix * roomGain; r += wr * current->roomMix * roomGain;
                 }
-                if (fxBus && fxBus->any[FxBank::master]) fxBus->run (FxBank::master, l, r);
+                if (fxBus && fxBus->any[FxBank::master] && ! dryMaster) fxBus->run (FxBank::master, l, r);
                 if (sweepLeft > 0)
                 {
                     if ((sweepLeft & 31) == 0) { const double t = 1 - (double) sweepLeft / sweepTotal; sweep.lowpass (18000 * std::pow (700.0 / 18000, t), .9, sr); }
@@ -1017,7 +1020,7 @@ public:
                 }
                 l *= masterGain; r *= masterGain;
                 sane (l, r);
-                polish.run (l, r);
+                if (! dryMaster) polish.run (l, r);
                 gate += dg;
                 l *= gate; r *= gate;
                 if (R == L || R == nullptr) L[i] += .5f * (l + r);
@@ -1048,6 +1051,7 @@ public:
             };
             float tr = 0;
             for (auto& t : transVoices) if (t.active) tr += t.run (rng);
+            if (tr != 0 && solo != 0 && ((solo >> 16) & 1u) == 0 && ! (current->transCh >= 0 && heard ((size_t) current->transCh))) tr = 0;
             if (tr != 0)
             {
                 const int tc = current->transCh;
@@ -1069,6 +1073,7 @@ public:
                     const auto& d = seg.audio->data;
                     const float tkl = d[at] * (1 - fr) + d[at + k] * fr, tkr = k == 2 ? d[at + 1] * (1 - fr) + d[at + 3] * fr : tkl;
                     const size_t c = (size_t) (seg.ch & 15);
+                    if (! heard (c)) continue;
                     busL[c] += tkl; busR[c] += tkr;
                     busLevel[c] = takeLevel * current->takeChLevel[c]; busPan[c] = current->takeChPan[c]; busStereo[c] = k == 2;
                 }
@@ -1077,7 +1082,7 @@ public:
             if (current->hasExt)
                 for (size_t c = 0; c < 16; ++c)
                 {
-                    if (extL[c] == nullptr) continue;
+                    if (extL[c] == nullptr || ! heard (c)) continue;
                     const float xl = extL[c][i] * extTrim, xr = extR[c][i] * extTrim;
                     if (via (c)) { busL[c] += xl; busR[c] += xr; busLevel[c] = current->extLevel[c]; busPan[c] = current->extPan[c]; busStereo[c] = true; continue; }
                     float pl, pr;
@@ -1092,6 +1097,7 @@ public:
                 v.tick (bends[(size_t) (v.ch & 15)]);
                 if (! v.active) continue;
                 const int ci = v.ch & 15;
+                if (! heard ((size_t) ci)) continue;
                 if (! v.isDrum && v.p.chorus > 0) { chorusIn[(size_t) (v.p.chorus - 1)] += v.outL * (busMode ? 1.0f : v.p.level * chGain[(size_t) ci]); if (busMode) { chorusCh[(size_t) (v.p.chorus - 1)] = ci; busLevel[(size_t) ci] = v.p.level; busPan[(size_t) ci] = v.p.pan; busStereo[(size_t) ci] = true; } continue; }
                 if (via ((size_t) ci)) { busL[(size_t) ci] += v.outL; busR[(size_t) ci] += v.outR; busLevel[(size_t) ci] = v.p.level; busPan[(size_t) ci] = v.p.pan; busStereo[(size_t) ci] = v.p.stereo; continue; }
                 float pl, pr;
@@ -1214,6 +1220,10 @@ public:
 
 public:
     float takeLevel = 1;
+    // Before process(), on the thread that runs it (exports only): the channels heard, one bit each, bit 16 = the transitions
+    // wherever they play; 0 = everything. Muted channels still play, so their voices, lanes and plug-ins stay in step.
+    uint32_t soloMask = 0;
+    bool dryMaster = false;   // leave out the master effects and Polish (stems that add up to the mix)
     double songEnd = -1;   // audio thread, before process(): the song beat where a song played once ends (-1: it loops)
     // Audio thread, before process(): one block of a plug-in's sound for this channel, or nullptr
     void setExternal (int ch, const float* l, const float* r) { if (ch >= 0 && ch < 16) { extL[(size_t) ch] = l; extR[(size_t) ch] = r; } }

@@ -50,11 +50,11 @@ let fails=0; const ok=(c,m,x)=>{ if(!c){ fails++; console.log('FAIL',m,x===undef
  // presets
  await p.evaluate(()=>document.querySelector('#toolPool [data-p="starter"]').click()); ok((await order()).join()==='select,draw,erase,slice,|,snap,|,undo,redo,|,fit','Starter set');
  await p.evaluate(()=>document.querySelector('#toolPool [data-p="default"]').click()); ok((await order()).slice(0,3).join()==='select,slice,art','Default set');
- // Esc closes; the gear menu and Options both open it
+ // Esc closes; ⚙ Settings opens it
  await p.focus('#tpFind'); await p.keyboard.press('Escape'); ok(await p.evaluate(()=>$('#toolPool').hidden),'Esc closes the pool');
- await p.evaluate(()=>{ const b=$('#menuBar [data-mb="all"]'); b.click(); }); await p.waitForTimeout(60);
- const top=await p.evaluate(()=>[...document.querySelectorAll('#ctxMenu [data-ci]')].map(b=>b.textContent.trim())); ok(top.includes('Tool Pool…'),'⚙ menu has Tool Pool',top);
- await p.evaluate(()=>[...document.querySelectorAll('#ctxMenu [data-ci]')].find(b=>b.textContent.trim()==='Tool Pool…').click()); await p.waitForTimeout(80); ok(await p.evaluate(()=>!$('#toolPool').hidden),'⚙ opens the Tool Pool');
+ await p.evaluate(()=>{ $('#setBtn').click(); }); await p.waitForTimeout(60); await p.evaluate(()=>document.querySelector('#setModal [data-settab="edit"]').click()); await p.waitForTimeout(40);
+ const top=await p.evaluate(()=>[...document.querySelectorAll('#setModal [data-setdo]')].map(b=>b.textContent.trim())); ok(top.includes('Tool Pool…'),'⚙ Settings › Editing has Tool Pool',top);
+ await p.evaluate(()=>document.querySelector('#setModal [data-setdo="pool"]').click()); await p.waitForTimeout(80); ok(await p.evaluate(()=>!$('#toolPool').hidden),'⚙ opens the Tool Pool');
  ok(await p.evaluate(()=>mbItems('Options').some(x=>Array.isArray(x)&&x[0]==='Tool Pool…')),'Options has Tool Pool');
  ok(await p.evaluate(()=>{ const P=$('#toolPool').getBoundingClientRect(); return ['#tpBar','#tpPool'].every(s=>{ const r=$(s).getBoundingClientRect(); return r.left>=P.left&&r.right<=P.right+1; }); }),'both columns sit inside the window');
  // the panel fits a small window
