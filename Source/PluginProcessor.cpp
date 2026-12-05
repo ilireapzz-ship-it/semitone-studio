@@ -1,4 +1,5 @@
 #include "PluginProcessor.h"
+#include <cstring>
 #include "PluginEditor.h"
 #include "SongFiles.h"
 
@@ -64,6 +65,7 @@ void SemitoneProcessor::runBounce (std::function<void()> job)
 {
     if (bounceThread.joinable()) bounceThread.join();   // the one before, which has ended
     abortBounce = false;
+    userCancel = false;
     bounceRunning = true;
     bounceThread = std::thread ([this, job] { job(); bounceRunning = false; });
 }
@@ -201,7 +203,8 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         const double songTempo = songBpm.load();
         const bool tempoMatches = isStandalone() || songTempo <= 0 || std::abs (bpm - songTempo) < .5;
         // in the app, clips hold only your samples, so they play alongside the engine and wait for slow plug-ins with it
-        if (mode != 3 && tempoMatches) clipPlayer.process (playing, ppq - engineWait * (bpm / 60.0) / sr, bpm, sr, n, len, off, L, R, once > 0);
+        // an export of some parts alone leaves out the rendered clips (your samples and loops): the page renders those stems itself
+        if (mode != 3 && tempoMatches && synth.soloMask == 0) clipPlayer.process (playing, ppq - engineWait * (bpm / 60.0) / sr, bpm, sr, n, len, off, L, R, once > 0);
         // the native engine fills in wherever no rendered section covers the playhead
         bool covered = false;
         if (mode != 3 && len > 0 && tempoMatches)
@@ -244,7 +247,7 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     if (host && buffer.getNumChannels() > 0)
     {
         if (! viaEngine) host->process (events, n, buffer.getWritePointer (0), buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr, hostBeat);
-        host->processMaster (buffer.getWritePointer (0), buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr, n);
+        if (! (bouncingNow.load() && bounceDry)) host->processMaster (buffer.getWritePointer (0), buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr, n);
         if (! bouncingNow.load()) host->processAudition (buffer.getWritePointer (0), buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : nullptr, n);
     }
 
@@ -691,45 +694,199 @@ void SemitoneProcessor::buildSynthPatch()
     });
 }
 
-// Export audio with your plug-ins: runs the same mix as playback, as fast as the computer can, into a WAV.
-bool SemitoneProcessor::bounce (const juce::File& file, double beats, double bpm, const std::vector<std::pair<double, double>>& tempo, std::function<void (float)> progress)
+// The second pass of an export: the rendered numbers (stereo float, interleaved, `frames` long) into the WAV,
+// turned up and/or at another sample rate. `stop` says the export was cancelled.
+static bool finishWav (const juce::File& raw, const juce::File& file, juce::int64 frames, float peak, double inRate, double outRate, int bits, bool norm,
+                       const std::function<void (float)>& progress, const std::function<bool()>& stop)
 {
-    if (! host || beats <= 0 || bpm <= 0) return false;
-    file.getParentDirectory().createDirectory();
-    auto* stream = file.createOutputStream().release();
-    if (stream == nullptr) return false;
+    juce::FileInputStream in (raw);
+    if (in.failedToOpen()) return false;
+    std::unique_ptr<juce::FileOutputStream> os (file.createOutputStream());
+    if (os == nullptr) return false;
     juce::WavAudioFormat wav;
-    std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (stream, sr, 2, 24, {}, 0));
-    if (w == nullptr) { delete stream; return false; }
+    std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (os.get(), outRate, 2, bits, {}, 0));
+    if (w == nullptr) return false;
+    os.release();   // the writer owns the stream now
+    const float gain = norm && peak > 1.0e-6f ? juce::Decibels::decibelsToGain (-0.3f) / peak : 1.0f;
+    const double ratio = inRate / outRate;   // input frames per output frame
+    const bool resample = std::abs (ratio - 1.0) > 1.0e-9;
+    const int chunk = 8192, outCap = (int) std::ceil (chunk / ratio) + 16;
+    juce::AudioBuffer<float> ib (2, chunk + 16), ob (2, juce::jmax (outCap, chunk + 16));
+    std::vector<float> inter ((size_t) chunk * 2);
+    juce::LagrangeInterpolator li[2];
+    // to a lower rate: an 8th-order low-pass (four Butterworth stages) under the new rate's top first, so nothing above it folds back down
+    const bool down = resample && outRate < inRate;
+    juce::IIRFilter aa[2][4];
+    if (down)
+    {
+        const double qs[4] { 0.50980, 0.60134, 0.89998, 2.56292 };
+        for (int k = 0; k < 4; ++k)
+        {
+            const auto c = juce::IIRCoefficients::makeLowPass (inRate, juce::jmin (outRate * 0.45, inRate * 0.45), qs[k]);
+            aa[0][k].setCoefficients (c);
+            aa[1][k].setCoefficients (c);
+        }
+    }
+    auto filter = [&] (int from, int n)
+    {
+        if (! down || n <= 0) return;
+        for (int c = 0; c < 2; ++c)
+            for (int k = 0; k < 4; ++k) aa[c][k].processSamples (ib.getWritePointer (c, from), n);
+    };
+    // the interpolator answers two input samples late: drop that much at the start, and run on past the end to make it up
+    juce::int64 drop = resample ? (juce::int64) std::llround (2.0 / ratio) : 0;
+    const juce::int64 want = resample ? (juce::int64) std::llround ((double) frames / ratio) : frames;
+    juce::int64 read = 0, done = 0;
+    int have = 0;
+    bool ok = true;
+    while (ok && done < want)
+    {
+        if (stop()) return false;
+        if (read < frames)
+        {
+            const int n = (int) juce::jmin ((juce::int64) (chunk - have), frames - read);
+            if (n > 0)
+            {
+                const int bytes = n * 2 * (int) sizeof (float);
+                if (in.read (inter.data(), bytes) != bytes) return false;
+                float* l = ib.getWritePointer (0, have); float* r = ib.getWritePointer (1, have);
+                for (int i = 0; i < n; ++i) { l[i] = inter[(size_t) (2 * i)]; r[i] = inter[(size_t) (2 * i + 1)]; }
+                filter (have, n);
+                have += n; read += n;
+            }
+        }
+        else if (have < chunk)
+        {
+            const int z = chunk - have;   // past the end: silence, so the last samples come out
+            juce::FloatVectorOperations::clear (ib.getWritePointer (0, have), z);
+            juce::FloatVectorOperations::clear (ib.getWritePointer (1, have), z);
+            filter (have, z);   // the filter's own ringing carries on into the silence
+            have += z;
+        }
+        int outN = 0, used = 0;
+        if (resample)
+        {
+            outN = (int) juce::jmin ((double) (outCap - 8), std::floor ((have - 6) / ratio));
+            if (outN <= 0) continue;   // needs more input first
+            used = li[0].process (ratio, ib.getReadPointer (0), ob.getWritePointer (0), outN);
+            li[1].process (ratio, ib.getReadPointer (1), ob.getWritePointer (1), outN);
+        }
+        else
+        {
+            outN = used = have;
+            for (int c = 0; c < 2; ++c) ob.copyFrom (c, 0, ib, c, 0, have);
+        }
+        const int start = (int) juce::jmin ((juce::int64) outN, drop);
+        drop -= start;
+        const int count = (int) juce::jmin ((juce::int64) (outN - start), want - done);
+        if (count > 0)
+        {
+            if (gain != 1.0f) ob.applyGain (start, count, gain);
+            ok = w->writeFromAudioSampleBuffer (ob, start, count);
+            done += count;
+        }
+        for (int c = 0; c < 2; ++c) std::memmove (ib.getWritePointer (c), ib.getReadPointer (c) + used, (size_t) (have - used) * sizeof (float));
+        have -= used;
+        if (progress) progress (.9f + .1f * (float) ((double) done / (double) juce::jmax ((juce::int64) 1, want)));
+    }
+    w.reset();
+    return ok && done >= want;
+}
+
+// Export audio with your plug-ins: runs the same mix as playback, as fast as the computer can, into a WAV.
+// 5 Dec: any stretch of beats, some channels alone (stems), with or without the master chain, at a chosen bit depth and sample rate.
+// A failed or cancelled export leaves no file behind.
+bool SemitoneProcessor::bounce (const juce::File& file, const BounceJob& job, std::function<void (float)> progress)
+{
+    const double from = juce::jmax (0.0, job.from), to = job.to;
+    bouncePeak = 0.0f;
+    if (! host || to <= from || job.bpm <= 0) return false;
+    file.getParentDirectory().createDirectory();
+    const double outRate = job.rate >= 8000 ? job.rate : sr;
+    const int bits = job.bits == 16 ? 16 : 24;
+    // straight into the WAV, or first into a plain list of numbers beside it when it must be turned up or change sample rate
+    const bool twoPass = job.norm || std::abs (outRate - sr) > .5;
+    const auto raw = file.getSiblingFile (file.getFileNameWithoutExtension() + " (rendering).tmp");
+    std::unique_ptr<juce::AudioFormatWriter> w;
+    std::unique_ptr<juce::FileOutputStream> rawOut;
+    if (twoPass)
+    {
+        raw.deleteFile();
+        rawOut = raw.createOutputStream();
+        if (rawOut == nullptr) return false;
+    }
+    else
+    {
+        auto* stream = file.createOutputStream().release();
+        if (stream == nullptr) return false;
+        juce::WavAudioFormat wav;
+        w.reset (wav.createWriterFor (stream, sr, 2, bits, {}, 0));
+        if (w == nullptr) { delete stream; file.deleteFile(); return false; }
+    }
+    auto stop = [this] { return abortBounce.load() || userCancel.load(); };
+    // seconds from beat a to beat b, through the tempo marks
+    auto secondsOf = [&job] (double a, double b)
+    {
+        double s = 0, at = a, bpm = job.bpm;
+        size_t m = 0;
+        while (m < job.tempo.size() && job.tempo[m].first <= a) bpm = job.tempo[m++].second;
+        while (at < b)
+        {
+            const double next = m < job.tempo.size() ? juce::jmax (at, juce::jmin (b, job.tempo[m].first)) : b;
+            s += (next - at) * 60.0 / juce::jmax (1.0, bpm);
+            at = next;
+            if (m < job.tempo.size() && job.tempo[m].first <= at) bpm = job.tempo[m++].second;
+        }
+        return s;
+    };
 
     std::unique_lock<std::mutex> g (renderLock);
     pendingSr = 0;
     const int bs = juce::jmax (64, juce::jmin (512, blockNow));
     suspendProcessing (true);
     bouncingNow = true;
+    bounceDry = job.dry;
     host->setOffline (true);
     juce::AudioBuffer<float> buf (2, bs);
     juce::MidiBuffer midi;
-    setStandaloneTransport (false, 0, bpm);
-    for (int i = 0; i < 8; ++i) { buf.clear(); processBlock (buf, midi); }    // let notes from before finish cleanly
-    setStandaloneTransport (true, 0, bpm, true, beats);
+    setStandaloneTransport (false, 0, job.bpm);
+    synth.soloMask = job.solo;
+    synth.dryMaster = job.dry;
+    // whatever playback or the last file left ringing (the room, echoes, a plug-in's reverb) dies away first, unheard
+    synth.silence();
+    waiting.clear();
+    for (int i = 0, quiet = 0; i < (int) (sr * 10) / bs; ++i)
+    {
+        buf.clear();
+        processBlock (buf, midi);
+        quiet = buf.getMagnitude (0, bs) < 1.0e-5f ? quiet + bs : 0;
+        if (i >= 8 && quiet >= (int) (sr * .3)) break;
+    }
+    double startBpm = job.bpm;
+    size_t mark = 0;
+    while (mark < job.tempo.size() && job.tempo[mark].first <= from) startBpm = job.tempo[mark++].second;
+    setStandaloneTransport (true, from, startBpm, true, to);
     int skip = host->latencySamples();
     const int late = skip;
-    size_t mark = 0;
-    double at = 0;
+    double at = from;
     bool ok = true;
+    const bool fixedTail = job.tail >= 0;
+    const juce::int64 want = fixedTail ? (juce::int64) std::llround ((secondsOf (from, to) + job.tail) * sr) : -1;   // frames, so stems line up
     // 25 Nov: until it has been quiet for a second and a half, up to 12 seconds (then a short fade). It was always 3, which cut long reverbs.
     int left = (int) (sr * 12) + late, quiet = 0;
-    const int fade = (int) (sr * .25);
-    while (ok && ! abortBounce.load() && (at < beats || left > 0))
+    const int fade = fixedTail ? (int) juce::jmin (sr * .25, job.tail * sr) : (int) (sr * .25);
+    juce::int64 written = 0;
+    float peak = 0;
+    std::vector<float> inter (twoPass ? (size_t) bs * 2 : 0);
+    while (ok && ! stop() && (fixedTail ? written < want : (at < to || left > 0)))
     {
-        const bool tail = at >= beats;
-        if (tail) left -= bs;
-        while (mark < tempo.size() && tempo[mark].first <= at) { stBpm = tempo[mark].second; ++mark; }
+        const bool tail = at >= to;
+        if (tail && ! fixedTail) left -= bs;
+        while (mark < job.tempo.size() && job.tempo[mark].first <= at) { stBpm = job.tempo[mark].second; ++mark; }
         buf.clear();
         processBlock (buf, midi);
         at += bs * (stBpm.load() / 60.0) / sr;
-        if (tail)
+        if (tail && ! fixedTail)
         {
             quiet = juce::jmax (buf.getMagnitude (0, 0, bs), buf.getMagnitude (1, 0, bs)) < 1.0e-4f ? quiet + bs : 0;
             if (quiet > (int) (sr * 1.5) + late) left = 0;
@@ -737,15 +894,45 @@ bool SemitoneProcessor::bounce (const juce::File& file, double beats, double bpm
         }
         const int drop = juce::jmin (skip, bs);
         skip -= drop;
-        if (drop < bs)
+        int count = bs - drop;
+        if (fixedTail) count = (int) juce::jmin ((juce::int64) count, want - written);
+        if (count > 0)
         {
-            const float* ch[2] { buf.getReadPointer (0) + drop, buf.getReadPointer (1) + drop };
-            ok = w->writeFromFloatArrays (ch, 2, bs - drop);
+            float* l = buf.getWritePointer (0) + drop;
+            float* r = buf.getWritePointer (1) + drop;
+            if (fixedTail && fade > 0)
+                for (int i = 0; i < count; ++i)
+                {
+                    const juce::int64 k = want - (written + i);   // frames left, counting this one
+                    if (k < fade) { const float gn = (float) k / (float) fade; l[i] *= gn; r[i] *= gn; }
+                }
+            for (int i = 0; i < count; ++i) peak = juce::jmax (peak, std::abs (l[i]), std::abs (r[i]));
+            if (twoPass)
+            {
+                for (int i = 0; i < count; ++i) { inter[(size_t) (2 * i)] = l[i]; inter[(size_t) (2 * i + 1)] = r[i]; }
+                ok = rawOut->write (inter.data(), (size_t) count * 2 * sizeof (float));
+            }
+            else
+            {
+                const float* ch[2] { l, r };
+                ok = w->writeFromFloatArrays (ch, 2, count);
+            }
+            written += count;
         }
-        if (progress && at < beats) progress ((float) (at / beats));
+        if (progress)
+        {
+            const double f = fixedTail ? (double) written / (double) juce::jmax ((juce::int64) 1, want) : (at - from) / (to - from);
+            if (fixedTail || at < to) progress ((float) juce::jlimit (0.0, 1.0, f) * (twoPass ? .9f : 1.0f));
+        }
     }
+    const bool cancelled = stop();
+    bouncePeak = peak;
     w.reset();
-    setStandaloneTransport (false, 0, bpm);
+    if (rawOut != nullptr) { rawOut->flush(); ok = ok && ! rawOut->getStatus().failed(); rawOut.reset(); }
+    synth.soloMask = 0;
+    synth.dryMaster = false;
+    bounceDry = false;
+    setStandaloneTransport (false, 0, job.bpm);
     host->setOffline (false);
     g.unlock();
     const double psr = pendingSr; const int pblock = pendingBlock;
@@ -754,7 +941,10 @@ bool SemitoneProcessor::bounce (const juce::File& file, double beats, double bpm
     if (psr > 0 && ! abortBounce.load())
         juce::MessageManager::callAsync ([this, here = alive, psr, pblock] { if (! here->load()) return; prepareToPlay (psr, pblock); suspendProcessing (false); });
     else suspendProcessing (false);
-    return ok && ! abortBounce.load();
+    if (ok && ! cancelled && twoPass) ok = finishWav (raw, file, written, peak, sr, outRate, bits, job.norm, progress, stop);
+    raw.deleteFile();
+    if (! ok || cancelled || stop()) { file.deleteFile(); return false; }
+    return true;
 }
 
 void SemitoneProcessor::setStandaloneTransport (bool play, double startBeat, double bpm, bool once, double end)

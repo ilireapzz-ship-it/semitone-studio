@@ -69,17 +69,24 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  ok(r.midi==='midi'&&r.daw==='daw'&&r.pitch==='pitch'&&r.dx&&r.pv&&r.closed,'MIDI, To your DAW and Pitch pack are tabs of the same window, and ← Song closes it '+JSON.stringify(r));
  r=await p.evaluate(async()=>{ location.hash='#orch'; await new Promise(q=>setTimeout(q,400)); $('#oAudio').click(); const o={vis:!$('#oAudio').hidden,orch:(document.querySelector('#exAudio [name="exWhat"]:checked')||{}).value}; exClose(); location.hash=''; await new Promise(q=>setTimeout(q,300)); exportOpen('audio'); o.song=(document.querySelector('#exAudio [name="exWhat"]:checked')||{}).value; o.noOrch=!document.querySelector('#exAudio [value="orch"]'); exClose(); return o; });
  ok(r.vis&&r.orch==='orch'&&r.song==='song'&&r.noOrch,'the Orchestral page’s Export audio opens the same window on the cue '+JSON.stringify(r));
- await p.evaluate(()=>{ window.engineOwns=()=>true; __nlog.length=0; exportOpen('audio'); });
- r=await p.evaluate(()=>({snd:XW.snd,fmt:[...document.querySelectorAll('#exAudio .ex-fmt select,#exAudio .ex-fmt input')].every(x=>x.disabled),note:/sets the format/.test($('#exAudio').textContent)}));
- ok(r.snd==='plug'&&r.fmt&&r.note,'With your plug-ins: the format choices are greyed and the window says the app sets them '+JSON.stringify(r));
+ await p.evaluate(()=>{ window.engineOwns=()=>true; NATIVE.bounce2=true; __nlog.length=0; exportOpen('audio'); });
+ r=await p.evaluate(()=>({snd:XW.snd,fmt:[...document.querySelectorAll('#exAudio .ex-fmt select,#exAudio .ex-fmt input')].every(x=>!x.disabled),note:/sets the format/.test($('#exAudio').textContent)}));
+ ok(r.snd==='plug'&&r.fmt&&!r.note,'With your plug-ins: sample rate, bit depth, ending and normalise are yours to pick (the app writes what you pick) '+JSON.stringify(r));
  await p.click('#exGo'); await p.waitForTimeout(300); r=await p.evaluate(()=>({stop:!$('#exStop').hidden})); await p.click('#exStop'); await p.waitForTimeout(2500);
  r={...r,...await p.evaluate(()=>({t:$('#exProg').textContent,eng:XW.engine,ren:S.rendering,go:!$('#exGo').disabled,sent:__nlog.some(x=>x[0]==='st_bounce')}))};
  ok(r.stop&&/Nothing was saved/.test(r.t)&&!r.eng&&!r.ren&&r.go&&!r.sent,'Cancel works while the plug-ins get ready, and the app is never asked to render '+JSON.stringify(r));
  r=await p.evaluate(()=>{ S.rendering=true; $('#exGo').click(); const o={eng:XW.engine,go:!$('#exGo').disabled,t:$('#exProg').textContent}; S.rendering=false; return o; });
  ok(!r.eng&&r.go&&/still running/.test(r.t),'a second plug-in export while one runs says so and leaves Export usable '+JSON.stringify(r));
- await p.click('#exGo'); await p.waitForFunction(()=>__nlog.some(x=>x[0]==='st_bounce'),null,{timeout:30000}); r=await p.evaluate(()=>({stop:!$('#exStop').hidden,t:$('#exProg').textContent}));
+ await p.click('#exGo'); await p.waitForFunction(()=>__nlog.some(x=>x[0]==='st_bounce'),null,{timeout:30000}); r=await p.evaluate(()=>({stop:!$('#exStop').hidden,t:$('#exProg').textContent,b:(__nlog.find(x=>x[0]==='st_bounce')||[])[1]}));
+ await p.click('#exStop'); r.cancel=await p.evaluate(()=>__nlog.some(x=>x[0]==='st_bounce_cancel')); await p.evaluate(()=>__fire('st_bounce_done',{ok:false,cancelled:true,i:0,n:1})); await p.waitForTimeout(100); r={...r,...await p.evaluate(()=>({eng:XW.engine,go:!$('#exGo').disabled,t2:$('#exProg').textContent,show:__nlog.some(x=>x[0]==='st_pack_show')}))};
+ ok(r.stop&&r.cancel&&/with your plug-ins/.test(r.t)&&r.b&&r.b.from===0&&r.b.to>0&&r.b.tail===0&&r.b.bits===24&&!r.b.solo&&!r.eng&&r.go&&/Nothing was saved/.test(r.t2)&&!r.show,'while the app renders, Cancel stays and asks the app to stop; nothing is reported saved '+JSON.stringify(r));
+ await p.click('#exGo'); await p.waitForFunction(()=>__nlog.filter(x=>x[0]==='st_bounce').length>1,null,{timeout:30000}); await p.evaluate(()=>__fire('st_bounce_done',{ok:true,path:'C:/x/Song.wav',i:0,n:1})); await p.waitForTimeout(100); r=await p.evaluate(()=>{ const f=(__nlog.filter(x=>x[0]==='st_pack_show').pop()||[])[1]; if(f) __fire('st_pack_done',{folder:f.folder,files:1}); return {t:$('#exProg').textContent,eng:XW.engine,f}; });
+ ok(r.f&&/Saved 1 WAV file with your plug-ins/.test(r.t)&&!r.eng,'a finished render is counted in its folder and the folder opens '+JSON.stringify(r));
+ // an older app (no bounce2): the whole song still goes the old way, and once the app renders it runs to the end
+ await p.evaluate(()=>{ NATIVE.bounce2=false; __nlog.length=0; XW.what='song'; exportOpen('audio',{what:'song'}); });
+ await p.click('#exGo'); await p.waitForFunction(()=>__nlog.some(x=>x[0]==='st_bounce'),null,{timeout:30000}); r=await p.evaluate(()=>({stop:!$('#exStop').hidden,t:$('#exProg').textContent,b:(__nlog.find(x=>x[0]==='st_bounce')||[])[1]}));
  await p.evaluate(()=>__fire('st_bounce_done',{ok:true,path:'C:/x/Song.wav'})); r={...r,...await p.evaluate(()=>({eng:XW.engine,go:!$('#exGo').disabled,t2:$('#exProg').textContent}))};
- ok(!r.stop&&/can’t be stopped/.test(r.t)&&!r.eng&&r.go&&/Saved/.test(r.t2),'once the app renders, Cancel goes and the window says it runs to the end '+JSON.stringify(r));
+ ok(!r.stop&&/can’t be stopped/.test(r.t)&&r.b.beats>0&&r.b.folder==null&&!r.eng&&r.go&&/Saved as C:\/x\/Song\.wav/.test(r.t2),'an older app: the whole song as before, and once the app renders, Cancel goes and the window says it runs to the end '+JSON.stringify({...r,b:{beats:r.b.beats}}));
  await p.close();
 
  // ---- the plain web page: the window opens and the browser downloads a .wav ----

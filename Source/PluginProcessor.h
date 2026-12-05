@@ -74,9 +74,24 @@ public:
     void setListen (float lo, float hi) { listenLo = lo; listenHi = hi; }
     bool isBouncing() const { return bouncingNow.load(); }
     void runBounce (std::function<void()> job);   // on its own thread, which this waits for when the app closes
+    // 5 Dec: what one export renders. The page asks once per file (a stem is one file).
+    struct BounceJob
+    {
+        double from = 0, to = 0, bpm = 120;            // beats of the song, and the tempo at the start
+        std::vector<std::pair<double, double>> tempo;  // [beat, bpm] tempo marks, in order
+        uint32_t solo = 0;                             // channels heard, one bit each, bit 16 = the transitions; 0 = everything
+        bool dry = false;                              // without the master effects, Polish and whole-song plug-ins
+        int bits = 24;                                 // 16 or 24
+        double rate = 0;                               // sample rate of the file; 0 = the sound card's
+        double tail = -1;                              // seconds after `to`, exactly (files that must line up); -1 = until it's quiet, up to 12 s
+        bool norm = false;                             // turn the file up to just under full level
+    };
+    void cancelBounce() { userCancel = true; }         // any thread: stop the export running now; its file is deleted
+    bool bounceCancelled() const { return userCancel.load(); }
+    float lastBouncePeak() const { return bouncePeak.load(); }   // the loudest sample of the last export, before turning up (0 = silent)
     bool notesPending() const { return builds.load() > 0; }   // a new sound is still being made (piano and plucked notes)
     int missingClips() const;                                 // sections the song needs that the page hasn't sent yet (message thread)
-    bool bounce (const juce::File& file, double beats, double bpm, const std::vector<std::pair<double, double>>& tempo, std::function<void (float)> progress);
+    bool bounce (const juce::File& file, const BounceJob& job, std::function<void (float)> progress);
     // layout: [{id, at}] — returns the clip ids this plugin still needs rendered
     juce::StringArray setAudioLayout (const juce::var& items);
     void addClip (const juce::String& id, std::shared_ptr<st::Clip> clip);
@@ -130,7 +145,9 @@ private:
     std::atomic<float> listenLo { 0 }, listenHi { 0 };   // Listen on: what you hear, never what's exported
     float listenWasLo = 0, listenWasHi = 0;
     st::Biquad listenHp, listenLp;
-    std::atomic<bool> bouncingNow { false }, abortBounce { false }, bounceRunning { false };
+    std::atomic<bool> bouncingNow { false }, abortBounce { false }, bounceRunning { false }, userCancel { false };
+    std::atomic<float> bouncePeak { 0.0f };
+    bool bounceDry = false;   // the export thread, while processing is suspended: leave out the whole-song plug-ins
     std::thread bounceThread;
     std::shared_ptr<std::atomic<bool>> alive = std::make_shared<std::atomic<bool>> (true);
     std::atomic<int> builds { 0 }, loads { 0 };

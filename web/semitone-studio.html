@@ -2946,10 +2946,11 @@ body.sc-dragging .sc-slot,body.rl-dragging .sc-slot{min-width:30px;min-height:24
   <div class="actions"><button class="btn primary" id="dxGo">Export</button><button class="btn" id="dxCancel">Close</button></div><p class="pp-prog" id="dxProg" aria-live="polite"></p></div></div>
 <div class="tagview pitchview" id="reviewView" hidden role="dialog" aria-modal="true" aria-label="Review"></div>
 <div class="tagview pitchview" id="degreeView" hidden role="dialog" aria-modal="true" aria-label="Your degree"></div>
-<div class="exview" id="exModal" hidden role="dialog" aria-modal="true" aria-labelledby="exHead"><div class="ex-top"><h2 id="exHead">Export</h2><div class="ex-tabs" role="tablist" aria-label="What to export"><button type="button" role="tab" data-extab="audio" aria-selected="true">Audio (WAV)</button><button type="button" role="tab" data-extab="midi" aria-selected="false">MIDI</button><button type="button" role="tab" data-extab="daw" aria-selected="false">To your DAW</button><button type="button" role="tab" data-extab="pitch" aria-selected="false">Pitch pack</button></div><button class="btn xs" id="exClose" type="button">Close</button></div>
+<div class="exview" id="exModal" hidden role="dialog" aria-modal="true" aria-labelledby="exHead"><div class="ex-top"><h2 id="exHead">Export</h2><div class="ex-tabs" role="tablist" aria-label="What to export"><button type="button" role="tab" data-extab="audio" aria-selected="true">Audio (WAV)</button><button type="button" role="tab" data-extab="midi" aria-selected="false">MIDI</button><button type="button" role="tab" data-extab="daw" aria-selected="false">To your DAW</button><button type="button" role="tab" data-extab="pitch" aria-selected="false">Pitch pack</button><button type="button" role="tab" data-extab="convert" aria-selected="false">Convert to WAV</button></div><button class="btn xs" id="exClose" type="button">Close</button></div>
   <div class="ex-pane" data-expane="audio" id="exAudio" role="tabpanel"></div>
   <div class="ex-pane" data-expane="midi" id="exMidi" role="tabpanel" hidden><section class="pt-card ex-card"><div class="pt-h"><h3>MIDI</h3><span class="label">.mid</span></div><p class="muted">The notes of every part in one MIDI file, each part on its own named track. Drag it onto FL Studio’s Channel Rack.</p><div class="ex-row" id="exMidiRow"><button class="btn" id="exOrchMidi" type="button" hidden>Orchestral MIDI</button></div><p class="muted">Each part as its own file, or a Reaper or DAWproject file: use <b>To your DAW</b>.</p><div class="ex-row"><button class="btn" id="exChart" type="button">Copy song chart</button><span class="muted ex-where">the sections and chords as text, ready to paste</span></div></section></div>
   <div class="ex-pane" data-expane="daw" id="exDaw" role="tabpanel" hidden><section class="pt-card ex-card" id="exDawCard"></section></div>
+  <div class="ex-pane" data-expane="convert" id="exConvert" role="tabpanel" hidden><section class="pt-card ex-card"><div class="pt-h"><h3>Convert an audio file to WAV</h3><span class="label">MP3, M4A, FLAC, OGG, AIFF</span></div><p class="muted">Pick one or more audio files. Each one is saved as a WAV at its own sample rate, ready to drop into FL Studio or any other app. The original file is left as it is.</p><div class="ex-row"><button class="btn primary" id="exConvGo" type="button">Pick audio files…</button><input type="file" id="exConvIn" accept="audio/*,.mp3,.m4a,.aac,.flac,.ogg,.oga,.opus,.wav,.aif,.aiff,.wma" multiple hidden><span class="muted ex-where" id="exConvWhere"></span></div><p class="pt-prog" id="exConvProg" aria-live="polite"></p></section></div>
   <div class="ex-pane" data-expane="pitch" id="exPitch" role="tabpanel" hidden><div class="tagview pitchview" id="pitchView" hidden aria-label="Pitch and share"></div></div></div>
 <div class="modal" id="ppModal" hidden role="dialog" aria-modal="true" aria-labelledby="ppHead"><div class="modal-box pp-box"><h2 id="ppHead">Pitch pack</h2><p class="muted" style="font-size:.88rem">One zip with everything an artist, manager or producer asks for: the full mix, an instrumental, MIDI, lyrics, a chord chart, files for AI vocals and a one-page pitch sheet you can print or send.</p>
   <div class="pp-grid"><label class="field"><span class="label">Song title</span><input type="text" id="ppTitle" maxlength="60" placeholder="e.g. Summertime Tears"></label><label class="field"><span class="label">Written by</span><input type="text" id="ppWriter" maxlength="80" placeholder="Your name (and co-writers)"></label><label class="field"><span class="label">Pitched for (optional)</span><input type="text" id="ppFor" maxlength="80" placeholder="Artist or project"></label></div>
@@ -3112,9 +3113,10 @@ function newMaster(scope){ const g=ac.createGain(); g.gain.value=.6; g.scope=sco
   const c=ac.createDynamicsCompressor(), sum=ac.createGain(); g.connect(sum);
   const room=(typeof S!=='undefined'&&S.room)||'off';
   if(room!=='off'&&ac.createConvolver){ try{ const cv=ac.createConvolver(), pre=ac.createBiquadFilter(), wet=ac.createGain(); pre.type='highpass'; pre.frequency.value=180; cv.buffer=roomIR(ac,room); wet.gain.value=S.roomMix; g.connect(pre); pre.connect(cv); cv.connect(wet); wet.connect(sum); }catch(e){} }
-  let node=sum, fxs=[]; if(scope==='song'){ const st=strip(scope,'master'), e=eqChain(st,sum); g.mbus={input:sum,eq:e,eqSig:eqSig(st.eq)}; node=e.node; } if(scope){ const r=fxChain(strip(scope,'master').fx,scope,g.cleanup,node); node=r.node; fxs=r.fxs; }
+  let node=sum, fxs=[]; if(scope==='song'){ const st=strip(scope,'master'), e=eqChain(st,sum); g.mbus={input:sum,eq:e,eqSig:eqSig(st.eq)}; node=e.node; } if(scope){ const r=fxChain(window.MASTER_DRY?[]:strip(scope,'master').fx,scope,g.cleanup,node); node=r.node; fxs=r.fxs; }
   const mv=ac.createGain(), tr=ac.createGain(); g.vol0=scope&&!CLIP_RENDER?strip(scope,'master').vol:1; mv.gain.value=g.vol0; mv.connect(tr); const sw=ac.createBiquadFilter(); sw.type='lowpass'; sw.frequency.value=20000; sw.Q.value=.9; node.connect(sw); sw.connect(mv); g.sweep=sw;
-  if(typeof buildPolish==='function'){ const PL=buildPolish(polishOf(scope),scope==='song'?S.polishTrim:0); tr.connect(PL.input); listenInto(PL.output); g.polishOut=PL.output; g.vu=vuTap(PL.output); try{ attachMeter(g,PL.output); }catch(e){} }
+  if(window.MASTER_DRY) tr.connect(ac.destination);
+  else if(typeof buildPolish==='function'){ const PL=buildPolish(polishOf(scope),scope==='song'?S.polishTrim:0); tr.connect(PL.input); listenInto(PL.output); g.polishOut=PL.output; g.vu=vuTap(PL.output); try{ attachMeter(g,PL.output); }catch(e){} }
   else { tr.connect(c); c.connect(ac.destination); }
   g.mbus={...(g.mbus||{}),vol:mv,trim:tr,pan:null,fxs,last:mv}; if(typeof pcReap==='function') pcReap(g); return g; }
 function voice(m,t,dur,o={}){
@@ -5547,7 +5549,7 @@ function exportEngine(){ if(S.rendering) return; stopPlay(); const B=METERS[S.me
 /* 25 Nov: an export started before loops, samples, piano notes or a plug-in were ready, and they were just missing */
 function exportReady(cb){ NSND.lastLayout=''; nAudioTick(); NSND.stableAt=performance.now()-5000; nAudioPump(); const t0=Date.now(), st={b:null,seen:0}; HOSTS.busyIs=d=>{ st.b=d; st.seen=Date.now(); }; let quiet=0; const go=()=>{ const t=Date.now()-t0; nEmit('st_host_busy',{}); const b=st.b, old=t>1500&&!b, loadL=b?b.loading:0, clips=b?b.clips:0, busy=NSND.busy||NSND.queue.length||(b&&(b.loading>0||b.notes||b.clips>0)); if(b||old) quiet=busy?0:quiet+1; if(quiet>=2||t>25000){ HOSTS.busyIs=null; cb(t>25000&&busy?(loadL?'a plug-in':clips||NSND.queue.length?'a loop or sample':'some notes'):''); return; } setTimeout(go,200); }; setTimeout(go,250); }
 function exportSend(tempo,B){ nEmit('st_bounce',{name:S.project.name||S.style.name,beats:S.song.sections.reduce((a,x)=>a+x.bars*B,0),bpm:S.bpm,tempo}); }
-function exportEngineDone(d){ S.rendering=false; const btn=$('#audioBtn'); if(btn){ btn.disabled=false; btn.textContent='Export audio'; } toast(d.ok?`Saved to ${d.path||'Documents/Semitone Studio/Exports'}`:'Couldn’t render the audio'); if(typeof exEngDone==='function') exEngDone(d); }
+function exportEngineDone(d){ if(typeof XE!=='undefined'&&XE.wait){ const w=XE.wait; XE.wait=null; w(d||{}); return; } S.rendering=false; const btn=$('#audioBtn'); if(btn){ btn.disabled=false; btn.textContent='Export audio'; } toast(d.ok?`Saved to ${d.path||'Documents/Semitone Studio/Exports'}`:'Couldn’t render the audio'); if(typeof exEngDone==='function') exEngDone(d); }
 /* 5 Dec: the old Export audio button opens the Export window */
 function exportAudio(){ exportOpen('audio'); }
 /* ---------- projects ---------- */
@@ -9471,7 +9473,7 @@ function bootEnd(){ const b=$('#boot'); if(!b) return; clearTimeout(BOOT.timer);
 /* the window shows first, then plug-ins open: they hold up the app while they load, and the page's bar keeps moving */
 function bootShown(){ nEmit('st_mark',{t:'song drawn at '+Math.round(performance.now())+' ms'}); nEmit('st_shown',{}); BOOT.timer=setTimeout(bootEnd,60000); setTimeout(()=>{ const q=$('#bootSkip'); if(q&&$('#boot')){ q.hidden=false; q.onclick=bootEnd; } },3000); nOn('st_host_loaded',d=>bootOne('p'+d.ch)); nOn('st_host_fx_loaded',d=>bootOne('f'+d.t+'.'+d.slot)); setTimeout(()=>{ BOOT.ready=true; try{ hostSync(); }catch(e){} if(!BOOT.wait.size) bootEnd(); },320); }
 function nativeInit(){ if(!NATIVE.on) return;
-  nOn('st_init',d=>{ d.project=nB64(d.projectB64); if(NATIVE.inited){ /* 25 Nov: a DAW preset or project put another song in while the window was open */ if(d.again&&d.project){ keepSong('a song from your DAW'); stopPlay(); if(!nativeRestore(d.project)) restoreFailed(); nativeSync(); nativeSaveState(); } return; } if(d.second) setTimeout(()=>toast('Semitone is already open. This window keeps its own autosave.'),1200); if(d.restored==='damaged') setTimeout(()=>toast('Your last autosave was damaged. It is kept in Semitone’s folder; your saved songs are safe.'),900); if(d.prefs&&d.prefs.theme) themeUse(d.prefs.theme); if(d.prefs&&d.prefs.click&&typeof clkLoad==='function'){ clkLoad(d.prefs.click); if($('#clkBtn')) clkSync(); } NATIVE.plugin=!!d.plugin; NATIVE.drumHit=!!d.drumHit; NATIVE.host=(d.host||'').replace(/\s*\(.*\)$/,'')||'your DAW'; if(NATIVE.host==='Unknown') NATIVE.host='your DAW'; if(/fruity|fl ?studio/i.test(NATIVE.host)) NATIVE.host='FL Studio'; 
+  nOn('st_init',d=>{ d.project=nB64(d.projectB64); if(NATIVE.inited){ /* 25 Nov: a DAW preset or project put another song in while the window was open */ if(d.again&&d.project){ keepSong('a song from your DAW'); stopPlay(); if(!nativeRestore(d.project)) restoreFailed(); nativeSync(); nativeSaveState(); } return; } if(d.second) setTimeout(()=>toast('Semitone is already open. This window keeps its own autosave.'),1200); if(d.restored==='damaged') setTimeout(()=>toast('Your last autosave was damaged. It is kept in Semitone’s folder; your saved songs are safe.'),900); if(d.prefs&&d.prefs.theme) themeUse(d.prefs.theme); if(d.prefs&&d.prefs.click&&typeof clkLoad==='function'){ clkLoad(d.prefs.click); if($('#clkBtn')) clkSync(); } NATIVE.plugin=!!d.plugin; NATIVE.drumHit=!!d.drumHit; NATIVE.bounce2=!!d.bounce2; NATIVE.convert=!!d.convert; NATIVE.host=(d.host||'').replace(/\s*\(.*\)$/,'')||'your DAW'; if(NATIVE.host==='Unknown') NATIVE.host='your DAW'; if(/fruity|fl ?studio/i.test(NATIVE.host)) NATIVE.host='FL Studio'; 
     $('#hdMenu').insertAdjacentHTML('beforeend',nativeBarHTML()); document.body.classList.add('is-native');
     // keep the page's sticky tab bar below the native bar
     const nb=$('#nativeBar'), setH=()=>document.documentElement.style.setProperty('--nb-h',(nb?nb.offsetHeight:0)+'px'); setH(); try{ new ResizeObserver(setH).observe(nb); }catch(e){}
@@ -14432,8 +14434,8 @@ async function renderSpan(o={}){ ensureAudio(); const orch=!!o.orch, sr=o.sr||44
   const realAc=ac, realMaster=master, pt=PLAY_T0, fb=S.firstBar, keepSolo=orch?O.solo:null, keepFam=orch?O.famSolo:null;
   try{ ac=off; PLAY_T0=LEAD; let tc=LEAD;
     if(orch){ O.solo=o.only||null; O.famSolo={}; master=newMaster('orch'); bars.forEach((bar,i)=>{ oScheduleBar(bar,tc,TM[i].spb); tc+=TM[i].dur; }); }
-    else soloAside(()=>{ RENDER_ONLY=o.only||null; PLUG_STAND=true; master=newMaster('song'); bars.forEach((bar,i)=>{ S.firstBar=i===0; scheduleBar(bar,tc,TM[i].spb,0); tc+=TM[i].dur; }); }); }
-  finally{ ac=realAc; master=realMaster; PLAY_T0=pt; RENDER_ONLY=null; PLUG_STAND=false; S.firstBar=fb; if(orch){ O.solo=keepSolo; O.famSolo=keepFam; } }
+    else soloAside(()=>{ RENDER_ONLY=o.only||null; PLUG_STAND=true; window.MASTER_DRY=!!o.dry; master=newMaster('song'); window.MASTER_DRY=false; bars.forEach((bar,i)=>{ S.firstBar=i===0; scheduleBar(bar,tc,TM[i].spb,0); tc+=TM[i].dur; }); }); }
+  finally{ ac=realAc; master=realMaster; PLAY_T0=pt; RENDER_ONLY=null; PLUG_STAND=false; window.MASTER_DRY=false; S.firstBar=fb; if(orch){ O.solo=keepSolo; O.famSolo=keepFam; } }
   const full=await offRun(off,LEAD+dur+tail,o), s0=Math.round(LEAD*sr), L=Math.max(0,Math.min(full.length-s0,Math.round((dur+tail)*sr)));
   return {numberOfChannels:full.numberOfChannels,sampleRate:sr,length:L,duration:L/sr,getChannelData:c=>full.getChannelData(c).subarray(s0,s0+L)}; }
 function wavEncode(buf,o={}){ const bits=o.bits===24?24:16, by=bits/8, ch=buf.numberOfChannels, len=buf.length, sr=buf.sampleRate, n=len*ch*by, dv=new DataView(new ArrayBuffer(44+n)), data=[...Array(ch)].map((_,c)=>buf.getChannelData(c)); let p=0;
@@ -14451,12 +14453,14 @@ async function exportPut(folder,name,data){ const u=typeof data==='string'?new T
   return downloadsCap.save({filename:name.split('/').pop(),data:u}); }
 /* the app counts what landed in the folder and opens it */
 function packWait(folder,cb){ PACKW[folder]=cb; nEmit('st_pack_show',{folder}); }
-function exOpt(){ if(!XW.opt){ let d={}; try{ d=JSON.parse(localStorage.getItem('ss_export')||'{}'); }catch(e){} XW.opt={sr:+d.sr===48000?48000:44100,bits:+d.bits===24?24:16,tail:[0,1,2,5].includes(+d.tail)?+d.tail:2,norm:!!d.norm}; } return XW.opt; }
+function exOpt(){ if(!XW.opt){ let d={}; try{ d=JSON.parse(localStorage.getItem('ss_export')||'{}'); }catch(e){} XW.opt={sr:+d.sr===48000?48000:44100,psr:[0,44100,48000].includes(+d.psr)?+d.psr:0,bits:+d.bits===24?24:16,tail:[0,1,2,5].includes(+d.tail)?+d.tail:2,norm:!!d.norm,dry:!!d.dry}; } return XW.opt; }
+/* the sample rate of a file the app renders with your plug-ins: 0 = the app's own (NSND.sr), no conversion */
+function exPsr(){ return XW.snd==='plug'&&exPlugOk()&&!!NATIVE.bounce2; }
 function exOptSave(){ try{ localStorage.setItem('ss_export',JSON.stringify(XW.opt)); }catch(e){} }
 function exOrchOk(){ return typeof O!=='undefined'&&!!O&&Array.isArray(O.sections)&&O.sections.length>0; }
 function exAudioRender(){ const el=$('#exAudio'); if(!el||!S.song) return; const o=exOpt(), {total}=sectionTimes(), app=inNative(), eng=app&&engineOwns(), orchOk=exOrchOk(), secs=S.song.sections, N=secs.reduce((a,x)=>a+x.bars,0), st=stemParts(); exPickFix(); const si=XW.sec, sc=secs[si], fromSel=`<select id="exSec" aria-label="Section">${secs.map((x,i)=>`<option value="${i}"${i===si?' selected':''}>${esc(x.name)}</option>`).join('')}</select>`, barSel=(id,lab,v,lo)=>`<select id="${id}" aria-label="${lab}">${[...Array(N)].map((_,i)=>i+1).filter(n=>n>=lo).map(n=>`<option value="${n}"${n===v?' selected':''}>${n}</option>`).join('')}</select>`;
-  if(XW.what==='orch'&&!orchOk) XW.what='song'; if(XW.snd==='plug'&&!(eng&&XW.what==='song')) XW.snd='own';
-  const r=(v,t,d,dis)=>`<label class="ex-opt${dis?' off':''}"><input type="radio" name="exWhat" value="${v}"${XW.what===v?' checked':''}${dis?' disabled':''}><span><b>${t}</b><small>${d}</small></span></label>`, plugs=st.filter(s=>s.plug).map(s=>s.name), sel=(id,lab,opts,v)=>`<label>${lab} <select id="${id}">${opts.map(([k,t])=>`<option value="${k}"${+k===+v?' selected':''}>${t}</option>`).join('')}</select></label>`, plugOk=eng&&XW.what==='song', plugFmt=plugOk&&XW.snd==='plug';
+  if(XW.what==='orch'&&!orchOk) XW.what='song'; if(XW.snd==='plug'&&!exPlugOk()) XW.snd='own';
+  const r=(v,t,d,dis)=>`<label class="ex-opt${dis?' off':''}"><input type="radio" name="exWhat" value="${v}"${XW.what===v?' checked':''}${dis?' disabled':''}><span><b>${t}</b><small>${d}</small></span></label>`, plugs=st.filter(s=>s.plug).map(s=>s.name), sel=(id,lab,opts,v)=>`<label>${lab} <select id="${id}">${opts.map(([k,t])=>`<option value="${k}"${+k===+v?' selected':''}>${t}</option>`).join('')}</select></label>`, plugOk=exPlugOk(), old=eng&&XW.what!=='orch'&&!plugOk;
   el.innerHTML=`<section class="pt-card ex-card"><div class="pt-h"><h3>What to export</h3><span class="label">WAV files</span></div>
   ${r('song','Whole song',`${fmtTime(total)} in one file`)}
   ${r('stems','Stems',st.length?`one WAV per part, all the same length so they line up in FL Studio: ${esc(st.map(s=>s.name).join(', '))}`:'no parts yet',!st.length)}
@@ -14464,12 +14468,15 @@ function exAudioRender(){ const el=$('#exAudio'); if(!el||!S.song) return; const
   ${r('range','Some bars',`from bar ${barSel('exRa','From bar',XW.ra+1,1)} to the end of bar ${barSel('exRb','To the end of bar',XW.rb,XW.ra+1)}`)}
   ${orchOk&&(XW.what==='orch'||nativeScope()==='orch')?r('orch','Orchestral cue',esc(O.name||'your orchestral piece')):''}
   ${app?`<div class="pt-h ex-h"><h3>Sound</h3></div>
-  <label class="ex-opt${plugOk?'':' off'}"><input type="radio" name="exSnd" value="plug"${XW.snd==='plug'?' checked':''}${plugOk?'':' disabled'}><span><b>With your plug-ins</b><small>${!eng?'There are no plug-ins on this song.':XW.what==='song'?'The app plays the whole song with your plug-ins and effects.':'Coming with the next app build. For now it does the whole song only.'}</small></span></label>
+  <label class="ex-opt${plugOk?'':' off'}"><input type="radio" name="exSnd" value="plug"${XW.snd==='plug'?' checked':''}${plugOk?'':' disabled'}><span><b>With your plug-ins</b><small>${!eng?'There are no plug-ins on this song.':XW.what==='orch'?'The orchestral cue has no plug-ins.':old?'Coming with the next app build. For now it does the whole song only.':XW.what==='stems'?'The app plays each part alone through your plug-ins and effects. Parts that use your own samples, and the loops, come from Semitone’s side as before.':NATIVE.bounce2?'The app plays it with your plug-ins and effects, as you hear it.':'The app plays it with your plug-ins and effects, as you hear it. Until the next app build it picks the format itself and saves in Documents/Semitone Studio/Exports.'}</small></span></label>
   <label class="ex-opt"><input type="radio" name="exSnd" value="own"${XW.snd==='own'?' checked':''}><span><b>Semitone’s own sounds</b><small>${plugs.length?`${esc(plugs.join(', '))} ${plugs.length>1?'play':'plays'} a built-in sound instead of the plug-in`:'Every part as you hear it in Semitone'}</small></span></label>`:''}
   <div class="pt-h ex-h"><h3>Format</h3></div>
-  <div class="ex-fmt${plugFmt?' off':''}">${sel('exSr','Sample rate',[[44100,'44.1 kHz'],[48000,'48 kHz']],o.sr)}${sel('exBits','Bit depth',[[16,'16-bit'],[24,'24-bit']],o.bits)}${sel('exTail','Ending',[[0,'Cut at the last bar'],[1,'1 second of tail'],[2,'2 seconds of tail'],[5,'5 seconds of tail']],o.tail)}<label class="check"><input type="checkbox" id="exNorm"${o.norm&&XW.what!=='stems'?' checked':''}${XW.what==='stems'?' disabled':''}> ${XW.what==='stems'?'Normalise (not for stems, so they still add up to the mix)':'Normalise (turn it up to full level)'}</label></div>${plugFmt?`<p class="muted ex-note">The app sets the format for this one: a 24-bit WAV at your sound card’s sample rate, ending when the sound has died away. Pick Semitone’s own sounds to choose it here.</p>`:''}
+  <div class="ex-fmt">${exPsr()?sel('exSr','Sample rate',[[0,`Same as the app${NSND.sr?` (${+(NSND.sr/1000).toFixed(1)} kHz)`:''}`],[44100,'44.1 kHz'],[48000,'48 kHz']],o.psr):sel('exSr','Sample rate',[[44100,'44.1 kHz'],[48000,'48 kHz']],o.sr)}${sel('exBits','Bit depth',[[16,'16-bit'],[24,'24-bit']],o.bits)}${sel('exTail','Ending',[[0,'Cut at the last bar'],[1,'1 second of tail'],[2,'2 seconds of tail'],[5,'5 seconds of tail']],o.tail)}<label class="check"><input type="checkbox" id="exNorm"${o.norm&&XW.what!=='stems'?' checked':''}${XW.what==='stems'?' disabled':''}> ${XW.what==='stems'?'Normalise (not for stems, so they still add up to the mix)':'Normalise (turn it up to full level)'}</label>${XW.what==='stems'?`<label class="check"><input type="checkbox" id="exDry"${o.dry?' checked':''}> Leave out the master effects and Polish, so the stems add back up to the mix</label>`:''}</div>
   <div class="ex-go"><button class="btn primary" id="exGo">Export</button><button class="btn" id="exStop" hidden>Cancel</button><span class="muted ex-where">${app?'Saved in Documents/Semitone Studio/Exports':'Your browser saves each file to Downloads'}</span></div>
-  <div class="ex-bar" id="exBar" hidden><i id="exFill"></i></div><p class="pt-prog" id="exProg" aria-live="polite">${esc(XW.msg||'')}</p></section>`; if(plugFmt) el.querySelectorAll('.ex-fmt select,.ex-fmt input').forEach(x=>x.disabled=true); }
+  <div class="ex-bar" id="exBar" hidden><i id="exFill"></i></div><p class="pt-prog" id="exProg" aria-live="polite">${esc(XW.msg||'')}</p></section>`; }
+/* 5 Dec (batch 4): an app build that knows stems and ranges (st_init bounce2) exports anything but the orchestral cue through your plug-ins */
+function exPlugOk(){ return inNative()&&engineOwns()&&XW.what!=='orch'&&(XW.what==='song'||!!NATIVE.bounce2); }
+function exSndAuto(){ XW.snd=exPlugOk()&&XW.sndPick!=='own'?'plug':'own'; }
 /* the section and bars the window exports: picked inside the window, starting from the selected section or the loop range */
 function exPick(){ const secs=S.song.sections, L=S.loopSel; XW.sec=Math.max(0,Math.min(S.sel||0,secs.length-1)); if(L&&L.b>L.a){ XW.ra=L.a; XW.rb=L.b; return; } let a=0; for(let i=0;i<XW.sec;i++) a+=secs[i].bars; XW.ra=a; XW.rb=a+secs[XW.sec].bars; }
 function exPickFix(){ const secs=S.song.sections, N=secs.reduce((a,x)=>a+x.bars,0); if(XW.sec==null||XW.ra==null) exPick(); XW.sec=Math.max(0,Math.min(XW.sec,secs.length-1)); XW.ra=Math.max(0,Math.min(XW.ra,N-1)); XW.rb=Math.max(XW.ra+1,Math.min(XW.rb,N)); }
@@ -14479,7 +14486,7 @@ function bufSilent(buf){ for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.ge
 function exSay(t,frac,bad){ XW.msg=t; const p=$('#exProg'), bar=$('#exBar'), f=$('#exFill'); if(p){ p.textContent=t; p.classList.toggle('bad',!!bad); } if(bar) bar.hidden=frac==null; if(f&&frac!=null) f.style.width=Math.round(Math.max(0,Math.min(1,frac))*100)+'%'; }
 function exBusy(on,can){ const g=$('#exGo'), s=$('#exStop'); if(g) g.disabled=!!on; if(s){ s.hidden=!(on&&can); s.disabled=false; } document.querySelectorAll('#exAudio input,#exAudio select').forEach(x=>{ if(on){ x.dataset.exWas=x.disabled?'1':''; x.disabled=true; } else if(x.dataset.exWas!=null){ x.disabled=x.dataset.exWas==='1'; delete x.dataset.exWas; } }); }
 async function exportRun(){ if(XW.busy||XW.engine) return; const o=exOpt(), what=XW.what, B=METERS[S.meter].B;
-  if(what==='song'&&XW.snd==='plug'&&inNative()&&engineOwns()){ if(S.rendering){ exSay('Another export is still running. Wait for it to finish, then try again.',null,true); return; } XW.engine=true; XW.engSent=false; exBusy(true,true); exSay('Getting your plug-ins ready…',0); exportEngine(); if(!S.rendering){ XW.engine=false; exBusy(false); exSay('Couldn’t start the export.',null,true); } return; }
+  const plug=XW.snd==='plug'&&exPlugOk(); if(plug&&S.rendering){ exSay('Another export is still running. Wait for it to finish, then try again.',null,true); return; }
   const title=what==='orch'?(String(O.name||'Orchestral cue').replace(/[\\/:*?"<>|]/g,'').trim().slice(0,60)||'cue'):fileBase(), jobs=[];
   if(what==='stems') stemParts().forEach(s=>jobs.push({name:`${title} - ${s.name}.wav`,label:s.name,only:s.id}));
   else if(what==='sec'){ exPickFix(); const si=XW.sec, sc=S.song.sections[si]; let a=0; for(let i=0;i<si;i++) a+=S.song.sections[i].bars*B; jobs.push({name:`${title} - ${String(sc.name).replace(/[\\/:*?"<>|]/g,'')}.wav`,label:sc.name,from:a,to:a+sc.bars*B}); }
@@ -14487,12 +14494,14 @@ async function exportRun(){ if(XW.busy||XW.engine) return; const o=exOpt(), what
   else if(what==='orch') jobs.push({name:`${title}.wav`,label:'the cue',orch:true});
   else jobs.push({name:`${title}.wav`,label:'the whole song'});
   if(!jobs.length){ exSay('There’s nothing to export yet.'); return; }
+  if(plug&&!NATIVE.bounce2){ XW.engine=true; XW.engSent=false; exBusy(true,true); exSay('Getting your plug-ins ready…',0); exportEngine(); if(!S.rendering){ XW.engine=false; exBusy(false); exSay('Couldn’t start the export.',null,true); } return; }
+  if(plug) return exEngRun(jobs,title,o);
   const job=XW.job={cancel:false}, folder=exFolder(title), sent=[], quiet=[], t0=Date.now(); XW.busy=true; exBusy(true,true); stopPlay(); try{ if(typeof oStop==='function') oStop(); }catch(e){}
   const left=f=>{ const el=(Date.now()-t0)/1000; return f>.04&&el>3?` · about ${fmtTime(Math.max(1,el/f-el))} left`:''; }, stopped=()=>sent.length?`Stopped. ${sent.length} file${sent.length>1?'s were':' was'} already saved${inNative()?` in Exports/${folder}`:''}.`:'Stopped. Nothing was saved.';
   try{ for(const [k,j] of jobs.entries()){ if(job.cancel) break;
       const say=f=>{ if(job.cancel) return; const all=(k+f)/jobs.length; exSay(`${jobs.length>1?`Rendering ${k+1} of ${jobs.length}: ${j.label}`:`Rendering ${j.label}`}… ${Math.round(f*100)}%${left(all)}`,all); };
       say(0); await new Promise(r=>setTimeout(r,30)); if(job.cancel) break;
-      const buf=await renderSpan({sr:o.sr,tail:o.tail,only:j.only,from:j.from,to:j.to,orch:j.orch,job,prog:say}); if(job.cancel) break;
+      const buf=await renderSpan({sr:o.sr,tail:o.tail,only:j.only,from:j.from,to:j.to,orch:j.orch,job,prog:say,dry:what==='stems'&&o.dry}); if(job.cancel) break;
       if(what==='stems'&&bufSilent(buf)){ quiet.push(j.label); continue; }
       exSay(`Saving ${j.name}…`,(k+1)/jobs.length); await exportPut(folder,j.name,wavEncode(buf,{bits:o.bits,norm:o.norm&&what!=='stems'})); sent.push(j.name); }
     if(job.cancel){ exSay(stopped(),null); return; }
@@ -14502,15 +14511,15 @@ async function exportRun(){ if(XW.busy||XW.engine) return; const o=exOpt(), what
     else exSay(downloadsCap&&downloadsCap.zip?`Saved ${sent.length} file${sent.length>1?'s':''}.`:`Saved ${sent.length} WAV file${sent.length>1?'s':''}: look in your Downloads.${qs}`,1); }
   catch(e){ if(e&&e.code==='cancelled') exSay(stopped(),null); else if(e&&e.code==='declined') exSay('Save cancelled.',null); else { exSay('Couldn’t export: '+((e&&(e.message||e.code))||e),null,true); console.warn(e); } }
   finally{ XW.busy=false; XW.job=null; exBusy(false); } }
-function exEngProg(d){ if(XW.engine&&d) exSay(`Rendering with your plug-ins… ${d.pct}%. This can’t be stopped once the app has started.`,(+d.pct||0)/100); }
+function exEngProg(d){ if(XE.say&&d){ XE.say(d.frac!=null?+d.frac:(+d.pct||0)/100); return; } if(XW.engine&&d) exSay(`Rendering with your plug-ins… ${d.pct}%. This can’t be stopped once the app has started.`,(+d.pct||0)/100); }
 /* the app has the song: from here the plug-in render runs to the end */
-function exEngSent(){ if(!XW.engine) return; XW.engSent=true; const s=$('#exStop'); if(s) s.hidden=true; exSay('Rendering with your plug-ins… This can’t be stopped once the app has started.',0); }
+function exEngSent(){ if(!XW.engine||XW.job) return; XW.engSent=true; const s=$('#exStop'); if(s) s.hidden=true; exSay('Rendering with your plug-ins… This can’t be stopped once the app has started.',0); }
 /* Cancel while the plug-ins are still loading: the app hasn't been asked yet, so nothing is written */
-function exEngStop(){ if(!XW.engine||XW.engSent) return; exportEngine.run=(exportEngine.run||0)+1; S.rendering=false; const btn=$('#audioBtn'); if(btn){ btn.disabled=false; btn.textContent='Export audio'; } XW.engine=false; exBusy(false); exSay('Stopped. Nothing was saved.',null); }
-function exEngDone(d){ if(!XW.engine) return; XW.engine=false; exBusy(false); exSay(d&&d.ok?`Saved${d.path?' as '+d.path:' in Documents/Semitone Studio/Exports'}.`:'Couldn’t render the audio.',d&&d.ok?1:null,!(d&&d.ok)); }
-function exReveal(tab){ const m=$('#exModal'); if(!m) return; XW.tab=tab; m.hidden=false; m.querySelectorAll('[data-extab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.extab===tab))); m.querySelectorAll('.ex-pane').forEach(p=>p.hidden=p.dataset.expane!==tab); const pv=$('#pitchView'); if(pv&&tab!=='pitch') pv.hidden=true; if(tab==='audio'&&!XW.busy&&!XW.engine) exAudioRender(); if(tab==='midi'){ const om=$('#exOrchMidi'); if(om) om.hidden=!exOrchOk(); } }
+function exEngStop(){ if(XW.engine&&XW.job){ exEngCancel(); return; } if(!XW.engine||XW.engSent) return; exportEngine.run=(exportEngine.run||0)+1; S.rendering=false; const btn=$('#audioBtn'); if(btn){ btn.disabled=false; btn.textContent='Export audio'; } XW.engine=false; exBusy(false); exSay('Stopped. Nothing was saved.',null); }
+function exEngDone(d){ if(!XW.engine||XW.job) return; XW.engine=false; exBusy(false); exSay(d&&d.ok?`Saved${d.path?' as '+d.path:' in Documents/Semitone Studio/Exports'}.`:'Couldn’t render the audio.',d&&d.ok?1:null,!(d&&d.ok)); }
+function exReveal(tab){ const m=$('#exModal'); if(!m) return; XW.tab=tab; m.hidden=false; m.querySelectorAll('[data-extab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.extab===tab))); m.querySelectorAll('.ex-pane').forEach(p=>p.hidden=p.dataset.expane!==tab); const pv=$('#pitchView'); if(pv&&tab!=='pitch') pv.hidden=true; if(tab==='audio'&&!XW.busy&&!XW.engine) exAudioRender(); if(tab==='convert') convWhere(); if(tab==='midi'){ const om=$('#exOrchMidi'); if(om) om.hidden=!exOrchOk(); } }
 function exportOpen(tab,o={}){ tab=tab||'audio'; if(tab==='pitch'){ pitchShow(); return; } if(tab==='daw'){ openDawExport(o.scope||(nativeScope()==='orch'?'orch':'song')); return; }
-  if(tab==='audio'&&!XW.busy&&!XW.engine){ if(o.what) XW.what=o.what; else if(nativeScope()==='orch'&&exOrchOk()) XW.what='orch'; else if(XW.what==='orch') XW.what='song'; XW.snd=inNative()&&engineOwns()&&XW.what==='song'?'plug':'own'; if(!o.keep){ XW.msg=''; exPick(); } }
+  if(tab==='audio'&&!XW.busy&&!XW.engine){ if(o.what) XW.what=o.what; else if(nativeScope()==='orch'&&exOrchOk()) XW.what='orch'; else if(XW.what==='orch') XW.what='song'; if(!o.keep) XW.sndPick=null; exSndAuto(); if(!o.keep){ XW.msg=''; exPick(); } }
   exReveal(tab); }
 function exClose(){ const m=$('#exModal'); if(m) m.hidden=true; const pv=$('#pitchView'); if(pv) pv.hidden=true; }
 function exportInit(){ const m=$('#exModal'); if(!m) return;
@@ -14518,8 +14527,91 @@ function exportInit(){ const m=$('#exModal'); if(!m) return;
   const mb=$('#midiBtn'), row=$('#exMidiRow'); if(mb&&row){ row.prepend(mb); mb.hidden=false; }
   ['audioBtn','dxOpen','ppOpen'].forEach(i=>{ const b=$('#'+i); if(b) b.hidden=true; });
   m.addEventListener('click',e=>{ const t=e.target, tb=t.closest('[data-extab]'); if(tb){ exportOpen(tb.dataset.extab,{keep:true}); return; } if(t.id==='exClose') exClose(); if(t.id==='exGo') exportRun(); if(t.id==='exStop'&&XW.engine){ exEngStop(); return; } if(t.id==='exStop'&&XW.job){ XW.job.cancel=true; t.disabled=true; exSay('Stopping…',null); } if(t.id==='exChart') $('#copyBtn').click(); if(t.id==='exOrchMidi') exportOrchMidi(); });
-  m.addEventListener('change',e=>{ const t=e.target, o=exOpt(); if(t.name==='exWhat'){ XW.what=t.value; if(XW.what!=='song') XW.snd='own'; else if(inNative()&&engineOwns()) XW.snd='plug'; exAudioRender(); return; } if(t.name==='exSnd'){ XW.snd=t.value; exAudioRender(); return; } if(t.id==='exSec'){ XW.sec=+t.value; XW.what='sec'; XW.snd='own'; exAudioRender(); return; } if(t.id==='exRa'||t.id==='exRb'){ if(t.id==='exRa'){ XW.ra=+t.value-1; if(XW.rb<=XW.ra) XW.rb=XW.ra+1; } else XW.rb=+t.value; XW.what='range'; XW.snd='own'; exAudioRender(); return; } if(t.id==='exSr') o.sr=+t.value; if(t.id==='exBits') o.bits=+t.value; if(t.id==='exTail') o.tail=+t.value; if(t.id==='exNorm') o.norm=t.checked; exOptSave(); });
+  m.addEventListener('change',e=>{ const t=e.target, o=exOpt(); if(t.name==='exWhat'){ XW.what=t.value; exSndAuto(); exAudioRender(); return; } if(t.name==='exSnd'){ XW.snd=XW.sndPick=t.value; exAudioRender(); return; } if(t.id==='exSec'){ XW.sec=+t.value; XW.what='sec'; exSndAuto(); exAudioRender(); return; } if(t.id==='exRa'||t.id==='exRb'){ if(t.id==='exRa'){ XW.ra=+t.value-1; if(XW.rb<=XW.ra) XW.rb=XW.ra+1; } else XW.rb=+t.value; XW.what='range'; exSndAuto(); exAudioRender(); return; } if(t.id==='exSr'){ if(exPsr()) o.psr=+t.value; else o.sr=+t.value; } if(t.id==='exBits') o.bits=+t.value; if(t.id==='exTail') o.tail=+t.value; if(t.id==='exNorm') o.norm=t.checked; if(t.id==='exDry') o.dry=t.checked; exOptSave(); });
+  m.addEventListener('click',e=>{ if(e.target.id==='exConvGo') convStart(); });
+  const ci=$('#exConvIn'); if(ci) ci.addEventListener('change',()=>{ const fl=[...(ci.files||[])]; ci.value=''; convFiles(fl); });
+  if(typeof nOn==='function'&&window.__JUCE__){ nOn('st_convert_started',d=>convNative('started',d)); nOn('st_convert_progress',d=>convNative('progress',d)); nOn('st_convert_done',d=>convNative('done',d)); nOn('st_convert_data',d=>loopChunk(d,(buf,name)=>{ XC.got[d.id]={name,buf}; })); }
   document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!m.hidden&&!e.defaultPrevented){ if(PITCH.hear!=null) return; exClose(); } }); }
+
+/* ---------- Exports through the app's own mix (5 Dec, batch 4): your plug-ins on stems, sections and bars.
+   exEngRun sends one st_bounce per file ({name, folder, from, to, bpm, tempo, solo, trans, dry, bits, sr, tail, norm, i, n}) and waits for
+   st_bounce_done (XE.wait); st_bounce_progress {i,n,frac} moves the bar (XE.say); Cancel sends st_bounce_cancel, and the app deletes the
+   unfinished file. stemChans(id) is the channels a stem plays in the engine (Synth soloMask; trans = the transitions), or null when only
+   the page has its sound (your samples, loops, transition samples): those stems are rendered by the page into the same folder.
+   Convert to WAV: st_convert in an app that says so (st_init convert), otherwise a file input, decodeAudioData at the file's own rate
+   (convRate reads it from the header) and wavEncode. ---------- */
+const XE={wait:null,say:null,ready:null}, XC={busy:false,got:{}};
+function exTempo(){ const B=METERS[S.meter].B, tempo=[]; let at=0; if(anyTempo()) S.song.sections.forEach((sc,si)=>{ for(let b=0;b<sc.bars*B;b++) tempo.push(at+b,+tempoAt(si,b).toFixed(2)); at+=sc.bars*B; }); return tempo; }
+function stemChans(id,D){ if(id==='loops') return null; if(id==='fx') return (S.trSmp||[]).length&&S.transOn!==false?null:{solo:[],trans:true};
+  if(/^au:/.test(id)){ const c=auCh(id.slice(3)); return c==null?null:{solo:[c]}; }
+  if(id==='drums'?ROWS.some(drumSmp):nIsSample(id)) return null;
+  const t=((D||engTracks('song')).tracks||[]).find(x=>x.id===id); if(!t) return null; const r=MOUT.map.song[id]; if(r&&!r.on) return null; const ch=[r?r.ch:t.ch];
+  if(id==='chords'){ try{ const L=nativeLayers(); L.ids.forEach(x=>{ const c=L.ch(x); if(c!=null&&!ch.includes(c)) ch.push(c); }); }catch(e){} }
+  return {solo:ch.filter(c=>c!=null)}; }
+function exEngOne(msg){ return new Promise(res=>{ XE.wait=res; nEmit('st_bounce',msg); }); }
+function exEngCancel(){ const j=XW.job; if(j) j.cancel=true; if(XE.ready){ const r=XE.ready; XE.ready=null; r(''); } if(XW.engSent) nEmit('st_bounce_cancel',{}); const s=$('#exStop'); if(s) s.disabled=true; exSay('Stopping…',null); }
+async function exEngRun(jobs,title,o){ const what=XW.what, B=METERS[S.meter].B, total=S.song.sections.reduce((a,x)=>a+x.bars*B,0), job=XW.job={cancel:false}, folder=exFolder(title), sent=[], quiet=[], failed=[], t0=Date.now();
+  XW.engine=true; XW.engSent=false; XW.busy=true; exBusy(true,true); stopPlay(); exSay('Getting your plug-ins ready…',0);
+  const left=f=>{ const el=(Date.now()-t0)/1000; return f>.04&&el>3?` · about ${fmtTime(Math.max(1,el/f-el))} left`:''; }, stopped=()=>sent.length?`Stopped. ${sent.length} file${sent.length>1?'s were':' was'} already saved in Exports/${folder}.`:'Stopped. Nothing was saved.';
+  try{ NATIVE.secOnly=false; nativeSync(); S.rendering=true;
+    const late=await new Promise(r=>{ XE.ready=r; exportReady(r); }); XE.ready=null; if(job.cancel){ exSay(stopped(),null); return; }
+    if(late) toast(`Exporting without ${late}: it didn’t finish loading`); nativeSync();
+    const D=what==='stems'?engTracks('song'):null, tempo=exTempo();
+    for(const [k,j] of jobs.entries()){ if(job.cancel) break;
+      const say=XE.say=f=>{ if(job.cancel) return; const all=(k+Math.max(0,Math.min(1,f)))/jobs.length; exSay(`${jobs.length>1?`Rendering ${k+1} of ${jobs.length}: ${j.label}`:`Rendering ${j.label}`} with your plug-ins… ${Math.round(f*100)}%${left(all)}`,all); };
+      say(0); await new Promise(r=>setTimeout(r,30)); if(job.cancel) break;
+      const ch=what==='stems'?stemChans(j.only,D):{};
+      if(ch===null){ const buf=await renderSpan({sr:o.psr||NSND.sr||o.sr,tail:o.tail,only:j.only,from:j.from,to:j.to,job,prog:say,dry:!!o.dry}); if(job.cancel) break;
+        if(bufSilent(buf)){ quiet.push(j.label); continue; } await exportPut(folder,j.name,wavEncode(buf,{bits:o.bits})); sent.push(j.name); continue; }
+      XW.engSent=true; const s=$('#exStop'); if(s) s.hidden=false;
+      const d=await exEngOne({name:j.name.replace(/\.wav$/i,''),folder,from:j.from!=null?j.from:0,to:j.to!=null?j.to:total,bpm:S.bpm,tempo,bits:o.bits,sr:o.psr,tail:o.tail,norm:!!o.norm&&what!=='stems',dry:!!o.dry&&what==='stems',...(ch.solo?{solo:ch.solo,trans:!!ch.trans}:{}),i:k,n:jobs.length});
+      XE.say=null; XW.engSent=false;
+      if(!d.ok){ if(job.cancel||d.cancelled) break; failed.push(j.label); continue; }
+      if(d.silent){ quiet.push(j.label); continue; }
+      sent.push(j.name); }
+    if(job.cancel){ exSay(stopped(),null); return; }
+    const qs=(quiet.length?` ${quiet.join(', ')} ${quiet.length>1?'have':'has'} nothing playing, so ${quiet.length>1?'they have':'it has'} no file.`:'')+(failed.length?` Couldn’t render ${failed.join(', ')}.`:'');
+    if(!sent.length){ exSay(failed.length?'Couldn’t render the audio. Check that Documents/Semitone Studio/Exports can be written to.':'Nothing to save: every part is silent.'+qs,null,true); return; }
+    exSay('Writing the files…',1); const want=sent.length;
+    packWait(folder,d=>{ const n=d?+d.files||0:0; exSay(n>=want?`Saved ${want} WAV file${want>1?'s':''} with your plug-ins in Documents/Semitone Studio/Exports/${folder}. The folder is open.${qs}`:`Couldn’t write ${n?'all of ':''}the files to Exports/${folder}. Check that Documents/Semitone Studio/Exports can be written to.`,n>=want?1:null,n<want||failed.length>0); }); }
+  catch(e){ if(e&&e.code==='cancelled') exSay(stopped(),null); else { exSay('Couldn’t export: '+((e&&(e.message||e.code))||e),null,true); console.warn(e); } }
+  finally{ XE.say=null; XE.wait=null; XE.ready=null; S.rendering=false; XW.engine=false; XW.engSent=false; XW.busy=false; XW.job=null; exBusy(false); } }
+
+function convWhere(){ const w=$('#exConvWhere'); if(w) w.textContent=inNative()?'Saved in Documents/Semitone Studio/Exports/Converted to WAV':'Your browser saves each WAV to Downloads'; }
+function convSay(t,bad){ const e=$('#exConvProg'); if(e){ e.textContent=t; e.classList.toggle('bad',!!bad); } }
+function convBusy(on){ XC.busy=on; const g=$('#exConvGo'); if(g) g.disabled=!!on; }
+function convStart(){ if(XC.busy) return; if(inNative()&&NATIVE.convert){ convBusy(true); XC.got={}; convSay('Pick the files in the window that opened…'); nEmit('st_convert',{}); return; } const i=$('#exConvIn'); if(i){ i.value=''; i.click(); } }
+function convNative(ev,d){ d=d||{}; if(ev==='started'){ convSay(`Converting ${d.n} file${d.n>1?'s':''}…`); return; } if(ev==='progress'){ convSay(`Converting ${(+d.i||0)+1} of ${d.n}: ${d.name}…`); return; }
+  convBusy(false); if(d.cancelled){ convSay(''); return; } const ok=(d.files||[]).length, bad=d.failed||[];
+  if((d.page||[]).length){ convPageIn(d.page,{made:ok,bad}); return; }
+  convSay(ok?`Saved ${ok} WAV file${ok>1?'s':''} in Documents/Semitone Studio/Exports/Converted to WAV. The folder is open.${bad.length?` Couldn’t read ${bad.join(', ')}.`:''}`:`Couldn’t read ${bad.join(', ')||'that file'}. Try a WAV, MP3, M4A, FLAC or OGG file.`,!ok||bad.length>0); }
+/* the sample rate an audio file was made at, from its header (WAV, AIFF, FLAC, OGG, MP3, AAC, M4A); 0 when it can't tell */
+function convRate(u){ const s=(i,n)=>String.fromCharCode(...u.subarray(i,i+n)), le32=i=>(u[i]|(u[i+1]<<8)|(u[i+2]<<16)|(u[i+3]<<24))>>>0, be32=i=>((u[i]<<24)|(u[i+1]<<16)|(u[i+2]<<8)|u[i+3])>>>0;
+  if(u.length<16) return 0;
+  if(s(0,4)==='RIFF'&&s(8,4)==='WAVE'){ for(let p=12;p+8<=u.length;){ const id=s(p,4), n=le32(p+4); if(id==='fmt '&&p+16<=u.length) return le32(p+12); p+=8+n+(n&1); } return 0; }
+  if(s(0,4)==='FORM'&&/AIF[FC]/.test(s(8,4))){ for(let p=12;p+8<=u.length;){ const id=s(p,4), n=be32(p+4); if(id==='COMM'&&p+26<=u.length){ const q=p+16, e=(((u[q]&127)<<8)|u[q+1])-16383, m=be32(q+2), r=Math.round(m*Math.pow(2,e-31)); return r>=1000&&r<=768000?r:0; } p+=8+n+(n&1); } return 0; }
+  if(s(0,4)==='fLaC'&&u.length>21) return (u[18]<<12)|(u[19]<<4)|(u[20]>>4);
+  if(s(0,4)==='OggS'){ const head=u.subarray(0,Math.min(u.length,512)), t=String.fromCharCode(...head); if(t.includes('OpusHead')) return 48000; const v=t.indexOf('\x01vorbis'); if(v>=0&&v+16<=u.length) return le32(v+12); return 0; }
+  if(s(4,4)==='ftyp'){ const m=s(0,Math.min(u.length,1<<20)).indexOf('mp4a'); if(m>=0&&m+30<=u.length){ const r=(u[m+28]<<8)|u[m+29]; if(r>=8000) return r; } return 0; }
+  let p=0; if(s(0,3)==='ID3'&&u.length>10) p=10+(((u[6]&127)<<21)|((u[7]&127)<<14)|((u[8]&127)<<7)|(u[9]&127));
+  for(let i=p;i<Math.min(u.length-3,p+65536);i++) if(u[i]===255&&(u[i+1]&0xE0)===0xE0){ if((u[i+1]&0xF6)===0xF0){ const si=(u[i+2]>>2)&15; if(si<12) return [96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000][si]; continue; } const ver=(u[i+1]>>3)&3, lay=(u[i+1]>>1)&3, ri=(u[i+2]>>2)&3; if(ver===1||lay===0||ri===3) continue; const base=[44100,48000,32000][ri]; return ver===3?base:ver===2?base/2:base/4; }
+  return 0; }
+/* the files the app couldn't open: their bytes arrive as st_convert_data before st_convert_done; the page decodes them instead */
+async function convPageIn(list,pre){ convBusy(true); convSay(`Converting ${list.length} more file${list.length>1?'s':''} in Semitone…`); const t0=Date.now();
+  while(list.some(x=>!XC.got[x.id])&&Date.now()-t0<20000) await new Promise(r=>setTimeout(r,100));
+  const items=list.map(x=>{ const g=XC.got[x.id]; delete XC.got[x.id]; return g?{name:g.name||x.name,arrayBuffer:()=>Promise.resolve(g.buf)}:null; });
+  list.forEach((x,i)=>{ if(!items[i]) pre.bad.push(x.name); }); convBusy(false); await convFiles(items.filter(Boolean),pre); }
+async function convDecode(data){ const u=new Uint8Array(data), r=convRate(u), rate=r>=8000&&r<=192000?r:48000, C=window.OfflineAudioContext||window.webkitOfflineAudioContext; const c=new C(2,1,rate); return await c.decodeAudioData(data.slice?data.slice(0):data); }
+async function convFiles(files,pre){ pre=pre||{made:0,bad:[]}; if(XC.busy||!files) return; if(!files.length&&!pre.made&&!pre.bad.length) return; convBusy(true); const done=[], bad=pre.bad.slice(), all=()=>done.length+pre.made;
+  try{ for(const [k,f] of files.entries()){ convSay(`Converting ${k+1} of ${files.length}: ${f.name}…`);
+      try{ const buf=await convDecode(await f.arrayBuffer()), name=((String(f.name).replace(/\.[^.]+$/,'')||'Converted').replace(/[\\/:*?"<>|]/g,'-').trim()||'Converted')+'.wav'; await exportPut('Converted to WAV',name,wavEncode(buf,{bits:24})); done.push(name); }
+      catch(e){ if(e&&e.code==='declined') throw e; bad.push(f.name); console.warn('convert',f.name,e); } }
+    const bs=bad.length?` Couldn’t read ${bad.join(', ')}.`:'';
+    if(!all()) convSay(`Couldn’t read ${bad.join(', ')||'that file'}. Try a WAV, MP3, M4A, FLAC or OGG file.`,true);
+    else if(inNative()){ convSay('Writing the files…'); packWait('Converted to WAV',d=>{ const n=d?+d.files||0:0; convSay(n?`Saved ${all()} WAV file${all()>1?'s':''} in Documents/Semitone Studio/Exports/Converted to WAV. The folder is open.${bs}`:'Couldn’t write the files to Exports/Converted to WAV.',!n||bad.length>0); }); }
+    else convSay(`Saved ${done.length} WAV file${done.length>1?'s':''}: look in your Downloads.${bs}`,bad.length>0); }
+  catch(e){ convSay(e&&e.code==='declined'?'Save cancelled.':'Couldn’t convert: '+((e&&(e.message||e.code))||e),!(e&&e.code==='declined')); }
+  finally{ convBusy(false); } }
 
 /* ---------- routing + boot ---------- */
 function route(){

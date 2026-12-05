@@ -246,6 +246,8 @@ void SemitoneEditor::sendInit (bool again)
     const auto song = proc.getProjectState();
     auto* o = new juce::DynamicObject();
     o->setProperty ("plugin", ! proc.isStandalone());
+    o->setProperty ("bounce2", true);   // st_bounce takes a range, solo channels (stems), dry, bits, sr, tail and norm; st_bounce_cancel
+    o->setProperty ("convert", true);   // st_convert: pick audio files and save them as WAV
     o->setProperty ("drumHit", true);   // this build's engine takes a drum hit's own pan, pitch and length (controllers 85-88, Synth::handle)
     o->setProperty ("host", juce::PluginHostType().getHostDescription());
     o->setProperty ("projectB64", forPage (song));
@@ -421,6 +423,8 @@ juce::WebBrowserComponent::Options SemitoneEditor::makeOptions()
             browser.emitEventIfBrowserIsVisible ("st_host_fx_stateis", juce::var (o));
         })
         .withEventListener ("st_bounce", [this] (const juce::var& v) { startBounce (v); })
+        .withEventListener ("st_bounce_cancel", [this] (const juce::var&) { proc.cancelBounce(); })
+        .withEventListener ("st_convert", [this] (const juce::var&) { convertAudio(); })
         .withEventListener ("st_host_test", [this] (const juce::var& v) { if (proc.host) proc.host->testNote ((int) v.getProperty ("ch", 0)); })
         .withEventListener ("st_host_note", [this] (const juce::var& v) { if (proc.host) proc.host->previewNote ((int) v.getProperty ("ch", 0), (int) v.getProperty ("m", 60), (int) v.getProperty ("vel", 80), (int) v.getProperty ("ms", 300)); })
         .withEventListener ("st_host_open", [this] (const juce::var& v) { if (proc.host) proc.host->openWindow ((int) v.getProperty ("ch", 0)); })
@@ -822,28 +826,177 @@ void SemitoneEditor::loadLibraryScan()
         scanDone (st::libscan::file().loadFileAsString());
 }
 
+static juce::File exportsDir() { return juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Semitone Studio").getChildFile ("Exports"); }
+
+// st_bounce: one WAV through the app's own mix, your plug-ins included. 5 Dec: {name, folder (inside Exports), from, to (beats),
+// solo [channels] + trans (stems), dry, bits, sr, tail, norm, i, n}; the page asks once per file and waits for st_bounce_done.
 void SemitoneEditor::startBounce (const juce::var& v)
 {
     if (bouncing.exchange (true)) return;
-    const auto folder = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory).getChildFile ("Semitone Studio").getChildFile ("Exports");
-    const auto file = folder.getNonexistentChildFile (juce::File::createLegalFileName (v.getProperty ("name", "Semitone song").toString()), ".wav");
-    const double beats = (double) v.getProperty ("beats", 0.0), bpm = (double) v.getProperty ("bpm", 120.0);
-    std::vector<std::pair<double, double>> tempo;
+    const auto legal = juce::File::createLegalFileName (v.getProperty ("folder", "").toString().trim());
+    const auto folder = legal.isEmpty() || legal == "." || legal == ".." ? exportsDir() : exportsDir().getChildFile (legal);
+    auto name = juce::File::createLegalFileName (v.getProperty ("name", "Semitone song").toString().trim());
+    if (name.endsWithIgnoreCase (".wav")) name = name.dropLastCharacters (4);
+    if (name.trim().isEmpty() || name == "." || name == "..") name = "Semitone song";
+    folder.createDirectory();
+    const auto file = folder.getNonexistentChildFile (name, ".wav");
+    SemitoneProcessor::BounceJob job;
+    job.bpm = (double) v.getProperty ("bpm", 120.0);
+    job.from = (double) v.getProperty ("from", 0.0);
+    job.to = v.hasProperty ("to") ? (double) v.getProperty ("to", 0.0) : (double) v.getProperty ("beats", 0.0);
     if (auto* t = v.getProperty ("tempo", juce::var()).getArray())
-        for (int i = 0; i + 1 < t->size(); i += 2) tempo.push_back ({ (double) (*t)[i], (double) (*t)[i + 1] });
+        for (int i = 0; i + 1 < t->size(); i += 2) job.tempo.push_back ({ (double) (*t)[i], (double) (*t)[i + 1] });
+    if (auto* s = v.getProperty ("solo", juce::var()).getArray())
+    {
+        for (const auto& c : *s) { const int ch = (int) c; if (ch >= 0 && ch < 16) job.solo |= 1u << ch; }
+        if ((bool) v.getProperty ("trans", false)) job.solo |= 1u << 16;
+        if (job.solo == 0) job.solo = 1u << 31;   // parts alone, but none of them plays here: silence, never the whole mix
+    }
+    job.dry = (bool) v.getProperty ("dry", false);
+    job.bits = (int) v.getProperty ("bits", 24);
+    job.rate = (double) v.getProperty ("sr", 0.0);
+    job.tail = v.hasProperty ("tail") ? (double) v.getProperty ("tail", -1.0) : -1.0;
+    job.norm = (bool) v.getProperty ("norm", false);
+    const int fileNo = (int) v.getProperty ("i", 0), files = (int) v.getProperty ("n", 1);
     juce::Component::SafePointer<SemitoneEditor> self (this);
     auto say = [self] (const char* id, juce::var o) { juce::MessageManager::callAsync ([self, id, o] { if (self != nullptr) self->browser.emitEventIfBrowserIsVisible (id, o); }); };
     auto& p = proc;
-    proc.runBounce ([&p, self, file, beats, bpm, tempo, say]
+    proc.runBounce ([&p, self, file, job, fileNo, files, say]
     {
         int last = -1;
-        const bool ok = p.bounce (file, beats, bpm, tempo, [&] (float f)
+        const bool ok = p.bounce (file, job, [&] (float f)
         {
             const int pct = (int) (f * 100);
-            if (pct != last) { last = pct; auto* o = new juce::DynamicObject(); o->setProperty ("pct", pct); say ("st_bounce_progress", juce::var (o)); }
+            if (pct != last)
+            {
+                last = pct;
+                auto* o = new juce::DynamicObject();
+                o->setProperty ("pct", pct); o->setProperty ("frac", (double) f); o->setProperty ("i", fileNo); o->setProperty ("n", files);
+                say ("st_bounce_progress", juce::var (o));
+            }
         });
-        auto* o = new juce::DynamicObject(); o->setProperty ("ok", ok); o->setProperty ("path", file.getFullPathName());
+        // a stem with nothing playing in it gets no file, as the page does for the stems it renders itself
+        const bool silent = ok && job.solo != 0 && p.lastBouncePeak() < 1.0e-5f;
+        if (silent) file.deleteFile();
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("ok", ok); o->setProperty ("path", file.getFullPathName()); o->setProperty ("i", fileNo); o->setProperty ("n", files);
+        if (silent) o->setProperty ("silent", true);
+        o->setProperty ("cancelled", ! ok && p.bounceCancelled());
         juce::MessageManager::callAsync ([self, o = juce::var (o)] { if (self != nullptr) { self->bouncing = false; self->browser.emitEventIfBrowserIsVisible ("st_bounce_done", o); } });
+    });
+}
+
+#if JUCE_WINDOWS
+// Windows Media files are read through COM, which a new thread must switch on for itself (ole32 by name: no windows.h here)
+namespace
+{
+    struct ComScope
+    {
+        ComScope()
+        {
+            static juce::DynamicLibrary ole ("ole32.dll");
+            using Init = long (__stdcall*) (void*, unsigned long);
+            if (auto f = (Init) ole.getFunction ("CoInitializeEx")) on = f (nullptr, 0x2 /* COINIT_APARTMENTTHREADED */) >= 0;
+            done = (Done) ole.getFunction ("CoUninitialize");
+        }
+        ~ComScope() { if (on && done != nullptr) done(); }
+        using Done = void (__stdcall*)();
+        bool on = false;
+        Done done = nullptr;
+    };
+}
+#endif
+
+// st_convert: pick audio files (MP3, M4A, FLAC, OGG, AIFF, WAV...) and save each as a WAV in Exports/Converted to WAV.
+// Replies st_convert_started {n}, st_convert_progress {i, n, name} and st_convert_done {ok, files, failed, folder, cancelled, page}.
+// A file the app can't open (M4A and AAC on Windows) goes to the page instead: its bytes as st_convert_data {id, name, i, n, b64}
+// (loopSend), sent before st_convert_done, whose `page` lists [{id, name}]; the page decodes and saves those itself.
+void SemitoneEditor::convertAudio()
+{
+    if (converting.exchange (true)) return;
+    juce::AudioFormatManager fm;
+    fm.registerBasicFormats();
+    auto types = fm.getWildcardForAllFormats();
+    for (auto ext : { "*.m4a", "*.aac", "*.mp4", "*.opus", "*.oga", "*.mp3", "*.flac", "*.ogg" })
+        if (! types.containsIgnoreCase (ext)) types << ";" << ext;
+    chooser = std::make_unique<juce::FileChooser> ("Pick audio files to save as WAV", juce::File::getSpecialLocation (juce::File::userMusicDirectory), types);
+    juce::Component::SafePointer<SemitoneEditor> self (this);
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::canSelectMultipleItems,
+                          [self] (const juce::FileChooser& fc)
+    {
+        if (self == nullptr) return;
+        const auto files = fc.getResults();
+        if (files.isEmpty())
+        {
+            self->converting = false;
+            auto* o = new juce::DynamicObject(); o->setProperty ("ok", false); o->setProperty ("cancelled", true);
+            self->browser.emitEventIfBrowserIsVisible ("st_convert_done", juce::var (o));
+            return;
+        }
+        { auto* o = new juce::DynamicObject(); o->setProperty ("n", files.size()); self->browser.emitEventIfBrowserIsVisible ("st_convert_started", juce::var (o)); }
+        juce::Thread::launch ([self, files]
+        {
+           #if JUCE_WINDOWS
+            ComScope com;
+           #endif
+            juce::AudioFormatManager formats;
+            formats.registerBasicFormats();
+            const auto dir = exportsDir().getChildFile ("Converted to WAV");
+            dir.createDirectory();
+            juce::Array<juce::var> made, failed;
+            juce::Array<juce::File> toPage;
+            for (int k = 0; k < files.size(); ++k)
+            {
+                const auto f = files[k];
+                {
+                    auto* o = new juce::DynamicObject(); o->setProperty ("i", k); o->setProperty ("n", files.size()); o->setProperty ("name", f.getFileName());
+                    juce::MessageManager::callAsync ([self, o = juce::var (o)] { if (self != nullptr) self->browser.emitEventIfBrowserIsVisible ("st_convert_progress", o); });
+                }
+                std::unique_ptr<juce::AudioFormatReader> r (formats.createReaderFor (f));
+                auto stem = juce::File::createLegalFileName (f.getFileNameWithoutExtension()).trim();
+                if (stem.isEmpty()) stem = "Converted";
+                const auto out = dir.getNonexistentChildFile (stem, ".wav");
+                bool ok = false;
+                if (r != nullptr && r->lengthInSamples > 0 && r->sampleRate > 0 && r->numChannels > 0 && r->numChannels <= 8)
+                {
+                    // the same sample rate and channels; 24-bit unless the original had 16 or fewer
+                    const int bits = r->usesFloatingPointData || r->bitsPerSample > 16 ? 24 : 16;
+                    if (auto os = out.createOutputStream())
+                    {
+                        juce::WavAudioFormat wav;
+                        std::unique_ptr<juce::AudioFormatWriter> w (wav.createWriterFor (os.get(), r->sampleRate, r->numChannels, bits, {}, 0));
+                        if (w != nullptr)
+                        {
+                            os.release();   // the writer owns the stream now
+                            ok = w->writeFromAudioReader (*r, 0, r->lengthInSamples);
+                        }
+                    }
+                }
+                if (ok) made.add (out.getFullPathName());
+                else if (r == nullptr && f.getSize() > 0 && f.getSize() < 400 * 1024 * 1024) { out.deleteFile(); toPage.add (f); }
+                else { out.deleteFile(); failed.add (f.getFileName()); }
+            }
+            auto* o = new juce::DynamicObject();
+            o->setProperty ("ok", ! made.isEmpty()); o->setProperty ("files", juce::var (made)); o->setProperty ("failed", juce::var (failed));
+            o->setProperty ("folder", dir.getFullPathName());
+            const bool show = ! made.isEmpty() && toPage.isEmpty();   // with files for the page, the page opens the folder when it is done
+            juce::MessageManager::callAsync ([self, o = juce::var (o), dir, show, toPage]
+            {
+                if (self == nullptr) return;
+                self->converting = false;
+                juce::Array<juce::var> page;
+                for (int k = 0; k < toPage.size(); ++k)
+                {
+                    const auto id = "conv" + juce::String (k);
+                    self->loopSend (id, toPage[k], "st_convert_data");
+                    auto* x = new juce::DynamicObject(); x->setProperty ("id", id); x->setProperty ("name", toPage[k].getFileName());
+                    page.add (juce::var (x));
+                }
+                if (auto* d = o.getDynamicObject()) d->setProperty ("page", juce::var (page));
+                self->browser.emitEventIfBrowserIsVisible ("st_convert_done", o);
+                if (show) dir.revealToUser();
+            });
+        });
     });
 }
 
