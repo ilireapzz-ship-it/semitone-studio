@@ -5,13 +5,13 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  await p.evaluate(()=>{ S.demo=false; });
  // Home: the start page for the song you're in, without touching it
  const sig=()=>p.evaluate(()=>JSON.stringify([S.song.sections.map(x=>[x.name,x.bars]),S.bpm,S.key,S.style.id,matOf(S.song.sections[0]).melody.slice(0,6).map(n=>n.m)]));
- const s0=await sig(); await p.click('#hdHome'); await p.waitForTimeout(300);
- const h=await p.evaluate(()=>({open:!$('#startView').hidden,hero:!!document.querySelector('.st-home'),back:($('#stKeep')||{}).textContent,save:!!$('#hmSave'),nw:!!$('#hmNew'),saved:[...document.querySelectorAll('#startView .label')].some(x=>/Saved songs/.test(x.textContent))}));
- ok(h.open&&h.hero&&/Back to/.test(h.back)&&h.save&&h.nw&&h.saved,'Home opens the start page with Back to your song, Save, New song and your saved songs '+JSON.stringify(h));
+ const s0=await sig(); await p.click('#hdLogo'); await p.waitForTimeout(300);
+ const h=await p.evaluate(()=>({open:!$('#startView').hidden,hero:!!document.querySelector('.st-home'),back:($('#stKeep')||{}).textContent,save:!!$('#hmSave'),nw:!!$('#hmNew'),saved:[...document.querySelectorAll('#startView .label')].some(x=>x.textContent==='Your songs')}));
+ ok(h.open&&h.hero&&/Back to/.test(h.back)&&!h.save&&h.nw&&h.saved,'Home opens the start page with Back to your song, New song and Your songs (Save is File › Save) '+JSON.stringify(h));
  ok(await sig()===s0,'opening Home changes nothing in the song');
  await p.keyboard.press('Escape'); await p.waitForTimeout(100);
  ok(await p.evaluate(()=>$('#startView').hidden),'Esc on Home goes back to the song');
- await p.click('#hdHome'); await p.waitForTimeout(200); await p.click('#hmNew'); await p.waitForTimeout(300);
+ await p.click('#hdLogo'); await p.waitForTimeout(200); await p.click('#hmNew'); await p.waitForTimeout(300);
  const nw=await p.evaluate(()=>({start:!$('#startView').hidden,home:!!document.querySelector('.st-home'),label:H.past[H.past.length-1].label}));
  ok(nw.start&&!nw.home&&nw.label==='New song','New song is one undo step and shows the fresh start page '+JSON.stringify(nw));
  await p.evaluate(()=>{ startClose(); histUndo(); }); await p.waitForTimeout(200);

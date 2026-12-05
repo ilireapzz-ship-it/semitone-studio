@@ -1,28 +1,24 @@
-// Home is a hub: one card per area (Song, Orchestral, Mix, Words, Record, the five Classroom rooms, Pitch pack, Review, Degree, a game, Export); each opens its area in one click, Back to your song and the saved songs stay, and it fits every window size and theme.
+// 5 Dec (menus phase 3): Home is only for your songs. The area cards it used to have (Song, Orchestral, Mix, Words, Record, the five
+// Classroom rooms, Pitch pack, Review, Degree, a game, Export) are gone, and each of those areas opens in one go from the menu bar instead.
+// Home keeps Back to your song, New song, Your songs, Kept for you and one Keep learning card, and fits every window size and theme.
 const {chromium}=require('playwright'); const url='file://'+require('path').resolve(__dirname,'../../web/semitone-studio.html');
 (async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}}); const errs=[], fails=[]; p.on('pageerror',e=>errs.push(e.message)); const ok=(c,m)=>{ console.log((c?'ok   ':'FAIL ')+m); if(!c) fails.push(m); };
  await p.addInitScript(()=>{ window.__noStart=1; }); await p.goto(url); await p.waitForTimeout(1500);
  await p.evaluate(()=>{ S.demo=false; });
  const sig=()=>p.evaluate(()=>JSON.stringify([S.song.sections.map(x=>[x.name,x.bars]),S.bpm,S.key,S.style.id]));
  const s0=await sig();
- // 5 Dec: a plain web page saves files too (a browser download), so Export is there as well
- ok(await p.evaluate(()=>{ homeShow(); const n=document.querySelectorAll('#startView [data-area]').length, ex=!!document.querySelector('#startView [data-area="export"]'); startClose(); return !!downloadsCap&&downloadsCap.web&&n===15&&ex; }),'a plain web page (files save as downloads) shows every card, Export too');
- await p.evaluate(()=>{ downloadsCap={save:()=>{}}; }); /* as in the app */
- await p.click('#hdHome'); await p.waitForTimeout(300);
- const h=await p.evaluate(()=>{ const v=$('#startView'), kids=[...v.children].map(x=>x.className.split(' ')[0]); return {open:!v.hidden,back:($('#stKeep')||{}).textContent,nw:!!$('#hmNew'),save:!!$('#hmSave'),saved:[...v.querySelectorAll('.label')].some(x=>/Saved songs/.test(x.textContent)),order:kids,cards:[...v.querySelectorAll('[data-area]')].map(x=>x.dataset.area),groups:[...v.querySelectorAll('.st-hub-g>.label')].map(x=>x.textContent),here:(v.querySelector('[data-area][aria-current="true"]')||{}).dataset}; });
- ok(h.open&&/^Back to /.test(h.back)&&h.nw&&h.save&&h.saved,'Home still has Back to your song, Save, New song and your saved songs '+JSON.stringify({back:h.back,saved:h.saved}));
- ok(h.order.indexOf('st-hub')===h.order.indexOf('st-hero')+1&&h.order.indexOf('st-cols')>h.order.indexOf('st-hub'),'the area cards sit under Back to your song, above the songs '+JSON.stringify(h.order));
- const AREAS=['song','orch','mix','words','record','learn','time','read','play','ear','pitch','review','degree','game','export'];
- ok(h.cards.join()===AREAS.join()&&h.groups.join()==='Make,Classroom,Check and share','one card per area in three groups '+JSON.stringify(h.groups));
- ok(h.here&&h.here.area==='song','the card for where you are is marked "here"');
- ok(await p.evaluate(()=>[...document.querySelectorAll('#startView [data-area]')].every(x=>x.querySelector('b').textContent&&x.querySelector('small').textContent.length>12)),'every card has a name and a one-line description');
+ await p.click('#hdLogo'); await p.waitForTimeout(300);
+ const h=await p.evaluate(()=>{ const v=$('#startView'), kids=[...v.children].map(x=>x.className.split(' ')[0]); return {open:!v.hidden,back:($('#stKeep')||{}).textContent,nw:!!$('#hmNew'),save:!!$('#hmSave'),songs:[...v.querySelectorAll('.label')].some(x=>x.textContent==='Your songs'),order:kids,cards:v.querySelectorAll('[data-area]').length,learn:v.querySelectorAll('.st-learn').length}; });
+ ok(h.open&&/^Back to /.test(h.back)&&h.nw&&!h.save&&h.songs,'Home has Back to your song, New song and Your songs (no Save) '+JSON.stringify({back:h.back,songs:h.songs}));
+ ok(h.cards===0&&h.order.join()==='st-top,st-hero,st-cols'&&h.learn===1,'no area cards: the hero, then your songs and one Keep learning card '+JSON.stringify(h.order));
  const views=['compose','learn','time','read','play','orch','ear'];
  const shown=()=>p.evaluate(v=>v.filter(k=>!$('#view-'+k).hidden),views);
  const pane=id=>p.evaluate(id=>{ const x=document.querySelector(`.dock-pane[data-pane="${id}"]`); return !!x&&!x.hidden&&x.offsetParent!==null; },id);
- const open=async()=>{ await p.evaluate(()=>{ ['pitchView','reviewView','degreeView','recipePop','dxModal','exModal'].forEach(i=>{ const x=$('#'+i); if(x) x.hidden=true; }); homeShow(); }); await p.waitForTimeout(150); };
- const go=async a=>{ await open(); await p.click(`#startView [data-area="${a}"]`); await p.waitForTimeout(350); return p.evaluate(()=>$('#startView').hidden); };
+ const shut=()=>p.evaluate(()=>{ ['pitchView','reviewView','degreeView','recipePop','dxModal','exModal'].forEach(i=>{ const x=$('#'+i); if(x) x.hidden=true; }); });
+ // where each old card went: the menu bar item that opens the same area
+ const MENU={song:'Write',orch:'Orchestral',mix:'Mix',words:'Words',record:'Record an audio take',learn:'Learn the maths',time:'Time & rhythm',read:'Read music',play:'Play along',ear:'Ear training',pitch:'Pitch pack',review:'Review the song',degree:'Your degree',game:'Play a game',export:'Export…'};
  const CHECK={
-  song:async()=>{ const v=await shown(); return v.join()==='compose'&&await p.evaluate(()=>HEAD.lens!=='mix'); },
+  song:async()=>(await shown()).join()==='compose'&&await p.evaluate(()=>HEAD.lens==='write'),
   orch:async()=>(await shown()).join()==='orch'&&await p.evaluate(()=>location.hash==='#orch'),
   mix:async()=>(await shown()).join()==='compose'&&await p.evaluate(()=>HEAD.lens==='mix'),
   words:async()=>(await shown()).join()==='compose'&&await pane('lyrics'),
@@ -33,25 +29,22 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
   game:()=>p.evaluate(()=>!$('#recipePop').hidden&&!!document.querySelector('#recipePop [data-game]')),
   export:()=>p.evaluate(()=>!$('#exModal').hidden&&XW.tab==='audio') };
  for(const a of ['learn','time','read','play','ear']) CHECK[a]=async()=>{ const v=await shown(); return v.join()===a&&await p.evaluate(()=>!$('#classNav').hidden); };
- // from a lesson back to Song and Mix too, so each card works whichever area you came from
- for(const a of [...AREAS,'song','orch','mix','ear','song']){ const closed=await go(a); const r=await CHECK[a](); ok(closed&&r,`"${a}" card closes Home and opens its area (${(await shown()).join()}${a==='mix'||a==='song'?' lens '+await p.evaluate(()=>HEAD.lens):''})`); }
- await p.evaluate(()=>{ ['pitchView','reviewView','degreeView','recipePop','dxModal','exModal'].forEach(i=>{ const x=$('#'+i); if(x) x.hidden=true; }); location.hash='#orch'; }); await p.waitForTimeout(200);
- await p.evaluate(()=>homeShow()); await p.waitForTimeout(150);
- ok(await p.evaluate(()=>(document.querySelector('#startView [data-area][aria-current="true"]')||{}).dataset.area==='orch'),'opened from Orchestral, the Orchestral card is marked "here"');
- await p.keyboard.press('Escape'); await p.waitForTimeout(100);
- await p.evaluate(()=>{ location.hash='#compose'; lensShow('write'); }); await p.waitForTimeout(200);
- ok(await sig()===s0,'opening areas from Home changes nothing in the song');
- // the new-song start page gets the same cards; Start the song still works
+ for(const a of [...Object.keys(MENU),'song']){ await shut(); await p.evaluate(()=>homeShow()); await p.waitForTimeout(120); await p.evaluate(l=>{ startClose(); actRun(l); },MENU[a]); await p.waitForTimeout(350); const r=await CHECK[a]();
+  ok(r,`"${a}" (Home's old card) opens from the menu bar: ${MENU[a]} (${(await shown()).join()}${a==='mix'||a==='song'?' lens '+await p.evaluate(()=>HEAD.lens):''})`); }
+ await shut(); await p.evaluate(()=>{ location.hash='#compose'; lensShow('write'); }); await p.waitForTimeout(200);
+ ok(await sig()===s0,'opening Home and the areas changes nothing in the song');
+ // the new-song start page: recipe, Start the song, Start blank, Surprise me, Or start from (no game), no cards
  await p.evaluate(()=>{ homeShow(); }); await p.waitForTimeout(100); await p.click('#hmNew'); await p.waitForTimeout(300);
- ok(await p.evaluate(()=>!$('#startView').hidden&&!document.querySelector('.st-home')&&document.querySelectorAll('#startView [data-area]').length===15&&!document.querySelector('#startView [data-area][aria-current]')),'the new-song start page has the cards too, with none marked');
+ const st=await p.evaluate(()=>({open:!$('#startView').hidden,home:!!document.querySelector('.st-home'),cards:document.querySelectorAll('#startView [data-area]').length,go:['stKeep','stBlank','stSurprise'].every(i=>!!$('#'+i)),from:[...document.querySelectorAll('.st-from [data-st]')].map(x=>x.dataset.st),songs:!!$('#stSongs')}));
+ ok(st.open&&!st.home&&!st.cards&&st.go&&st.from.join()==='hum,keys,lyric,bring,loop'&&st.songs,'the new-song start page: Start the song, Start blank, Surprise me, Or start from, and your songs '+JSON.stringify(st));
  await p.evaluate(()=>{ startClose(); histUndo(); }); await p.waitForTimeout(200);
- // window sizes from space.test.js, a phone, and every theme: nothing wider than the window, cards readable
- const fit=async(w,hh)=>{ await p.setViewportSize({width:w,height:hh}); await p.evaluate(()=>homeShow()); await p.waitForTimeout(150); return p.evaluate(w=>{ const hub=$('#stHub'), r=hub.getBoundingClientRect(), cards=[...hub.querySelectorAll('[data-area]')].map(x=>x.getBoundingClientRect()); return {hubR:Math.round(r.right),cardsIn:cards.every(c=>c.left>=0&&c.right<=w+.5&&c.width>=150),scroll:hub.scrollWidth<=hub.clientWidth+1,minW:Math.round(Math.min(...cards.map(c=>c.width)))}; },w); };
- for(const [w,hh] of [[1440,900],[1280,800],[1024,680],[900,600],[390,800]]){ const f=await fit(w,hh); ok(f.hubR<=w&&f.cardsIn&&f.scroll,`${w}×${hh}: every card fits the window ${JSON.stringify(f)}`); }
+ // window sizes from space.test.js, a phone, and every theme: nothing wider than the window
+ const fit=async(w,hh)=>{ await p.setViewportSize({width:w,height:hh}); await p.evaluate(()=>homeShow()); await p.waitForTimeout(150); return p.evaluate(w=>{ const v=$('#startView'), els=[...v.querySelectorAll('.st-rec,.st-learn,#stKeep,#hmNew,.pg-back')].map(x=>x.getBoundingClientRect()); return {inside:els.every(c=>c.left>=0&&c.right<=w+.5),scroll:v.scrollWidth<=v.clientWidth+1,n:els.length}; },w); };
+ for(const [w,hh] of [[1440,900],[1280,800],[1024,680],[900,600],[390,800]]){ const f=await fit(w,hh); ok(f.inside&&f.scroll&&f.n>=4,`${w}×${hh}: Home fits the window ${JSON.stringify(f)}`); }
  await p.setViewportSize({width:1440,height:900});
  const themes=await p.evaluate(()=>[...new Set(($('#stThemes').textContent.match(/data-theme="([^"]+)"/g)||[]).map(x=>x.slice(12,-1)))]);
- for(const t of themes){ const c=await p.evaluate(t=>{ themeUse(t,false); homeShow(); const x=document.querySelector('#startView [data-area="orch"]'), ic=getComputedStyle(x.querySelector('.ar-ic')).color, bg=getComputedStyle(x).backgroundColor, fg=getComputedStyle(x.querySelector('b')).color; return {ic,bg,fg}; },t).catch(e=>({err:e.message}));
-  ok(c.ic&&c.ic!=='rgba(0, 0, 0, 0)'&&c.fg!==c.bg&&!c.err,`theme ${t}: cards take its colours ${JSON.stringify(c)}`); }
+ for(const t of themes){ const c=await p.evaluate(t=>{ themeUse(t,false); homeShow(); const x=document.querySelector('#startView .st-learn'), bg=getComputedStyle(x).backgroundColor, fg=getComputedStyle(x.querySelector('h4')).color, tab=getComputedStyle(document.querySelector('[data-sttab][aria-selected="true"]')); return {bg,fg,tab:[tab.color,tab.backgroundColor]}; },t).catch(e=>({err:e.message}));
+  ok(!c.err&&c.fg!==c.bg&&c.tab[0]!==c.tab[1],`theme ${t}: Home takes its colours ${JSON.stringify(c)}`); }
  await p.evaluate(()=>startClose());
  ok(!errs.length,'no page errors '+errs.join(' | '));
  console.log(fails.length?fails.length+' failed':'all passed'); await b.close(); process.exit(fails.length?1:0); })();

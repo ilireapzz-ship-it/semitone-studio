@@ -7,7 +7,7 @@ const {chromium}=require('playwright');
  console.log('title',(await last('st_title')).title);
  console.log('open options',await p.evaluate(()=>[...$('#projOpen').options].map(o=>o.textContent.trim()).join(' | ')));
  await p.evaluate(()=>shellDock('style')); await p.waitForTimeout(100);
- await p.fill('#projName','Summer Ghost'); await p.keyboard.press('Meta+s'); await p.waitForTimeout(200);
+ await p.evaluate(()=>{ $('#projName').value='Summer Ghost'; }); await p.keyboard.press('Meta+s'); await p.waitForTimeout(200);
  const sv=await last('st_song_save'); console.log('save req',sv.name,sv.saveAs,sv.json.length);
  await p.evaluate(()=>__fire('st_song_saved',{ok:true,path:'/Users/j/Songs/Summer Ghost.semitone',name:'Summer Ghost',recent:[{path:'/Users/j/Songs/Summer Ghost.semitone',name:'Summer Ghost'},{path:'/Users/j/Songs/Old one.semitone',name:'Old one'}]})); await p.waitForTimeout(1300);
  console.log('after save title',(await last('st_title')).title,'| info',await p.evaluate(()=>$('#projInfo').textContent));

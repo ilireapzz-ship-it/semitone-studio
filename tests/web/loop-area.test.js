@@ -21,10 +21,12 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  await p.mouse.move(rp.x0,rp.y); await p.mouse.down({button:'right'}); await p.mouse.move(rp.x1,rp.y,{steps:6}); await p.mouse.up({button:'right'}); await p.waitForTimeout(300);
  const rs=await p.evaluate(()=>{ const el=$('#lselRoll'); return {L:S.loopSel,sec:[S.song.sections[S.sel].startBar,S.song.sections[S.sel].bars],shown:!!el&&!el.hidden&&el.getBoundingClientRect().width>20}; });
  ok(rs.L&&rs.L.a===rs.sec[0]&&rs.L.b>rs.L.a&&rs.L.b<=rs.sec[0]+rs.sec[1]&&rs.shown,'right-dragging above the piano roll marks a loop area there too '+JSON.stringify(rs));
- // a plain right-click on the ruler clears it
+ // a plain right-click on the ruler opens its menu (5 Dec): Clear the loop clears it
  await p.mouse.click(pts.x0,pts.y,{button:'right'}); await p.waitForTimeout(300);
+ ok(await p.evaluate(()=>!$('#ctxMenu').hidden&&[...document.querySelectorAll('#ctxMenu [data-ci]')].some(x=>x.textContent==='Clear the loop')),'a right-click without dragging offers Clear the loop');
+ await p.evaluate(()=>[...document.querySelectorAll('#ctxMenu [data-ci]')].find(x=>x.textContent==='Clear the loop').click()); await p.waitForTimeout(200);
  const cl=await p.evaluate(()=>({L:S.loopSel,hidden:!$('#lselTl')||$('#lselTl').hidden}));
- ok(!cl.L&&cl.hidden,'a right-click without dragging clears it '+JSON.stringify(cl));
+ ok(!cl.L&&cl.hidden,'Clear the loop clears it '+JSON.stringify(cl));
  await p.evaluate(()=>document.activeElement&&document.activeElement.blur()); await p.keyboard.press('Space'); await p.waitForTimeout(250); const back=await p.evaluate(()=>S.playMode); await p.keyboard.press('Space');
  ok(back==='song','then Space plays the song again '+back);
  console.log(fails.length?`${fails.length} failed`:'all passed'); console.log(JSON.stringify(errs)); await b.close(); process.exit(fails.length?1:0); })();
