@@ -2369,6 +2369,18 @@ body.sc-dragging .sc-slot,body.rl-dragging .sc-slot{min-width:30px;min-height:24
 .mdg-st{font-size:.8rem;font-weight:600}.mdg-st:empty{display:none}.mdg-st[data-k="ok"]{color:var(--st-good,#3E9B6A)}.mdg-st[data-k="bad"]{color:var(--st-bad,#D9776F)}
 .mdg-fl{margin:0}
 @media (max-height:760px){#mdgModal{padding-top:12px}#mdgModal .panel-head{margin-bottom:2px}.mdg-h{padding:5px 12px}.mdg-tx{gap:0}}
+/* Teacher mode: each block below is one module (teach:<id> ... end teach:<id>) */
+/* teach:C1 */
+/* In a Teacher song the controls that write music for you are not shown (plan 4.8). The functions behind them refuse as well. */
+body.teach-on #drFill,body.teach-on #newBtn,body.teach-on #passBtn,body.teach-on #cSmartArt,body.teach-on #cSmartArtOn,body.teach-on label:has(>#cSmartArtOn),body.teach-on #arrBtn,
+body.teach-on #recipePop [data-fill],body.teach-on #recipePop [data-xadd],body.teach-on #recipePop .xm>div:has([data-xadd]),body.teach-on #shuffleBtn,
+body.teach-on label:has(>#fillOn),body.teach-on #perfBox,body.teach-on label:has(>#transOn),body.teach-on label:has(>#liftSel),body.teach-on label:has(>#qOn),
+body.teach-on #docSay,body.teach-on #docSayBtn,body.teach-on [data-rh="fill"],body.teach-on #songSide .ss-foot,body.teach-on #tagSketch,body.teach-on #tagMine,
+#tagView.tch-teach #tagSketch,#tagView.tch-teach #tagUse,#tagView.tch-teach #tagMine{display:none!important}
+#tagView.tch-teach .tv-card .tv-note ul{margin:4px 0 0;padding-left:18px}
+.tch-plan{width:min(520px,100%)}.tch-plan p{margin:0}.tch-plan-go{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+@media (max-width:760px){#startView .st-go{flex-wrap:wrap;justify-content:center}}
+/* end teach:C1 */
 </style>
 
 <div id="boot" role="status" aria-live="polite"><div class="boot-in"><i class="boot-logo"></i><b>Semitone</b><div class="boot-bar"><i id="bootFill"></i></div><span id="bootMsg">Opening your song…</span><button id="bootSkip" hidden>Open now, plug-ins will catch up</button></div></div>
@@ -15755,6 +15767,166 @@ function lsInit(){ LISTEN.mode=lsMode(); renderListen();
   document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const P=$('#lsPop'); if(!P||P.hidden) return; e.preventDefault(); e.stopPropagation(); lsClose(); },true);
   if(window.__JUCE__) nOn('st_init',()=>setTimeout(()=>listenSync({play:false}),0)); lsBadgeSync(); }
 
+/* ---------- Teacher mode: each block below is one module, between TEACH:BEGIN <id> and TEACH:END <id> ---------- */
+/* TEACH:BEGIN C1 */
+/* ---------- teach:C1 Teacher mode shell: the switch, the start path, the blank state and the guard (Jamie, Dec 2026: "instead of rendering
+   a finished song from tags, start a blank project and guide the player to build the song themselves"). In Teacher mode the player writes
+   everything, so this block makes sure nothing sounds or changes that the player did not place or accept: no generated bass, plain
+   root-position chords, the energy lane as loudness only, new sections empty, and the buttons that write music switched off.
+   It changes the rest of the app only by wrapping functions (teachWrap), and every wrap passes straight through when teachOn() is false,
+   so a song made the usual way behaves exactly as before. S.teach is saved with the song; the record of how the song was made is C2. ---------- */
+const TEACH={v:1,stage:'K',seed:1,rootLow:52,skel:0,ins:0,play:0,raw:0,base:{},off:new Set(),offWas:new Map(),mode:'render',force:null,commit:null,sv:null,noAt:0,onStart:[],onLoad:[],sess:[],sessPanel:null,recNew:null,recIn:undefined,ready:false};
+const TEACH_INIT=[];
+/* the action table frozen in the team's registry (revision 3): id, accept (may change the song, through teachCommit only), stage */
+const TEACH_G1=[['start.begin',1,'K'],['planner.commit',1,'K'],['brief.use-tempo',1,'K'],['brief.use-mode',1,'K'],['brief.use-metre',1,'1'],['brief.use-key',1,'1'],['palette.drop-chord',1,'K'],['builder.drop',1,'K'],['stamp.bass-roots',1,'K'],['swap.apply',1,'1'],['structure.set-role',1,'1'],['structure.own-section',1,'1'],['voicing.apply',1,'2'],['stamp.play-style',1,'2'],['stamp.rhythm',1,'2'],['motif.apply',1,'2'],['fit.pick-chord',1,'2'],['flow.first-run',0,'K'],['flow.what-next',0,'K'],['flow.ask-teacher',0,'K'],['flow.enter-step',0,'K'],['pop.show',0,'K'],['pop.show-me',0,'K'],['pop.why',0,'K'],['pop.not-now',0,'K'],['pop.stop-topic',0,'1'],['route.go',0,'K'],['route.back',0,'K'],['brief.open',0,'K'],['brief.audition',0,'K'],['palette.audition',0,'K'],['builder.slot-edit',0,'K'],['builder.audition',0,'K'],['write.answer-ending',1,'1'],['flow.mark-skip',1,'1'],['lesson.open',0,'K'],['lesson.hear',0,'K'],['lesson.done',0,'K']];
+const TEACH_ACTS=TEACH_G1.filter(r=>r[2]===TEACH.stage).map(([id,accept,stage])=>({id,accept:!!accept,stage}));
+/* which Style Brief cards a profile or built-in style maps to, first is primary (registry 1.4); data/style-briefs.json takes over when it lands */
+const TEACH_CARDS={'lana-uv':['hazy-slow','band-guitar'],'lana-honeymoon':['hazy-slow','cinematic-baroque'],sadcore:['hazy-slow'],cinematic:['cinematic-baroque'],'lana-btd':['cinematic-baroque','beat-led'],'lana-lfl':['beat-led'],'lana-ocean':['beat-led','roots'],psych:['band-guitar'],'lana-nfr':['band-guitar'],'lana-cocc':['roots'],'lana-bb':['roots'],folk:['roots']};
+const TEACH_CARD_NAMES={'hazy-slow':'Hazy and slow','cinematic-baroque':'Cinematic baroque','beat-led':'Beat-led','band-guitar':'Band and guitar',roots:'Roots'};
+/* words on C1's own surfaces; data/teach-flow.json (labels, small) replaces them when it lands, so no line is typed twice */
+const TEACH_TXT={switchRender:'Semitone writes it',switchTeach:'I write it, with a teacher',start:'Start with the teacher',cardTitle:'A blank song and a teacher',cardSay:'You write everything. I explain, point to the right tool, and offer common building blocks you can hear first.',
+  startListTags:'Set from your tags',startListSong:'Set so the song can exist',startListYours:'Left for you to choose',startListSilent:'Silent until you add it',startTags1:'Sounds: {sounds}',startTags2:'Your Style Brief: {card}',startTags3:'Your tags, kept as references',
+  startSong1:'One empty 8-bar block. You lay out the rest after the Brief',startSong2:'A plain starting key and tempo, shown as not chosen yet',startYours1:'Key, mode and tempo',startYours2:'The layout of the song',startYours3:'Every chord, note, word and beat',
+  startSilent1:'Bass, drums and fills',startSilent2:'Any change to how your chords are played',startFoot:'Nothing is written for you. The song you have open is kept, and Undo brings it back.',noCard:'none yet for these tags; the teacher still works',
+  plannerTitle:'Lay out your song',plannerSay:'Start with one empty block. You can add, remove, rename and move blocks at any time.',plannerHint:'Every block starts empty.',plannerOne:'Start with one block',plannerBack:'← Back',plannerKept:'One empty block. Add more whenever you like.',useTempo:'Use {bpm} BPM',useMode:'Use {mode}',
+  started:'A blank song and a teacher. Nothing is written for you.',off:'That would write music for you, so it is switched off while you write with the teacher.',offWhy:'Off while you write with the teacher: it writes music for you',needTag:'Pick a style tag first.',noOrch:'The teacher works on songs for now, not on orchestral cues.',busy:'Stop playing or recording first, then try again.',later:'That choice arrives in a later version.'};
+function teachTxt(k,vals){ let s=TEACH_TXT[k]||''; try{ const F=document.getElementById('teachFlow')?libJSON('teachFlow'):null; if(F){ const v=(F.labels||{})[k]!=null?F.labels[k]:(F.small||{})[k]; if(typeof v==='string') s=v; } }catch(e){} Object.entries(vals||{}).forEach(([a,b])=>{ s=s.split('{'+a+'}').join(String(b)); }); return s; }
+
+/* ---- is this a Teacher song? Not on the new-song page: there the song is still Semitone's to write (lead's ruling R1) ---- */
+function teachOn(){ if(!(S.teach&&S.teach.on)) return false; const v=TEACH.sv||(TEACH.sv=document.getElementById('startView')); return !(v&&!v.hidden&&!HOME.on); }
+function teachShape(t){ if(!t||!t.on) return null; const A=x=>Array.isArray(x)?x.slice():[], c=t.chosen||{}; return {on:true,v:1,cards:A(t.cards),layout:!!t.layout,chosen:{tempo:!!c.tempo,mode:!!c.mode,key:!!c.key,metre:!!c.metre},endings:{...(t.endings||{})},noWords:A(t.noWords),jobSet:A(t.jobSet),staysBare:A(t.staysBare),staysLevel:!!t.staysLevel}; }
+function teachBusy(){ try{ return !!(S.rendering||H.restoring||H.down||H.hold||SK.d||PASS.A!==null||LIVE.rec||LIVE.take||MX.ab); }catch(e){ return false; } }
+function teachSync(){ try{ const on=teachOn(); document.body.classList.toggle('teach-on',on); const v=document.getElementById('tagView'); if(v) v.classList.toggle('tch-teach',TEACH.mode==='teach'); }catch(e){} }
+function teachNo(what){ const now=Date.now(); if(now-TEACH.noAt>1500){ TEACH.noAt=now; try{ toast(teachTxt('off')); }catch(e){} } return undefined; }
+/* a wrap replaces a top-level function with one that calls it; the original stays in TEACH.base */
+function teachWrap(name,make){ const f=window[name]; if(typeof f!=='function'||f.__teach){ if(typeof f!=='function') console.warn('Teacher mode: nothing to wrap called '+name); return false; } const w=make(f); w.__teach=name; TEACH.base[name]=f; window[name]=w; return true; }
+
+/* ---- the action registry: C1 holds the table, modules add run(payload) and demo() ---- */
+function teachReg(id,o){ let e=TEACH_ACTS.find(x=>x.id===id); if(!e){ const r=TEACH_G1.find(x=>x[0]===id); if(!r){ console.warn('Teacher mode: '+id+' is not a registered action'); return false; } e={id,accept:!!r[1],stage:r[2]}; TEACH_ACTS.push(e); } if(o&&typeof o.run==='function') e.run=o.run; if(o&&typeof o.demo==='function') e.demo=o.demo; return true; }
+function teachAct(id,payload){ const e=TEACH_ACTS.find(x=>x.id===id); if(!e||typeof e.run!=='function') throw new Error('This teacher action is not built yet: '+id); return e.run(payload||{}); }
+/* one accepted change = one labelled undo step. C2's teachCommit adds the checks and the record on top of this. */
+function teachStep(act,label,fn,choice){ histCheck(true); const top0=H.past[H.past.length-1], n0=H.past.length; TEACH.commit={act,label,choice:choice===undefined?null:choice}; try{ histGroup(label,fn); } finally{ TEACH.commit=null; } const made=H.past[H.past.length-1]!==top0||H.past.length!==n0; if(!made&&H.nextLabel===label) H.nextLabel=null; /* a commit that changed nothing must not leave its label for the player's next edit */ return made; }
+/* menu and command entries that only make sense in a Teacher song, or that start one */
+function teachActs(list,after){ let at=after?ACTS.findIndex(a=>a.label===after):-1; list.forEach(a=>{ if(ACTS.some(x=>x.label===a.label)) return; if(a.teachOnly){ delete a.teachOnly; a.when=()=>teachOn(); if(!a.why) a.why='For songs you write with the teacher'; } const c=[a.label,()=>actRun(a)]; if(at>=0){ at++; ACTS.splice(at,0,a); CMDS.splice(at,0,c); } else { ACTS.push(a); CMDS.push(c); } }); }   /* CMDS mirrors ACTS, entry for entry */
+function teachHide(test){ ACTS.forEach(a=>{ if(TEACH.off.has(a)||!test(a.label)) return; TEACH.offWas.set(a,{when:a.when,why:a.why}); a.when=()=>teachActOk(a); a.why=()=>teachActWhy(a); TEACH.off.add(a); }); }
+function teachActOk(a){ if(teachOn()) return false; const o=TEACH.offWas.get(a); return !o||!o.when||!!o.when(); }
+function teachActWhy(a){ if(teachOn()) return teachTxt('offWhy'); const o=TEACH.offWas.get(a), y=o&&o.why; return typeof y==='function'?y():(y||'Not available here'); }
+
+/* ---- the guard: functions that write music by themselves refuse in a Teacher song (plan 4.8; ruling 7 and R7) ---- */
+const TEACH_REFUSE=['fillGo','fillWrite','fillPop','loadStyle','sketchPlay','passOpen','xAdd','smartArtAll','takeFollow','melRedo','refStart','refRepick','wtApply','wtNext','saNewSong','rowRandom','myStyleApply','arrangeSongForOrchestra'];
+TEACH_REFUSE.forEach(n=>teachWrap(n,f=>function(){ if(teachOn()&&!TEACH.skel) return teachNo(n); return f.apply(this,arguments); }));
+teachWrap('pianoAdd',f=>function(variant,notes){ if(teachOn()&&notes==null) return teachNo('pianoAdd'); /* a piano from the player's own MIDI file is an import, not writing */ return f.apply(this,arguments); });
+teachWrap('xGenSection',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });
+teachWrap('docPlan',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });
+teachWrap('ctxFill',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });   /* the right-click "Fill in" rows on a track */
+/* generate() is also how the app rebuilds a song's frame on every load and undo before the saved music goes back in (applyProject), so
+   it runs then (TEACH.skel) and refuses otherwise. On the new-song page it is Semitone writing a new song: that ends Teacher mode. */
+teachWrap('generate',f=>function(){ if(TEACH.skel) return f.apply(this,arguments); if(teachOn()) return teachNo('generate'); if(S.teach){ teachLeave(); } return f.apply(this,arguments); });
+function teachLeave(){ if(!S.teach) return; if(typeof TEACH.recLeave==='function') try{ TEACH.recLeave(); }catch(e){} S.teach=null; teachSync(); }
+teachWrap('applyProject',f=>function(d){ const was=S.teach; S.teach=teachShape(d&&d.teach); TEACH.skel++; try{ f.apply(this,arguments); } catch(e){ S.teach=was; throw e; } finally{ TEACH.skel--; } teachLoaded(); });
+function teachLoaded(){ if(TEACH.recIn!==undefined&&typeof TEACH.recPut==='function'){ const r=TEACH.recIn; TEACH.recIn=undefined; try{ TEACH.recPut(r); }catch(e){} } teachSync(); if(S.teach&&S.teach.on) TEACH.onLoad.forEach(fn=>{ try{ fn(); }catch(e){ console.warn('teacher load',e); } }); }
+teachWrap('projectData',f=>function(){ const d=f.apply(this,arguments); if(S.teach&&S.teach.on) d.teach=teachShape(S.teach); return d; });
+teachWrap('histLabel',f=>function(a,b){ const r=f.apply(this,arguments); return r&&r.key==='song'&&JSON.stringify(a.teach||null)!==JSON.stringify(b.teach||null)?{key:'teach',label:'Changed a choice made with the teacher'}:r; });
+/* answers the player gave about a section follow it when sections move, are copied or removed (the app's one remap) */
+teachWrap('secRemap',f=>function(d,P,ty,nt){ const r=f.apply(this,arguments); try{ const T=d&&d.teach; if(T&&T.on){ const key=(list,i)=>{ const t=list[i]; let c=0; for(let k=0;k<=i;k++) if(list[k]===t) c++; return t+c; }, map={}; P.forEach((old,ni)=>{ if(old!=null) (map[key(ty,old)]=map[key(ty,old)]||[]).push(key(nt,ni)); }); const arr=L=>[...new Set((L||[]).flatMap(k=>map[k]||[]))], obj={}; Object.entries(T.endings||{}).forEach(([k,v])=>(map[k]||[]).forEach(n=>{ obj[n]=v; })); T.endings=obj; T.noWords=arr(T.noWords); T.jobSet=arr(T.jobSet); T.staysBare=arr(T.staysBare); } }catch(e){ console.warn('teacher remap',e); } return r; });
+
+/* ---- new sections arrive empty (ruling R2). The app writes chords and a melody into a section kind the song did not have. ---- */
+function teachBlankMat(k){ const m=S.song.mats[k]; if(!m) return; m.chords=m.chords.map(()=>restChord()); m.loop=[]; m.melody=[]; }
+teachWrap('secInsert',f=>function(){ TEACH.ins++; try{ return f.apply(this,arguments); } finally{ TEACH.ins--; } });
+teachWrap('docFill',f=>function(g){ if(!teachOn()||TEACH.skel) return f.apply(this,arguments); if(!TEACH.ins) return teachNo('docFill'); /* "Fill a gap" writes a section; inserting one is the player's own edit */
+  const had=!!S.song.mats[g.type]; histCheck(true); H.hold=(H.hold||0)+1; try{ f.apply(this,arguments); if(!had){ teachBlankMat(g.type); invalidateViews(); S.piece=sectionView(S.sel); } } finally{ H.hold--; }
+  if(!H.hold){ H.quietUntil=0; H.nextLabel=g.label||`Added ${SEC[g.type]}`; histCheck(true); } });
+teachWrap('restructure',f=>function(){ if(!teachOn()) return f.apply(this,arguments); const had=new Set([...Object.keys(S.song.mats),...Object.keys(S.matKeep||{})]); TEACH.skel++; try{ f.apply(this,arguments); } finally{ TEACH.skel--; }
+  const fresh=Object.keys(S.song.mats).filter(k=>!had.has(k)); if(fresh.length){ fresh.forEach(teachBlankMat); invalidateViews(); S.piece=sectionView(S.sel); renderAll(); nativeRefresh(); } });
+
+/* ---- nothing plays that is not stored (plan 4.9, I6) ---- */
+teachWrap('bassGen',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });        /* a section with no bass of its own is silent, not generated */
+teachWrap('chordPerfKind',f=>function(){ return teachOn()?'':f.apply(this,arguments); });   /* no strum or pedal until the player picks a play style */
+/* plain root-position block chords (ruling R3): the chord's notes stacked from its root; a slash chord puts its bass note at the bottom */
+function teachPad(c){ if(!c||c.rest||c.custom||!Array.isArray(c.t)||!c.t.length||c.root==null) return c; const ivs=[]; c.t.forEach(x=>{ let iv=x-c.t[0]; while(iv<0) iv+=12; if(!ivs.some(q=>mod(q,12)===mod(iv,12))) ivs.push(iv); }); ivs.sort((a,b)=>a-b);
+  const lowOf=m=>TEACH.rootLow+mod(m-TEACH.rootLow,12); let pad=ivs.map(iv=>lowOf(c.root)+iv); const m=/\/(-?\d+)$/.exec(typeof c.code==='string'?c.code:''); if(m){ const k=pad.findIndex(p=>mod(p,12)===mod(S.key+ +m[1],12)); if(k>0){ pad=pad.slice(k).concat(pad.slice(0,k).map(p=>p+12)); const sh=lowOf(pad[0])-pad[0]; pad=pad.map(p=>p+sh); } }
+  c.pad=pad; return c; }
+['chordOf','makeChord'].forEach(n=>teachWrap(n,f=>function(){ const c=f.apply(this,arguments); return teachOn()?teachPad(c):c; }));
+/* the energy lane is loudness only (ruling R4). While a bar is being played or written out, a section's energy reads as never high enough
+   to add an octave nor low enough to drop hats or drums; loudness (energyMul) still follows the real value. */
+teachWrap('energyOf',f=>function(){ const e=f.apply(this,arguments); return TEACH.play&&!TEACH.raw?Math.max(.5,Math.min(.84,e)):e; });
+teachWrap('energyMul',f=>function(){ if(!TEACH.play) return f.apply(this,arguments); TEACH.raw++; try{ return f.apply(this,arguments); } finally{ TEACH.raw--; } });
+['scheduleBar','buildMidi','drumPerf'].forEach(n=>teachWrap(n,f=>function(){ if(!teachOn()) return f.apply(this,arguments); TEACH.play++; try{ return f.apply(this,arguments); } finally{ TEACH.play--; } }));
+
+/* ---- the Session feed and the A&R check describe; they do not offer to write (plan 4.6) ---- */
+function teachSessFilter(L){ return (L||[]).filter(x=>x&&!['pro','emo','ref'].includes(x.kind)&&(x.kind==='teach'||!/^(Try|Write|Fix|Apply|Copy)$/i.test(x.act||''))); }
+function teachSessAdd(fn){ if(typeof fn==='function') TEACH.sess.push(fn); }
+function teachSessPanel(o){ TEACH.sessPanel=o||null; }
+teachWrap('sessGather',f=>function(){ const L=f.apply(this,arguments); if(!teachOn()) return L; const out=teachSessFilter(L); TEACH.sess.forEach(fn=>{ try{ (fn()||[]).forEach(x=>{ if(x) out.unshift({...x,kind:'teach'}); }); }catch(e){ console.warn('teacher feed',e); } }); return out; });
+teachWrap('arItems',f=>function(){ const L=f.apply(this,arguments); return teachOn()&&Array.isArray(L)?L.map(i=>{ if(!i||!i.fix) return i; const c={...i}; delete c.fix; return c; }):L; });
+teachWrap('coachStyleIds',f=>function(){ const ids=f.apply(this,arguments); return teachOn()?[...new Set([...(S.teach.cards||[]),...ids])]:ids; });   /* a rule's per-style strictness can key on a card id, so blended tags still match */
+teachWrap('actSearch',f=>function(){ const L=f.apply(this,arguments); return teachOn()?L.filter(x=>!TEACH.off.has(x.a)):L; });
+
+/* ---- starting a Teacher song (plan 4.2; rulings R1, R7): the whole project is built as data, with no chance involved, and loaded the way any saved song is ---- */
+function teachCardsFor(pick){ const M=(()=>{ try{ const B=document.getElementById('styleBriefs')?libJSON('styleBriefs'):null; return (B&&B.byProfile)||TEACH_CARDS; }catch(e){ return TEACH_CARDS; } })(), out=[]; tagExpand(pick||[]).forEach(i=>{ if(i.type==='base'&&/^style:/.test(i.ref||'')) (M[i.ref.slice(6)]||[]).forEach(c=>{ if(!out.includes(c)) out.push(c); }); }); return out; }
+function teachSounds(st){ const T=tagTables(st.id), I=T.instr||{}, snd=p=>{ const v=I[p]; return v&&/^i:/.test(v)&&INSTR[v.slice(2)]?v:'style'; }; return {lead:snd('lead'),chords:snd('chords'),bass:snd('bass'),kit:KITS[T.kit]?T.kit:'808',groove:T.groove}; }
+function teachBlankData(st,pick,choices,cards){ const meter='4/4', n=stepsFor(meter), beats={}, Z=teachSounds(st), G=GROOVES[meter]||{}, g0=tagGroove(Z.groove), groove=g0&&G[g0]?g0:Object.keys(G)[0];
+  ['intro','verse','pre','chorus','bridge','outro'].forEach(t=>{ beats[t]={}; BASE_ROWS.forEach(r=>{ beats[t][r]=Array(n).fill(0); }); });
+  const matrix=st.mMajor?toArr(st.mMajor):(st.matrix?st.matrix.map(r=>r.slice()):toArr(st.m));
+  return {v:1,style:st.id,key:0,mode:'ionian',bpm:100,sevenths:false,density:st.density,leap:st.leap,meter,comp:'sustain',swing:50,structure:'loop',structSeed:7,seed:TEACH.seed,matrix,
+    mats:{verse:{prog:Array(8).fill('x'),cv:Array(8).fill(null),loop:[],blockBars:8,melody:[]}},sections:[['verse',8,'Verse']],beats,bassOwn:{},groove,kit:Z.kit,fill:false,
+    parts:{lead:{on:true,vol:.8,sound:Z.lead},chords:{on:true,vol:1.4,sound:Z.chords},bass:{on:true,vol:1,sound:Z.bass},drums:{on:true,vol:1,sound:''}},
+    qOn:false,q:{...QOFF},qPreset:'custom',sel:0,mix:{},auto:{},smart:false,autoGen:{},mixGen:{},mixOwn:{},autoNotes:[],moveSalt:0,smartArt:false,artSalt:0,lyrics:{},showLyrics:true,
+    perf:{bass:'held',voice:false,human:false,vary:false},energy:[null],lift:0,energyOn:false,polish:'gentle',polishTrim:0,mixDest:'stream',versions:{},transOn:false,trans:{},transOwn:{},transLen:{},trSmp:[],trLanes:0,trLaneOff:{},
+    secNotes:{},room:'off',roomMix:0,tags:pick.slice(),tagChoices:{...choices},secMute:{},emotion:'',secEmotion:{},vibes:[],emoGen:{},takes:[],takeComp:{},alts:null,hostLearn:{},hostFx:{},secLayer:{},teach:teachShape({on:true,cards})}; }
+function teachStart(p){ p=p||{}; const pick=(Array.isArray(p.pick)?p.pick:(TL.pick||[])).slice(), choices={...(p.choices||TL.choices||{})}; let R=null; try{ R=tagResolve(pick,choices); }catch(e){ R=null; }
+  if(!R||R.empty||!R.st){ toast(teachTxt(R&&R.orch?'noOrch':'needTag')); return false; } if(teachBusy()){ toast(teachTxt('busy')); return false; }
+  const cards=teachCardsFor(pick), d=teachBlankData(R.st,pick,choices,cards), label=teachTxt('start');
+  try{ sketchStop(); }catch(e){} if(!newPage()) keepSong('a song with the teacher'); KEPT.fresh=null; histCheck(true); H.ident=histIdent(); nativeForget(); stopPlay(); S.demo=false; if($('#restoreBar')) $('#restoreBar').hidden=true;
+  if(!$('#startView').hidden) startClose(); $('#tagView').hidden=true; /* closed first, so the song loads as a Teacher song */
+  newSongReset(); songScrub(); S.vers=[]; S.structTpl=null; S.matKeep=null; S.project={id:null,name:'Untitled song'}; renderProjectBar();
+  if(typeof TEACH.recNew==='function') try{ TEACH.recNew(); }catch(e){}
+  H.restoring=true; HOSTS.fresh=true; try{ applyProject(d); } finally{ H.restoring=false; H.reset=false; }
+  TEACH.commit={act:'start.begin',label,choice:{tags:pick.slice(),cards:cards.slice()}}; try{ H.quietUntil=0; H.nextLabel=label; if(!histCheck(true)) H.nextLabel=null; } finally{ TEACH.commit=null; }
+  TEACH.mode='render'; teachSync(); try{ invalidateViews(); S.piece=sectionView(S.sel); renderAll(); nativeRefresh(); tagSummary(); recipeRender(); arrRender(); sessRender(); partBarRender(); }catch(e){ console.warn('teacher start',e); }
+  toast(teachTxt('started')); let took=false; TEACH.onStart.forEach(fn=>{ try{ if(fn()===true) took=true; }catch(e){ console.warn('teacher start',e); } }); if(!took&&!p.quiet) teachPlanOpen(); return true; }
+function teachOnStart(fn){ if(typeof fn==='function') TEACH.onStart.push(fn); }
+function teachOnLoad(fn){ if(typeof fn==='function') TEACH.onLoad.push(fn); }
+/* leaving: a Render start from inside a Teacher song keeps the Teacher song first (Kept for you, and Undo) */
+teachWrap('tagApply',f=>function(){ if(teachOn()){ try{ keepSong('a song from your tags'); }catch(e){} teachLeave(); } return f.apply(this,arguments); });
+teachWrap('blankSong',f=>function(){ if(!teachOn()) return f.apply(this,arguments); histCheck(true); H.hold=(H.hold||0)+1; try{ f.apply(this,arguments); teachLeave(); } finally{ H.hold--; } if(!H.hold){ H.quietUntil=0; H.nextLabel='Start blank'; if(!histCheck(true)) H.nextLabel=null; } });
+
+/* ---- the switch on the tag screen and the start page, and the planner (stage K: one empty block) ---- */
+function teachCardHTML(R){ const li=L=>`<ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`, note=(t,L)=>`<div class="tv-note"><b>${esc(teachTxt(t))}</b>${li(L)}</div>`; let sounds='', card=teachTxt('noCard');
+  if(R&&R.st){ const Z=teachSounds(R.st), nm=v=>v==='style'?'':((INSTR[v.slice(2)]||{}).name||''); sounds=[...new Set([nm(Z.chords),nm(Z.lead),nm(Z.bass),(KITS[Z.kit]||{}).name].filter(Boolean))].join(', '); const c=teachCardsFor(TL.pick)[0]; if(c) card=TEACH_CARD_NAMES[c]||c; }
+  return `<span class="label">${esc(teachTxt('switchTeach'))}</span><h3 style="margin:0">${esc(teachTxt('cardTitle'))}</h3><p class="muted" style="margin:0;font-size:.86rem">${esc(teachTxt('cardSay'))}</p>`
+   +(R&&R.orch?`<div class="tv-note warn">${esc(teachTxt('noOrch'))}</div>`:!R||R.empty?`<div class="tv-note">${esc(teachTxt('needTag'))}</div>`:
+     note('startListTags',[sounds?teachTxt('startTags1',{sounds}):'',teachTxt('startTags2',{card}),teachTxt('startTags3')].filter(Boolean))+note('startListSong',[teachTxt('startSong1'),teachTxt('startSong2')])+note('startListYours',[teachTxt('startYours1'),teachTxt('startYours2'),teachTxt('startYours3')])+note('startListSilent',[teachTxt('startSilent1'),teachTxt('startSilent2')])
+     +((R.conflicts||[]).map(c=>{ const lead=c.options.find(o=>o.tag.id===c.pick)||c.options[0]; return `<div class="tv-note warn"><b>Two tags set ${esc(c.label)}</b>${esc(lead.tag.label)} is in use. Which do you want?<br>${c.options.map(o=>`<button class="btn mini-btn${o.tag.id===c.pick?' primary':''}" data-tfield="${esc(c.field)}" data-tpick="${esc(o.tag.id)}">${esc(o.tag.label)}</button>`).join('')}</div>`; }).join('')))
+   +`<p class="muted" style="font-size:.8rem;margin:0">${esc(teachTxt('startFoot'))}</p>`; }
+function teachTagUI(){ const use=$('#tagUse'), go=$('#tchStart'); if(!use||!go) return; const teach=TEACH.mode==='teach'; $('#tchRender').setAttribute('aria-pressed',String(!teach)); $('#tchTeach').setAttribute('aria-pressed',String(teach)); $('#tchRender').classList.toggle('primary',!teach); $('#tchTeach').classList.toggle('primary',teach); go.hidden=!teach; teachSync(); if(!teach) return;
+  let R=null; try{ R=tagResolve(TL.pick,TL.choices); }catch(e){} go.disabled=!R||!!R.empty||!!R.orch; $('#tagCard').innerHTML=teachCardHTML(R); }
+teachWrap('tagRender',f=>function(){ const r=f.apply(this,arguments); teachTagUI(); return r; });
+teachWrap('tagOpen',f=>function(){ TEACH.mode=TEACH.force||(S.teach&&S.teach.on&&teachOn()?'teach':'render'); TEACH.force=null; return f.apply(this,arguments); });
+function teachTagOpen(mode){ TEACH.force=mode||'teach'; tagOpen(); }
+teachWrap('startShow',f=>function(){ const r=f.apply(this,arguments); try{ const go=document.querySelector('#startView .st-go'), blank=$('#stBlank'); if(go&&blank&&!$('#stTeach')) blank.insertAdjacentHTML('afterend',`<button type="button" class="btn" id="stTeach" title="${esc(teachTxt('cardSay'))}">${esc(teachTxt('start'))}</button>`); }catch(e){} teachSync(); return r; });
+teachWrap('startClose',f=>function(){ const r=f.apply(this,arguments); teachSync(); return r; });
+function teachPlanOpen(){ const m=$('#tchPlan'); if(!m||!teachOn()) return; m.hidden=false; const b=$('#tchPlanOne'); if(b) b.focus(); }
+function teachPlanClose(){ const m=$('#tchPlan'); if(m) m.hidden=true; }
+teachReg('start.begin',{run:p=>teachStart(p),demo:()=>({pick:(TL.pick||[]).slice(),choices:{...(TL.choices||{})}})});
+teachReg('planner.commit',{demo:()=>({form:'one-block'}),run(p){ p=p||{}; if((p.form||'one-block')!=='one-block'){ toast(teachTxt('later')); return false; } if(!teachOn()) return false;
+  const made=(typeof teachCommit==='function'?teachCommit:teachStep)('planner.commit',teachTxt('plannerOne'),()=>{ S.teach.layout=true; /* stage K: keeps the one empty block the song already has */ },{form:'one-block',blocks:S.song.sections.map(s=>[s.type,s.bars])});
+  teachPlanClose(); if(made) toast(teachTxt('plannerKept')); return made; }});
+function teachInit(){ if(TEACH.ready) return; TEACH.ready=true;
+  try{ const use=$('#tagUse'); if(use&&!$('#tchStart')){ use.insertAdjacentHTML('beforebegin',`<span class="seg tch-seg" role="group" aria-label="Who writes the song"><button type="button" class="btn" id="tchRender" aria-pressed="true">${esc(teachTxt('switchRender'))}</button><button type="button" class="btn" id="tchTeach" aria-pressed="false">${esc(teachTxt('switchTeach'))}</button></span>`);
+      use.insertAdjacentHTML('afterend',`<button type="button" class="btn primary" id="tchStart" data-teach-act="start.begin" data-teach-accept hidden>${esc(teachTxt('start'))}</button>`);
+      $('#tchRender').onclick=()=>{ TEACH.mode='render'; tagRender(); }; $('#tchTeach').onclick=()=>{ TEACH.mode='teach'; try{ sketchStop(); }catch(e){} tagRender(); }; $('#tchStart').onclick=()=>teachAct('start.begin',{pick:TL.pick.slice(),choices:{...TL.choices}}); }
+    document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="tchPlan" hidden role="dialog" aria-modal="true" aria-labelledby="tchPlanT"><div class="modal-box tch-plan"><div class="panel-head"><h2 id="tchPlanT">${esc(teachTxt('plannerTitle'))}</h2><button type="button" class="btn mini-btn" id="tchPlanBack">${esc(teachTxt('plannerBack'))}</button></div><p>${esc(teachTxt('plannerSay'))}</p><p class="qhint">${esc(teachTxt('plannerHint'))}</p><div class="tch-plan-go"><button type="button" class="btn primary" id="tchPlanOne" data-teach-act="planner.commit" data-teach-accept>${esc(teachTxt('plannerOne'))}</button></div></div></div>`);
+    $('#tchPlanBack').onclick=teachPlanClose; $('#tchPlanOne').onclick=()=>teachAct('planner.commit',{form:'one-block'}); $('#tchPlan').addEventListener('click',e=>{ if(e.target===e.currentTarget) teachPlanClose(); });
+    ESC_PAGES.unshift({q:'#tchPlan',close:()=>teachPlanClose()});
+    $('#startView').addEventListener('click',e=>{ if(e.target&&e.target.id==='stTeach'){ e.stopPropagation(); teachTagOpen('teach'); } });
+  }catch(e){ console.warn('teacher init',e); }
+  teachSync(); TEACH_INIT.forEach(fn=>{ try{ fn(); }catch(e){ console.warn('teacher init',e); } }); }
+/* commands: the ones that write music are off in a Teacher song (greyed in the menus with the reason, gone from the command search) */
+teachHide(l=>/^(Fill in a part|Producer pass|Rewrite the melody|Smart articulation|Auto-articulate new ideas|Lift the chorus|Arrange for orchestra|Counter melody|Second bass|Harmony or backing vocal|Arpeggio from the chords|Pad or strings bed|Extra percussion|Piano, two hands)/.test(l));
+teachActs([{group:'File',label:'Start a song with the teacher',run:()=>teachTagOpen('teach'),words:'teacher teach learn guide write it myself blank lesson'}],'Start a blank song');
+setTimeout(teachInit,0);   /* after the page's own start-up, which runs to the end of this script first */
+/* TEACH:END C1 */
 /* ---------- routing + boot ---------- */
 function route(){
   if(location.hash==='#classroom'){ let last='learn'; try{ last=localStorage.getItem('ss_lesson')||'learn'; }catch(e){} if(!['learn','time','read','play','ear'].includes(last)) last='learn'; history.replaceState(null,'','#'+last); }

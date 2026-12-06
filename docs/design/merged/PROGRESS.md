@@ -174,3 +174,10 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
 - Nothing in the app changes.
 <!-- end D9 -->
+<!-- C1 -->
+- **Teacher mode, first piece.** On the Style screen there is now a switch: "Semitone writes it" or "I write it, with a teacher". With the teacher, Start gives you a blank song: one empty 8-bar block, your tags' sounds, and nothing written for you. The card lists exactly what Start sets before you press it. The start page and File menu have "Start with the teacher" too.
+- In a Teacher song nothing plays that you did not put there: no automatic bass, no fills, no added octaves, and chords sound as plain blocks with the root at the bottom. A new section you add arrives empty.
+- The buttons that write music (Fill in, new take, Producer pass, Write it for me, smart articulation) are hidden there, greyed in the menus with the reason, and gone from the command search. In an ordinary song they are all still there.
+- To try: Style, pick a tag, switch to "I write it, with a teacher", Start. Press play (silence), type a chord, press play again.
+- A song made the usual way is unchanged.
+<!-- end C1 -->
