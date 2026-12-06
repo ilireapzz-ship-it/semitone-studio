@@ -46,6 +46,7 @@ node tests/web/regression.test.js
 | `undo.test.js` | every kind of change undoes and redoes exactly, labels, no ghost steps (also in the app after an undo), playing song keeps playing (undo, redo, section edits), mixer numbers survive undo/redo, Renumber, web autosave sees a tempo change, 100-step cap, plugin |
 | `fl-markers.test.js` | Send structure to FL: marker list, setup panel |
 | `teach-qualities.test.js` | the power chord `5` (typing C5, G5, V5; numeral I5), `mmaj7`, and melodic minor plus the two blues scales parse, draw on the Learn clock and spell in all 12 keys; with Teacher mode off two notes a fifth apart are still not named as a chord; a section of power chords raises nothing in the lane, voicing, bass, comp, arpeggiator, suggestions or playback |
+| `teach-schemas.test.js` | the embedded `schemas` block: every chord code reads through `chordOf` with a real quality and slash bass, 49 records, one chord per bar except the one half-bar record, no melody notes outside `ghost` |
 - `plugin-pass.test.js`: producer moves on plug-ins find controls by name, never swap a plug-in out, and every control returns afterwards.
 - `chord-ideas.test.js`: the sounding chord is lit while the song plays and while an idea previews in context.
 - `beat-master.test.js`: drum rows (drop, add, delete, undo), master volume, meters, sidechain.

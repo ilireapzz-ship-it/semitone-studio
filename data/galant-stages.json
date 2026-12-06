@@ -1,0 +1,969 @@
+{
+ "version": 1,
+ "about": "Galant stage detail for detectors and lessons (not embedded in the app). Melody degrees live only in schemas.json ghost fields. Metre S/W is the book label; one stage per bar is the v1 reading, one stage per half bar is the book reading at faster rates.",
+ "schemas": {
+  "galant-romanesca": {
+   "role": "opening",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6",
+     "numeralPrinted": "V",
+     "code": "7:maj/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "6",
+     "figurePrinted": "5",
+     "numeralPrinted": "vi",
+     "code": "9:min",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-do-re-mi": {
+   "role": "opening",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6",
+     "numeralPrinted": "V",
+     "code": "7:maj/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-sol-fa-mi": {
+   "role": "opening",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "2",
+     "figurePrinted": "5",
+     "numeralPrinted": "ii",
+     "code": "2:min",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V",
+     "code": "7:7/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-meyer": {
+   "role": "opening",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "2",
+     "figurePrinted": "6/4/3",
+     "numeralPrinted": "V",
+     "code": "7:7/2",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V",
+     "code": "7:7/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-aprile": {
+   "role": "opening",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "2",
+     "figurePrinted": "6/4/3",
+     "numeralPrinted": "V",
+     "code": "7:7/2",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "7",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V",
+     "code": "7:7/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-jupiter": {
+   "role": "opening",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6",
+     "numeralPrinted": "V",
+     "code": "7:maj/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-pastorella": {
+   "role": "opening",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "7",
+     "numeralPrinted": "V",
+     "code": "7:7",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-prinner": {
+   "role": "answer",
+   "notes": [
+    "the book prints figure I at stage 4 of the Prinner; encoded as root position 5 (ledger N5)"
+   ],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "5",
+     "numeralPrinted": "IV",
+     "code": "5:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "2",
+     "figurePrinted": "7-6",
+     "numeralPrinted": "vii",
+     "code": "11:min/2",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "I",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT",
+     "note": "the book prints I in the Figures row; read as 5 (root position)"
+    }
+   ]
+  },
+  "galant-modulating-prinner": {
+   "role": "answer",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6",
+     "numeralPrinted": "V",
+     "code": "7:maj/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "6",
+     "figurePrinted": "7-#6",
+     "numeralPrinted": "vii/V",
+     "code": "6:dim/9",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-fonte": {
+   "role": "answer",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "#1",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V/ii",
+     "code": "9:7/1",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "2",
+     "figurePrinted": "5",
+     "numeralPrinted": "ii",
+     "code": "2:min",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V",
+     "code": "7:7/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-monte": {
+   "role": "answer",
+   "notes": [
+    "the book prints V at stage 2 of the Monte; encoded IV, a root-position IV (ledger N1)"
+   ],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V/IV",
+     "code": "0:7/4",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "5:maj",
+     "chordProv": "OMT",
+     "note": "the book prints V; bass 4 with figure 5 is a root-position IV (ledger N1)"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "#4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V/V",
+     "code": "2:7/6",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-ponte": {
+   "role": "answer",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "7",
+     "numeralPrinted": "V",
+     "code": "7:7",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "7",
+     "numeralPrinted": "V",
+     "code": "7:7",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-fenaroli": {
+   "role": "pre-cadential",
+   "notes": [
+    "stage 3 of the Fenaroli is printed 6/5 over bass 2; encoded as V4/3 (G7/D in C), standard theory for that chord (ledger N3)"
+   ],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "7",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V",
+     "code": "7:7/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "2",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V",
+     "code": "7:7/2",
+     "chordProv": "STD",
+     "note": "bass 2 with the printed figure 6/5 would be a leading-tone seventh; read as V4/3 over 2 (ledger N3, STD)"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-indugio": {
+   "role": "pre-cadential",
+   "notes": [
+    "the book prints IV at stages 1-3 of the Indugio; encoded ii6/5 (Dm7/F in C), the same pitches (ledger N4)"
+   ],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "IV",
+     "code": "2:m7/5",
+     "chordProv": "OMT",
+     "note": "the book writes IV; bass 4 with 6/5 is ii6/5 (Dm7/F in C), the same pitches as F6 (ledger N4)"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "IV",
+     "code": "2:m7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "IV",
+     "code": "2:m7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "#4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V/V",
+     "code": "2:7/6",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 5,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-deceptive-cadence": {
+   "role": "pre-cadential",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "ii",
+     "code": "2:m7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "6",
+     "figurePrinted": "5",
+     "numeralPrinted": "vi",
+     "code": "9:min",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-passo-indietro": {
+   "role": "pre-cadential",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/4/2",
+     "numeralPrinted": "V",
+     "code": "7:7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-comma": {
+   "role": "pre-cadential",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "7",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V",
+     "code": "7:7/11",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-converging-cadence": {
+   "role": "pre-cadential",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "ii",
+     "code": "2:m7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "#4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "V/V",
+     "code": "2:7/6",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-evaded-cadence": {
+   "role": "pre-cadential",
+   "notes": [
+    "the summary row repeats the Cadenza Composta bass; the itemized table has four stages and bass 3-4-5-3 (ledger G-EVADED)"
+   ],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "ii",
+     "code": "2:m7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-cadenza-semplice": {
+   "role": "cadence",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "ii",
+     "code": "2:m7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-cadenza-composta": {
+   "role": "cadence",
+   "notes": [],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "3",
+     "figurePrinted": "6",
+     "numeralPrinted": "I",
+     "code": "0:maj/4",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "4",
+     "figurePrinted": "6/5",
+     "numeralPrinted": "ii",
+     "code": "2:m7/5",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "6/4",
+     "numeralPrinted": "Cad.",
+     "code": "0:maj/7",
+     "chordProv": "STD",
+     "note": "cadential 6/4: C over G in C"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "7",
+     "numeralPrinted": "V",
+     "code": "7:7",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 5,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-cadenza-doppia": {
+   "role": "cadence",
+   "notes": [
+    "five stages, from the itemized table; the summary row compresses them (ledger G-DOPPIA)"
+   ],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "5",
+     "numeralPrinted": "V",
+     "code": "7:7",
+     "chordProv": "INFERENCE",
+     "note": "melody 4 is the seventh of V; plain V is the printed figure (ledger G-DOPPIA)"
+    },
+    {
+     "stage": 2,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "6/4",
+     "numeralPrinted": "V",
+     "code": "0:maj/7",
+     "chordProv": "STD",
+     "note": "cadential 6/4"
+    },
+    {
+     "stage": 3,
+     "meter": "S",
+     "bass": "5",
+     "figurePrinted": "4",
+     "numeralPrinted": "V",
+     "code": "7:sus4",
+     "chordProv": "STD",
+     "note": "figure 4 resolving to 3"
+    },
+    {
+     "stage": 4,
+     "meter": "W",
+     "bass": "5",
+     "figurePrinted": "3",
+     "numeralPrinted": "V",
+     "code": "7:maj",
+     "chordProv": "STD"
+    },
+    {
+     "stage": 5,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  },
+  "galant-quiescenza": {
+   "role": "post-cadential",
+   "notes": [
+    "the book prints V at stage 2 of the Quiescenza; encoded IV over the tonic pedal (ledger N2)"
+   ],
+   "stages": [
+    {
+     "stage": 1,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "b7",
+     "numeralPrinted": "V/IV",
+     "code": "0:7",
+     "chordProv": "OMT"
+    },
+    {
+     "stage": 2,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "6/4",
+     "numeralPrinted": "V",
+     "code": "5:maj/0",
+     "chordProv": "OMT",
+     "note": "the book prints V; figure 6/4 over a tonic pedal is IV, F/C in C (ledger N2)"
+    },
+    {
+     "stage": 3,
+     "meter": "W",
+     "bass": "1",
+     "figurePrinted": "7/4/2",
+     "numeralPrinted": "V",
+     "code": "7:7/0",
+     "chordProv": "STD",
+     "note": "dominant seventh over the tonic pedal (G7/C in C); stated as a pedal, not a chord tone"
+    },
+    {
+     "stage": 4,
+     "meter": "S",
+     "bass": "1",
+     "figurePrinted": "5",
+     "numeralPrinted": "I",
+     "code": "0:maj",
+     "chordProv": "OMT"
+    }
+   ]
+  }
+ }
+}
