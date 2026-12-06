@@ -169,3 +169,8 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - The one jazz blues that needs two chords in a bar is kept out of the builder until half-bar chords exist.
 - Nothing in the app reads this shelf yet; it arrives with the chord palette.
 <!-- end D3 -->
+<!-- D9 -->
+- A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
+- It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
+- Nothing in the app changes.
+<!-- end D9 -->
