@@ -155,3 +155,11 @@ and the style-data check (ISSUES 0) pass after these fixes.
   - plug-in effect lanes (from + plug-in) and a real Master brightness lane.
 - To check with Jamie: the Your DAW card starts with every part switched on and "Mute Semitone's sound" on, so one Connect sends all
   parts to FL Studio.
+
+## Teacher mode (build team, December 2026)
+<!-- D1 -->
+- Chord codes now understand the power chord (root and fifth only): typing C5, G5 or V5 works, and it shows as I5.
+- The Learn clock gains three scales to look at: melodic minor, minor blues and major blues.
+- Nothing about existing songs changes: every old chord code reads and plays as before.
+- To try: type G5 into a bar, or pick Minor blues on the Learn clock.
+<!-- end D1 -->

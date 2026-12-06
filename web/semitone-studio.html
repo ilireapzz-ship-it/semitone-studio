@@ -3377,7 +3377,7 @@ const PC=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const mod=(a,n)=>((a%n)+n)%n;
 /* 25 Nov: names are spelled for the key (C♯ minor showed A♭7 for G♯7). Scale notes get their own letter; a minor key's raised 6th and 7th, and a major key's borrowed notes, too. C major and A minor keep the everyday names for the rest. */
 const PC_S=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'], PC_F=['C','D♭','D','E♭','E','F','G♭','G','A♭','A','B♭','B'], SPELLC={};
-function spellList(pc,mode){ const id=pc+'|'+mode; if(SPELLC[id]) return SPELLC[id]; const M=MODES[mode]||MODES.ionian, off={ionian:0,dorian:2,phrygian:4,lydian:5,mixolydian:7,aeolian:9,locrian:11,harmonic:9,majpent:0,minpent:9}[mode]||0, rel=mod(pc-off,12), minor=M.steps.includes(3)&&!M.steps.includes(4), pref=rel===0?'n':rel===6?(minor&&pc===3?'f':'s'):[1,3,5,8,10].includes(rel)?'f':'s', out=(pref==='n'?PC:pref==='s'?PC_S:PC_F).slice(), L='CDEFGAB', LP=[0,2,4,5,7,9,11], tl=L.indexOf(out[pc][0]), put=(deg,p,scale)=>{ const l=mod(tl+deg,7), a=mod(p-LP[l]+6,12)-6; const nm=L[l]+(a>0?'♯':a<0?'♭':''); if(Math.abs(a)<=1&&(scale||!/^(B♯|E♯|C♭|F♭)$/.test(nm))) out[mod(p,12)]=nm; };
+function spellList(pc,mode){ const id=pc+'|'+mode; if(SPELLC[id]) return SPELLC[id]; const M=MODES[mode]||MODES.ionian, off={ionian:0,dorian:2,phrygian:4,lydian:5,mixolydian:7,aeolian:9,locrian:11,harmonic:9,majpent:0,minpent:9,melodic:9,bluesmin:9,bluesmaj:0}[mode]||0, rel=mod(pc-off,12), minor=M.steps.includes(3)&&!M.steps.includes(4), pref=rel===0?'n':rel===6?(minor&&pc===3?'f':'s'):[1,3,5,8,10].includes(rel)?'f':'s', out=(pref==='n'?PC:pref==='s'?PC_S:PC_F).slice(), L='CDEFGAB', LP=[0,2,4,5,7,9,11], tl=L.indexOf(out[pc][0]), put=(deg,p,scale)=>{ const l=mod(tl+deg,7), a=mod(p-LP[l]+6,12)-6; const nm=L[l]+(a>0?'♯':a<0?'♭':''); if(Math.abs(a)<=1&&(scale||!/^(B♯|E♯|C♭|F♭)$/.test(nm))) out[mod(p,12)]=nm; };
   if(pref!=='n'&&!minor) [[1,1],[2,3],[5,8],[6,10],[3,6]].forEach(([d,s])=>put(d,pc+s)); if(minor){ put(1,pc+1); put(5,pc+9); put(6,pc+11); } if(M.steps.length===7) M.steps.forEach((s,i)=>put(i,pc+s,1)); return SPELLC[id]=out; }
 function spellNow(){ try{ const o=location.hash==='#orch'&&O.key!=null?O:S; return o.key==null||!MODES[o.mode]?PC:spellList(mod(o.key,12),o.mode); }catch(e){ return PC; } }
 const pcName=p=>spellNow()[mod(p,12)];
@@ -3397,6 +3397,9 @@ const MODES={
   harmonic:{label:'Harmonic minor',steps:[0,2,3,5,7,8,11]},
   majpent:{label:'Major pentatonic',steps:[0,2,4,7,9]},
   minpent:{label:'Minor pentatonic',steps:[0,3,5,7,10]},
+  melodic:{label:'Melodic minor',steps:[0,2,3,5,7,9,11]},
+  bluesmin:{label:'Minor blues',steps:[0,3,5,6,7,10]},
+  bluesmaj:{label:'Major blues',steps:[0,2,3,4,7,9]},
 };
 const CHURCH=['ionian','dorian','phrygian','lydian','mixolydian','aeolian','locrian'];
 const SEVEN=[...CHURCH,'harmonic'];
@@ -7883,7 +7886,7 @@ function chordOf(code){ if(code==='x') return restChord(); if(typeof code==='num
   const [o,qb]=String(code).split(':'), [q,bs]=(qb||'maj').split('/'), off=mod(+o,12), Q=QUAL[q]||QUAL.maj, steps=MODES[S.mode].steps, t=Q[0].map(x=>x+off), root=mod(S.key+off,12), pcs=[...new Set(t.map(x=>mod(S.key+x,12)))], pad=pcs.map(pc=>59+mod(pc-59+6,12)-6).sort((a,b)=>a-b);
   let d=steps.indexOf(off); if(d<0){ let best=0,bd=99; steps.forEach((s,k)=>{ const dd=Math.min(mod(off-s,12),mod(s-off,12)); if(dd<bd){ bd=dd; best=k; } }); d=best; }
   const deg7=steps.length===7?steps.indexOf(off):-1; let num=deg7>=0?['I','II','III','IV','V','VI','VII'][deg7]:ROMAN12[off]; if(MINORQ.includes(q)) num=num.toLowerCase(); if(q==='dim'||q==='dim7') num+='°'; if(q==='m7b5') num+='ø'; if(q==='aug') num+='+';
-  num+=({'7':'7',maj7:'maj7',m7:'7',m7b5:'7',dim7:'7',add9:'add9',madd9:'add9','6':'6',m6:'6','9':'9',m9:'9',maj9:'maj9',sus2:'sus2',sus4:'sus4','7sus4':'7sus4'})[q]||'';
+  num+=({'7':'7',maj7:'maj7',m7:'7',m7b5:'7',dim7:'7',add9:'add9',madd9:'add9','6':'6',m6:'6','9':'9',m9:'9',maj9:'maj9',sus2:'sus2',sus4:'sus4','7sus4':'7sus4','5':'5'})[q]||'';
   return {d,t,root,pcs,pad,bass:40+mod((bs!=null?S.key+ +bs:root)-4,12),sym:pcName(root)+Q[1]+(bs!=null?'/'+pcName(S.key+ +bs):''),num,code:String(off)+':'+(QUAL[q]?q:'maj')+(bs!=null?'/'+bs:''),chrom:pcs.some(pc=>!steps.includes(mod(pc-S.key,12)))}; }
 const codeOf=c=>c.code!=null?c.code:c.d;
 const pcSetKey=c=>c.rest?'x':c.root+'|'+[...c.pcs].sort((a,b)=>a-b).join(',');
@@ -9153,7 +9156,7 @@ function initSel(){
 /* ---------- slicer (composer + orchestra) and chord-note editing in the composer roll ---------- */
 S.editLayer='melody'; S.slice=false; O.slice=false; S.csel=new Set(); S.cdrag=null; S.sliceX=null; CLIP.chords=null;
 function chordName(pcs,pref){ const cands=[pref,...pcs.filter(p=>p!==pref)]; for(const r of cands){ if(r==null||!pcs.includes(r)&&r!==pref) continue; const iv=[...new Set(pcs.map(p=>mod(p-r,12)))].sort((a,b)=>a-b).join(',');
-    for(const [k,[ivs,suf]] of Object.entries(QUAL)){ if([...new Set(ivs.map(x=>x%12))].sort((a,b)=>a-b).join(',')===iv) return {root:r,q:k,suf}; } } return null; }
+    for(const [k,[ivs,suf]] of Object.entries(QUAL)){ if(k==='5'&&!(typeof teachOn==='function'&&teachOn())) continue; if([...new Set(ivs.map(x=>x%12))].sort((a,b)=>a-b).join(',')===iv) return {root:r,q:k,suf}; } } return null; }
 function customChord(c,pad){ pad=[...new Set(pad)].sort((a,b)=>a-b); if(!pad.length) return restChord(); const pcs=[...new Set(pad.map(m=>mod(m,12)))];
   const id=chordName(pcs,c&&!c.rest?c.root:null); let base;
   if(id) base=chordOf(mod(id.root-S.key,12)+':'+id.q); else { base=c&&!c.rest?{...c}:chordOf(mod(pad[0]-S.key,12)+':maj'); base.sym=(c&&!c.rest?c.sym.replace(/\*$/,''):pcName(pad[0]))+'*'; }
@@ -14356,8 +14359,8 @@ function afterWrite(p,msg){ if(CP.quiet) return; const P=S.parts[p]; if(partGone
 /* ---------- writing chords (25 Nov test drive: 260 clicks for 28 bars, no way to type a chord, no G♯7 in C♯ minor, no hint where to start). The chord picker
    opens on a double-click or right-click on the lane, the roll or the strip of chord names: type "G♯7" (Enter goes to the next bar) or a whole line
    "C#m7 Amaj7 F#m7 G#7", or pick. Writing one bar never touches the voicing of another. ---------- */
-Object.assign(QUAL,{mmaj7:[[0,3,7,11],'m(maj7)'],m11:[[0,3,7,10,14,17],'m11'],'13':[[0,4,7,10,14,21],'13'],'69':[[0,4,7,9,14],'6/9'],'7b9':[[0,4,7,10,13],'7♭9'],'7s9':[[0,4,7,10,15],'7♯9'],aug7:[[0,4,8,10],'+7']}); MINORQ.push('mmaj7','m11');
-const CH_SUF={'':'maj',maj:'maj',M:'maj',m:'min',min:'min','-':'min',dim:'dim','°':'dim',o:'dim',aug:'aug','+':'aug',sus2:'sus2',sus4:'sus4',sus:'sus4','7':'7',dom7:'7',maj7:'maj7',M7:'maj7','Δ':'maj7','Δ7':'maj7',j7:'maj7',m7:'m7',min7:'m7','-7':'m7',m7b5:'m7b5','ø':'m7b5','ø7':'m7b5',min7b5:'m7b5',dim7:'dim7','°7':'dim7',o7:'dim7',add9:'add9','(add9)':'add9',add2:'add9',madd9:'madd9','m(add9)':'madd9',minadd9:'madd9','6':'6',maj6:'6',m6:'m6',min6:'m6','9':'9',m9:'m9',min9:'m9',maj9:'maj9',M9:'maj9','7sus4':'7sus4','7sus':'7sus4','9sus4':'7sus4','m(maj7)':'mmaj7',mmaj7:'mmaj7',mM7:'mmaj7',minmaj7:'mmaj7',m11:'m11',min11:'m11','11':'m11','13':'13','6/9':'69','69':'69','7b9':'7b9','7(b9)':'7b9','7#9':'7s9','7(#9)':'7s9',aug7:'aug7','+7':'aug7','7#5':'aug7'};
+Object.assign(QUAL,{'5':[[0,7],'5'],mmaj7:[[0,3,7,11],'m(maj7)'],m11:[[0,3,7,10,14,17],'m11'],'13':[[0,4,7,10,14,21],'13'],'69':[[0,4,7,9,14],'6/9'],'7b9':[[0,4,7,10,13],'7♭9'],'7s9':[[0,4,7,10,15],'7♯9'],aug7:[[0,4,8,10],'+7']}); MINORQ.push('mmaj7','m11');
+const CH_SUF={'':'maj',maj:'maj',M:'maj',m:'min',min:'min','-':'min',dim:'dim','°':'dim',o:'dim',aug:'aug','+':'aug',sus2:'sus2',sus4:'sus4',sus:'sus4','7':'7',dom7:'7',maj7:'maj7',M7:'maj7','Δ':'maj7','Δ7':'maj7',j7:'maj7',m7:'m7',min7:'m7','-7':'m7',m7b5:'m7b5','ø':'m7b5','ø7':'m7b5',min7b5:'m7b5',dim7:'dim7','°7':'dim7',o7:'dim7',add9:'add9','(add9)':'add9',add2:'add9',madd9:'madd9','m(add9)':'madd9',minadd9:'madd9','6':'6',maj6:'6',m6:'m6',min6:'m6','9':'9',m9:'m9',min9:'m9',maj9:'maj9',M9:'maj9','7sus4':'7sus4','7sus':'7sus4','9sus4':'7sus4','m(maj7)':'mmaj7',mmaj7:'mmaj7',mM7:'mmaj7',minmaj7:'mmaj7',m11:'m11',min11:'m11','11':'m11','13':'13','6/9':'69','69':'69','7b9':'7b9','7(b9)':'7b9','7#9':'7s9','7(#9)':'7s9',aug7:'aug7','+7':'aug7','7#5':'aug7','5':'5'};
 /* "G♯7", "Dmaj7", "F#m9/C#", or a numeral ("iv", "bVII", "V7"): the chord's code, or null */
 function chordParse(t){ const s=String(t||'').trim().replace(/♯/g,'#').replace(/♭/g,'b').replace(/[‘’]/g,''); if(!s) return null; if(/^(-|—|x|n\.?c\.?|rest)$/i.test(s)) return 'x'; const L={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, pc=(a,b)=>mod(L[a.toUpperCase()]+(b==='#'?1:b==='b'?-1:0),12); let m=/^([A-Ga-g])(#|b)?(.*?)(?:\/([A-Ga-g])(#|b)?)?$/.exec(s);
   if(m&&/^b[IVXiv]/.test(s)) m=null; if(m){ let suf=m[3]; if(CH_SUF[suf]==null&&m[4]&&CH_SUF[suf+'/'+m[4]]!=null) suf=suf+'/'+m[4]; const q=CH_SUF[suf]!=null?CH_SUF[suf]:CH_SUF[suf.toLowerCase()]; if(q==null) return null; return mod(pc(m[1],m[2])-S.key,12)+':'+q+(m[4]?'/'+mod(pc(m[4],m[5])-S.key,12):''); }
