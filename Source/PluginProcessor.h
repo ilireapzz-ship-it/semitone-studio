@@ -85,6 +85,7 @@ public:
         double rate = 0;                               // sample rate of the file; 0 = the sound card's
         double tail = -1;                              // seconds after `to`, exactly (files that must line up); -1 = until it's quiet, up to 12 s
         bool norm = false;                             // turn the file up to just under full level
+        bool pre = false;                              // before the master: no master gain, room or fader (a part rendered onto an audio track)
     };
     void cancelBounce() { userCancel = true; }         // any thread: stop the export running now; its file is deleted
     bool bounceCancelled() const { return userCancel.load(); }

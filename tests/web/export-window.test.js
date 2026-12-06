@@ -22,7 +22,7 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  ok(r.bars===8&&r.mono&&r.stems.includes('Vocals')&&r.stems.includes('Loops')&&r.stems.includes('Transitions'),'stemParts lists every part, the take’s track, the loop and the transitions '+JSON.stringify(r));
  await p.click('#shareBtn'); await p.waitForTimeout(200);
  let ui=await p.evaluate(()=>({open:!$('#exModal').hidden,tab:XW.tab,radios:[...document.querySelectorAll('#exAudio [name="exWhat"]')].map(x=>x.value),plug:!!$('#exAudio [name="exSnd"][value="plug"]'),aliases:['audioBtn','dxOpen','ppOpen'].every(i=>$('#'+i).hidden),midi:!!$('#exMidi #midiBtn')}));
- ok(ui.open&&ui.tab==='audio'&&ui.radios.join()==='song,stems,sec,range'&&ui.plug&&ui.aliases&&ui.midi,'Share opens the Export window on Audio: whole song, stems, section, loop range; the old buttons are hidden aliases '+JSON.stringify(ui));
+ ok(ui.open&&ui.tab==='audio'&&ui.radios.join()==='song,stems,part,sec,range'&&ui.plug&&ui.aliases&&ui.midi,'Share opens the Export window on Audio: whole song, stems, one part, section, loop range; the old buttons are hidden aliases '+JSON.stringify(ui));
  await p.check('#exAudio [name="exWhat"][value="stems"]'); await p.waitForTimeout(100);
  const t0=Date.now(); await p.click('#exGo'); await p.waitForTimeout(400); const mid=await p.evaluate(()=>({bar:!$('#exBar').hidden,stop:!$('#exStop').hidden,txt:$('#exProg').textContent})); await idle(p);
  ok(mid.bar&&mid.stop&&/Rendering 1 of \d+/.test(mid.txt),'a progress bar, a Cancel button and which stem it is on '+JSON.stringify(mid));

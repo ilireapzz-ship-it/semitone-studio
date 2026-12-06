@@ -784,6 +784,25 @@ int main()
         const auto none = render (1u << 5);
         CHECK (peakOf (none.l, 0, (int) none.l.size()) == 0 && peakOf (none.r, 0, (int) none.r.size()) == 0, "a channel with nothing on it exports silence (peak %.6f)", peakOf (none.l, 0, (int) none.l.size()));
         printf ("ok: stems add up to the mix (%.1f dB)\n", db);
+
+        // 6 Dec: a part rendered onto an audio track (preMaster) is its strip alone: the dry export is that times the master gain (.6),
+        // and the room is left out, so it doesn't go through the master twice when it plays back as audio
+        auto one = [&] (bool pre, float room) {
+            auto s = mk(); s->roomMix = room;
+            Synth sy; sy.prepare (SR); sy.setPatch (s); sy.soloMask = 1u << 2; sy.dryMaster = true; sy.preMaster = pre;
+            sy.setExternal (2, ext.data(), ext.data());
+            return run (sy, { { 0, on (0, 57, 100) } }, (int) (SR * .5), 256);
+        };
+        const auto pre = one (true, 0), dry = one (false, 0), preRoom = one (true, .3f);
+        double e2 = 0, s2 = 0, er = 0;
+        for (size_t i = 0; i < pre.l.size(); ++i)
+        {
+            const double d = dry.l[i] - .6 * pre.l[i]; e2 += d * d; s2 += (double) dry.l[i] * dry.l[i];
+            const double q = preRoom.l[i] - pre.l[i]; er += q * q;
+        }
+        CHECK (s2 > 0 && e2 < s2 * 1e-8, "before the master: the dry export is the pre-master render times .6 (difference %.2e of %.2e)", e2, s2);
+        CHECK (er < 1e-12, "before the master: the room is left out (difference %.2e)", er);
+        printf ("ok: a part rendered before the master has no master gain and no room\n");
     }
 
     printf (failures ? "%d synth tests FAILED\n" : "all synth tests passed\n", failures);

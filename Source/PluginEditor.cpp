@@ -249,6 +249,7 @@ void SemitoneEditor::sendInit (bool again)
     o->setProperty ("bounce2", true);   // st_bounce takes a range, solo channels (stems), dry, bits, sr, tail and norm; st_bounce_cancel
     o->setProperty ("convert", true);   // st_convert: pick audio files and save them as WAV
     o->setProperty ("drumHit", true);   // this build's engine takes a drum hit's own pan, pitch and length (controllers 85-88, Synth::handle)
+    o->setProperty ("bounceBack", true); // st_bounce take (into the Takes folder, done says file), back (the WAV's bytes to the page as st_bounce_data) and pre (before the master)
     o->setProperty ("host", juce::PluginHostType().getHostDescription());
     o->setProperty ("projectB64", forPage (song));
     o->setProperty ("recent", st::files::recentVar());
@@ -830,11 +831,17 @@ static juce::File exportsDir() { return juce::File::getSpecialLocation (juce::Fi
 
 // st_bounce: one WAV through the app's own mix, your plug-ins included. 5 Dec: {name, folder (inside Exports), from, to (beats),
 // solo [channels] + trans (stems), dry, bits, sr, tail, norm, i, n}; the page asks once per file and waits for st_bounce_done.
+// 6 Dec (render a track to audio, FL's Consolidate): take = write it in the Takes folder, so it plays as a take of the song (done carries
+// file, its plain name); back = a temporary file whose bytes go to the page as st_bounce_data {id, name, i, n, b64} before done, then deleted.
 void SemitoneEditor::startBounce (const juce::var& v)
 {
     if (bouncing.exchange (true)) return;
+    const bool toTakes = (bool) v.getProperty ("take", false), back = ! toTakes && (bool) v.getProperty ("back", false);
+    const auto backId = v.getProperty ("id", "render").toString();
     const auto legal = juce::File::createLegalFileName (v.getProperty ("folder", "").toString().trim());
-    const auto folder = legal.isEmpty() || legal == "." || legal == ".." ? exportsDir() : exportsDir().getChildFile (legal);
+    const auto folder = toTakes ? st::files::takesFolder()
+                      : back ? juce::File::getSpecialLocation (juce::File::tempDirectory)
+                      : legal.isEmpty() || legal == "." || legal == ".." ? exportsDir() : exportsDir().getChildFile (legal);
     auto name = juce::File::createLegalFileName (v.getProperty ("name", "Semitone song").toString().trim());
     if (name.endsWithIgnoreCase (".wav")) name = name.dropLastCharacters (4);
     if (name.trim().isEmpty() || name == "." || name == "..") name = "Semitone song";
@@ -857,11 +864,12 @@ void SemitoneEditor::startBounce (const juce::var& v)
     job.rate = (double) v.getProperty ("sr", 0.0);
     job.tail = v.hasProperty ("tail") ? (double) v.getProperty ("tail", -1.0) : -1.0;
     job.norm = (bool) v.getProperty ("norm", false);
+    job.pre = (bool) v.getProperty ("pre", false);   // 6 Dec: before the master (render a track to audio); needs dry too
     const int fileNo = (int) v.getProperty ("i", 0), files = (int) v.getProperty ("n", 1);
     juce::Component::SafePointer<SemitoneEditor> self (this);
     auto say = [self] (const char* id, juce::var o) { juce::MessageManager::callAsync ([self, id, o] { if (self != nullptr) self->browser.emitEventIfBrowserIsVisible (id, o); }); };
     auto& p = proc;
-    proc.runBounce ([&p, self, file, job, fileNo, files, say]
+    proc.runBounce ([&p, self, file, job, fileNo, files, say, toTakes, back, backId]
     {
         int last = -1;
         const bool ok = p.bounce (file, job, [&] (float f)
@@ -881,8 +889,15 @@ void SemitoneEditor::startBounce (const juce::var& v)
         auto* o = new juce::DynamicObject();
         o->setProperty ("ok", ok); o->setProperty ("path", file.getFullPathName()); o->setProperty ("i", fileNo); o->setProperty ("n", files);
         if (silent) o->setProperty ("silent", true);
+        if (toTakes && ok && ! silent) o->setProperty ("file", file.getFileName());
         o->setProperty ("cancelled", ! ok && p.bounceCancelled());
-        juce::MessageManager::callAsync ([self, o = juce::var (o)] { if (self != nullptr) { self->bouncing = false; self->browser.emitEventIfBrowserIsVisible ("st_bounce_done", o); } });
+        const bool send = back && ok && ! silent;
+        juce::MessageManager::callAsync ([self, o = juce::var (o), file, back, send, backId]
+        {
+            if (self != nullptr && send) self->loopSend (backId, file, "st_bounce_data");
+            if (back) file.deleteFile();
+            if (self != nullptr) { self->bouncing = false; self->browser.emitEventIfBrowserIsVisible ("st_bounce_done", o); }
+        });
     });
 }
 

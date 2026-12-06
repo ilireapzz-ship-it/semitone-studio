@@ -1004,6 +1004,14 @@ public:
         auto finish = [&] (int i, float l, float r)
         {
                 sane (l, r);
+                if (preMaster)   // a track rendered to audio: the strips' own sound, which plays through the master again later
+                {
+                    gate += dg;
+                    l *= gate; r *= gate;
+                    if (R == L || R == nullptr) L[i] += .5f * (l + r);
+                    else { L[i] += l; R[i] += r; }
+                    return;
+                }
                 l *= .6f; r *= .6f;
                 if (monoOut) l = r = .5f * (l + r);
                 if (current->roomMix > 0)
@@ -1224,6 +1232,7 @@ public:
     // wherever they play; 0 = everything. Muted channels still play, so their voices, lanes and plug-ins stay in step.
     uint32_t soloMask = 0;
     bool dryMaster = false;   // leave out the master effects and Polish (stems that add up to the mix)
+    bool preMaster = false;   // 6 Dec: leave out the whole master (gain, room, effects, sweep, fader, Polish): a part rendered onto an audio track
     double songEnd = -1;   // audio thread, before process(): the song beat where a song played once ends (-1: it loops)
     // Audio thread, before process(): one block of a plug-in's sound for this channel, or nullptr
     void setExternal (int ch, const float* l, const float* r) { if (ch >= 0 && ch < 16) { extL[(size_t) ch] = l; extR[(size_t) ch] = r; } }

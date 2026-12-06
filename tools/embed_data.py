@@ -89,11 +89,25 @@ else:
     anchor = '<script src="https://cdn.jsdelivr.net/npm/vexflow'
     new = new.replace(anchor, tb + "\n" + anchor)
 
+# MP3: LAME through lamejs 1.2.1 (LGPL, web/vendor/LAME-LICENSE), kept unchanged in web/vendor/lame.min.js. It goes in as plain text
+# (#stLame); the page turns it into the encoder the first time an MP3 is made (lameGet).
+with open(os.path.join(ROOT, "web", "vendor", "lame.min.js"), encoding="utf-8") as f:
+    lame = f.read()
+assert "</script" not in lame.lower()
+lb = '<script type="text/plain" id="stLame">' + lame + '</script>'
+pat = re.compile(r'<script type="text/plain" id="stLame">.*?</script>', re.S)
+if pat.search(new):
+    new = pat.sub(lambda _: lb, new)
+else:
+    anchor = '<script src="https://cdn.jsdelivr.net/npm/vexflow'
+    assert new.count(anchor) == 1
+    new = new.replace(anchor, lb + chr(10) + anchor)
+
 if "--check" in sys.argv:
     if new != html:
         sys.exit("web/semitone-studio.html is out of date with data/: run python3 tools/embed_data.py")
     print("embedded data is up to date")
 elif new != html:
-    with open(HTML, "w", encoding="utf-8") as f:
+    with open(HTML, "w", encoding="utf-8", newline="") as f:   # the page keeps its LF line ends on Windows too
         f.write(new)
     print("embedded data updated")

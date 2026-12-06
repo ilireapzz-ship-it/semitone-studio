@@ -852,6 +852,7 @@ bool SemitoneProcessor::bounce (const juce::File& file, const BounceJob& job, st
     setStandaloneTransport (false, 0, job.bpm);
     synth.soloMask = job.solo;
     synth.dryMaster = job.dry;
+    synth.preMaster = job.pre;
     // whatever playback or the last file left ringing (the room, echoes, a plug-in's reverb) dies away first, unheard
     synth.silence();
     waiting.clear();
@@ -931,6 +932,7 @@ bool SemitoneProcessor::bounce (const juce::File& file, const BounceJob& job, st
     if (rawOut != nullptr) { rawOut->flush(); ok = ok && ! rawOut->getStatus().failed(); rawOut.reset(); }
     synth.soloMask = 0;
     synth.dryMaster = false;
+    synth.preMaster = false;
     bounceDry = false;
     setStandaloneTransport (false, 0, job.bpm);
     host->setOffline (false);
