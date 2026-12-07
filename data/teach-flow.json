@@ -1,0 +1,844 @@
+{
+ "version": 1,
+ "about": "DRAFT for asset F1 (data/teach-flow.json, embed id teachFlow), in the shape frozen by G1 revision 3. Every line was written fresh by role 4; nothing is taken from Open Music Theory or from the app's old cards. Reference for the theory behind the lines: Open Music Theory, version 2 (CC BY-SA 4.0); the credit wording waits for the lawyer. Theory inside lines is for role 7 to check; ownership wording is for role 8 and the lawyer. {curly} words are filled in by the app.",
+ "firstRun": {
+  "title": "Hello. I'm your teacher.",
+  "say": [
+   "This is going to be your song, and I won't write any of it.",
+   "I'll explain things, show you where the tools are, and offer common building blocks you can hear first.",
+   "If I talk too much, turn me down. If you're not sure what to do, press What next?"
+  ],
+  "where": "brief"
+ },
+ "steps": [
+  {
+   "id": "switch",
+   "playerStep": null,
+   "title": "A blank song and a teacher",
+   "enter": [
+    "You write everything. I explain, point to the right tool, and offer common building blocks you can hear first."
+   ],
+   "done": {
+    "test": "always"
+   },
+   "whatNext": [
+    {
+     "when": [],
+     "say": "Pick a tag or two, then press Start with the teacher.",
+     "tool": "brief"
+    }
+   ],
+   "next": "brief",
+   "tools": [],
+   "lessons": [],
+   "buttons": [
+    {
+     "label": "Start with the teacher",
+     "act": "start.begin"
+    }
+   ],
+   "ask": {
+    "job": false,
+    "style": false,
+    "notices": false
+   },
+   "stage": "K",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "brief",
+   "playerStep": 1,
+   "title": "Style Brief",
+   "enterTitle": "This is your Style Brief.",
+   "enter": [
+    "It shows what many songs in this style do. It's a map, not a set of rules.",
+    "Press ▶ to hear anything. Nothing changes until you press a Use button."
+   ],
+   "chatty": "Lines marked hint are our best guess from research. Trust your ears over the card.",
+   "done": {
+    "test": "brief-chosen"
+   },
+   "doneSay": "You've chosen a tempo and a mode. A key can wait.",
+   "whatNext": [
+    {
+     "when": [
+      "!tempo-chosen"
+     ],
+     "say": "Pick a tempo. Tap along at the speed your song feels, then press Use.",
+     "tool": "brief",
+     "focus": "tempo",
+     "alt": {
+      "label": "Lay out my song first",
+      "tool": "structure"
+     }
+    },
+    {
+     "when": [
+      "tempo-chosen",
+      "!mode-chosen"
+     ],
+     "say": "Now the colour. Listen to each mode, and use the one that sounds like your song.",
+     "tool": "brief",
+     "focus": "mode",
+     "alt": {
+      "label": "Lay out my song first",
+      "tool": "structure"
+     }
+    },
+    {
+     "when": [
+      "!key-chosen"
+     ],
+     "say": "You can find a key now, or later, when you know how high the melody goes. Next up: your layout.",
+     "tool": "structure",
+     "alt": {
+      "label": "Find a key for my voice",
+      "tool": "brief",
+      "focus": "key"
+     }
+    },
+    {
+     "when": [],
+     "say": "Your Brief is set. Next: lay out your blocks.",
+     "tool": "structure"
+    }
+   ],
+   "next": "planner",
+   "tools": [
+    "brief"
+   ],
+   "lessons": [
+    "modes-as-colours",
+    "felt-tempo-and-feel",
+    "roman-numerals"
+   ],
+   "buttons": [
+    {
+     "label": "Use {bpm} BPM",
+     "act": "brief.use-tempo"
+    },
+    {
+     "label": "Use {mode}",
+     "act": "brief.use-mode"
+    },
+    {
+     "label": "Use {key}",
+     "act": "brief.use-key"
+    },
+    {
+     "label": "Next: lay out your song →",
+     "act": "route.go"
+    },
+    {
+     "label": "What next?",
+     "act": "flow.what-next"
+    }
+   ],
+   "ask": {
+    "job": false,
+    "style": true,
+    "notices": false
+   },
+   "stage": "K",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "planner",
+   "playerStep": 2,
+   "title": "Lay out your song",
+   "enterTitle": "Now give the song some room.",
+   "enter": [
+    "Start with one empty block, or with a common layout. Both are good ways in, and you can change the layout at any time."
+   ],
+   "done": {
+    "test": "layout-chosen"
+   },
+   "doneSay": "You've picked how the song starts out.",
+   "whatNext": [
+    {
+     "when": [],
+     "say": "Pick how your song starts out: one empty block, or a common layout.",
+     "tool": "structure"
+    }
+   ],
+   "next": "structure",
+   "tools": [
+    "structure"
+   ],
+   "lessons": [],
+   "buttons": [
+    {
+     "label": "Lay out {n} blocks",
+     "act": "planner.commit"
+    },
+    {
+     "label": "Start with one block",
+     "act": "planner.commit"
+    }
+   ],
+   "ask": {
+    "job": false,
+    "style": true,
+    "notices": false
+   },
+   "stage": "K",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "structure",
+   "playerStep": 2,
+   "title": "Your layout",
+   "enterTitle": "Here's your layout.",
+   "enter": [
+    "Each block has a job. A verse tells the story. A chorus brings back the main idea.",
+    "Give every block a job. Rename, move, add or remove anything."
+   ],
+   "chatty": "Blocks are often 4, 8 or 16 bars long, because musical phrases tend to come in twos and fours.",
+   "done": {
+    "test": "blocks-have-jobs"
+   },
+   "doneSay": "Every block has a job.",
+   "whatNext": [
+    {
+     "when": [
+      "!blocks-have-jobs"
+     ],
+     "say": "{block} has no job yet. Is it a verse, a chorus, or something else?",
+     "tool": "structure"
+    },
+    {
+     "when": [],
+     "say": "Your layout is ready. Start writing the block you can already hear in your head, or add another block first.",
+     "tool": "chords",
+     "alt": {
+      "label": "Add a block",
+      "tool": "structure"
+     }
+    }
+   ],
+   "next": "write.ending",
+   "tools": [
+    "structure"
+   ],
+   "lessons": [
+    "section-jobs",
+    "phrases",
+    "bars-in-fours"
+   ],
+   "ask": {
+    "job": true,
+    "style": true,
+    "notices": false
+   },
+   "stage": "1",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "write.ending",
+   "playerStep": 3,
+   "title": "How will this block end?",
+   "enter": [
+    "Open, so it leans into the next block. Or closed, so it comes to rest.",
+    "Hear both first. You can skip this."
+   ],
+   "done": {
+    "test": "ending-answered"
+   },
+   "doneSay": "You've answered, or skipped.",
+   "whatNext": [
+    {
+     "when": [],
+     "say": "How do you want {block} to end: open, or closed? Hear both, or skip it.",
+     "tool": "chords"
+    }
+   ],
+   "next": "write.chords",
+   "tools": [
+    "chords"
+   ],
+   "lessons": [
+    "endings"
+   ],
+   "buttons": [
+    {
+     "label": "▶ Hear an open ending",
+     "act": "lesson.hear"
+    },
+    {
+     "label": "▶ Hear a closed ending",
+     "act": "lesson.hear"
+    },
+    {
+     "label": "I want it open",
+     "act": "write.answer-ending"
+    },
+    {
+     "label": "I want it closed",
+     "act": "write.answer-ending"
+    },
+    {
+     "label": "Skip for now",
+     "act": "flow.mark-skip"
+    }
+   ],
+   "ask": {
+    "job": true,
+    "style": true,
+    "notices": false
+   },
+   "stage": "1",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "write.chords",
+   "playerStep": 3,
+   "title": "Chords for this block",
+   "enterTitle": "Chords first.",
+   "enter": [
+    "The palette shows the chords that belong to your key and mode. Tap one to hear it.",
+    "Line a few up in the builder, loop them, then drop them into {block}."
+   ],
+   "variants": [
+    {
+     "when": [
+      "!mode-chosen"
+     ],
+     "enter": [
+      "The palette needs a mode: it decides which chords belong together. Pick one here and the palette fills in.",
+      "You can also type any chord by name."
+     ]
+    }
+   ],
+   "chatty": "Many writers loop one block while they work on it. Press the loop button to hear yours go round.",
+   "done": {
+    "test": "block-has-chords"
+   },
+   "doneSay": "Every bar has a chord, or is marked as a rest.",
+   "whatNext": [
+    {
+     "when": [
+      "block-has-melody",
+      "!block-has-chords"
+     ],
+     "say": "You have a tune in {block} and no chords yet. Try some chords under it, or carry on with the tune.",
+     "tool": "chords",
+     "alt": {
+      "label": "Back to the tune",
+      "tool": "roll"
+     }
+    },
+    {
+     "when": [],
+     "say": "Chords for {block}. Open the palette and try a few.",
+     "tool": "chords"
+    }
+   ],
+   "next": "write.melody",
+   "tools": [
+    "chords",
+    "builder"
+   ],
+   "lessons": [
+    "modal-colours",
+    "endings",
+    "home-away-tension",
+    "four-chord-orders",
+    "where-is-home"
+   ],
+   "buttons": [
+    {
+     "label": "Both {type}s",
+     "act": "builder.drop"
+    },
+    {
+     "label": "Only {block}",
+     "act": "builder.drop"
+    },
+    {
+     "label": "Bass from roots",
+     "act": "stamp.bass-roots"
+    }
+   ],
+   "ask": {
+    "job": true,
+    "style": true,
+    "notices": true
+   },
+   "stage": "K",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "write.melody",
+   "playerStep": 3,
+   "title": "A tune for this block",
+   "enterTitle": "Now the tune.",
+   "enter": [
+    "Draw notes, play them in, or hum.",
+    "Notes from the chord underneath sound settled. Other notes add tension. Both are useful."
+   ],
+   "done": {
+    "test": "block-has-melody",
+    "args": {
+     "minShareOfBars": 0.5
+    }
+   },
+   "doneSay": "The tune reaches at least half the bars. One note counts as started.",
+   "whatNext": [
+    {
+     "when": [],
+     "say": "A tune for {block}. Your chords are in. Draw, play or hum a melody over them.",
+     "tool": "roll"
+    }
+   ],
+   "next": "write.lyrics",
+   "tools": [
+    "roll"
+   ],
+   "lessons": [
+    "melody-shape"
+   ],
+   "ask": {
+    "job": true,
+    "style": true,
+    "notices": true
+   },
+   "stage": "1",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "write.lyrics",
+   "playerStep": 3,
+   "title": "Words for this block",
+   "enterTitle": "Words, if this block is sung.",
+   "enter": [
+    "Type a line under the notes. I'll show the syllables and where the strong beats fall.",
+    "I look things up. I don't write lines."
+   ],
+   "done": {
+    "test": "block-has-lyrics"
+   },
+   "doneSay": "The block has a line of words, or you've marked it as having no words.",
+   "whatNext": [
+    {
+     "when": [],
+     "say": "Words for {block}, if it's sung. Or mark it as having no words.",
+     "tool": "lyrics"
+    }
+   ],
+   "next": "write.parts",
+   "tools": [
+    "lyrics",
+    "rhyme"
+   ],
+   "lessons": [
+    "words-on-the-beat"
+   ],
+   "buttons": [
+    {
+     "label": "This block has no words",
+     "act": "flow.mark-skip"
+    }
+   ],
+   "ask": {
+    "job": true,
+    "style": true,
+    "notices": true
+   },
+   "stage": "1",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "write.parts",
+   "playerStep": 3,
+   "title": "The other parts",
+   "enterTitle": "The other parts.",
+   "enter": [
+    "Add a bass from your chord roots, pick a beat, or change how the chords are played.",
+    "Hear each option first. Nothing sounds until you add it."
+   ],
+   "done": {
+    "test": "block-has-parts"
+   },
+   "doneSay": "The block has a bass, a beat or a play style, or you've said it stays bare.",
+   "whatNext": [
+    {
+     "when": [
+      "!block-has-parts"
+     ],
+     "say": "{block} has chords, a tune and words. Add a bass or a beat, or keep it bare.",
+     "tool": "beat"
+    },
+    {
+     "when": [
+      "!all-blocks-written"
+     ],
+     "say": "{block} is written. {other} is still empty. Go there?",
+     "tool": "chords"
+    },
+    {
+     "when": [],
+     "say": "Every block is written. Next: shape the whole song.",
+     "tool": "layers"
+    }
+   ],
+   "next": "arrange",
+   "tools": [
+    "beat",
+    "layers"
+   ],
+   "lessons": [
+    "backbeat-and-layers"
+   ],
+   "buttons": [
+    {
+     "label": "Bass from roots",
+     "act": "stamp.bass-roots"
+    },
+    {
+     "label": "Keep it bare",
+     "act": "flow.mark-skip"
+    }
+   ],
+   "ask": {
+    "job": true,
+    "style": true,
+    "notices": true
+   },
+   "stage": "1",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "arrange",
+   "playerStep": 4,
+   "title": "Arrange",
+   "enterTitle": "Shape the whole song.",
+   "enter": [
+    "See which layers play in each block: beat, bass, chords, melody, extra colour.",
+    "Many songs start light and add layers as they grow."
+   ],
+   "chatty": "You can hold one sound back for the last chorus, so it has something new.",
+   "done": {
+    "test": "arrange-varies"
+   },
+   "doneSay": "At least two blocks differ in their layers or energy, or you've said the song stays level.",
+   "whatNext": [
+    {
+     "when": [
+      "!arrange-varies"
+     ],
+     "say": "Every block has the same layers right now. You could take one part out of the first verse, or keep it level if that's the song.",
+     "tool": "layers"
+    },
+    {
+     "when": [],
+     "say": "Your song changes shape as it goes. Ready to step back and review it?",
+     "tool": "review"
+    }
+   ],
+   "next": "review",
+   "tools": [
+    "layers",
+    "energy"
+   ],
+   "lessons": [
+    "build-a-lift",
+    "texture"
+   ],
+   "buttons": [
+    {
+     "label": "It stays level",
+     "act": "flow.mark-skip"
+    }
+   ],
+   "ask": {
+    "job": false,
+    "style": true,
+    "notices": true
+   },
+   "stage": "2",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "review",
+   "playerStep": 5,
+   "title": "Review",
+   "enterTitle": "Step back and listen.",
+   "enter": [
+    "Explain my song describes what you wrote, block by block.",
+    "I point things out and say where each tip comes from. I change nothing."
+   ],
+   "chatty": "A tip marked Classical habit comes from older written music. Pop songs break those habits all the time.",
+   "done": {
+    "test": "review-opened"
+   },
+   "doneSay": "You've opened the review since your last change to chords, notes or words.",
+   "whatNext": [
+    {
+     "when": [
+      "!review-opened"
+     ],
+     "say": "Open Explain my song and read it through. If you've changed the song since last time, it's worth another look.",
+     "tool": "explain",
+     "alt": {
+      "label": "Go to packaging",
+      "tool": "pack"
+     }
+    },
+    {
+     "when": [],
+     "say": "Reviewed. Next: package your song.",
+     "tool": "pack"
+    }
+   ],
+   "next": "package",
+   "tools": [
+    "review",
+    "explain"
+   ],
+   "lessons": [],
+   "ask": {
+    "job": false,
+    "style": false,
+    "notices": true
+   },
+   "stage": "1",
+   "prov": "PRACTICE"
+  },
+  {
+   "id": "package",
+   "playerStep": 6,
+   "title": "Package",
+   "enterTitle": "Pack it up.",
+   "enter": [
+    "The pitch pack gathers your demo, lyric sheet, chord chart and song notes.",
+    "You can add the record of how the song was made. That's your choice each time."
+   ],
+   "chatty": "The record lists each step you took, in order. It's kept on your computer.",
+   "done": {
+    "test": "pack-made"
+   },
+   "doneSay": "You've made a pack since your last change.",
+   "whatNext": [
+    {
+     "when": [
+      "!pack-made"
+     ],
+     "say": "Make the pitch pack when you're ready. If the song has changed since your last one, make a fresh one.",
+     "tool": "pack"
+    },
+    {
+     "when": [],
+     "say": "Your pack is made. That's the whole path. Go back to any step whenever you like.",
+     "tool": "pack"
+    }
+   ],
+   "next": null,
+   "tools": [
+    "pack"
+   ],
+   "lessons": [],
+   "ask": {
+    "job": false,
+    "style": false,
+    "notices": false
+   },
+   "stage": "1",
+   "prov": "PRACTICE"
+  }
+ ],
+ "labels": {
+  "switchRender": "Semitone writes it",
+  "switchTeach": "I write it, with a teacher",
+  "start": "Start with the teacher",
+  "briefBack": "← Song",
+  "briefNext": "Next: lay out your song →",
+  "plannerBack": "← Back",
+  "plannerPickFirst": "Pick a layout",
+  "plannerAcceptForm": "Lay out {n} blocks",
+  "plannerAcceptOne": "Start with one block",
+  "useTempoUnset": "Set a tempo first",
+  "useTempo": "Use {bpm} BPM",
+  "useMode": "Use {mode}",
+  "findKey": "Find a key for my voice",
+  "notChosen": "not chosen yet",
+  "notLaidOut": "not laid out yet",
+  "hint": "hint",
+  "panelTitle": "Teacher",
+  "whatNext": "What next?",
+  "ask": "Ask the teacher",
+  "showMe": "Show me",
+  "why": "Why?",
+  "notNow": "Not now",
+  "topicSwitch": "Keep telling me about {topic}",
+  "flowLabel": "Next step",
+  "back": "← Back to where I was",
+  "dialQuiet": "Quiet",
+  "dialNormal": "Normal",
+  "dialChatty": "Chatty",
+  "step1": "Style Brief",
+  "step2": "Layout",
+  "step3": "Write",
+  "step4": "Arrange",
+  "step5": "Review",
+  "step6": "Package",
+  "partEnding": "Ending?",
+  "partChords": "Chords",
+  "partMelody": "Melody",
+  "partWords": "Words",
+  "partParts": "Parts",
+  "stateEmpty": "empty",
+  "stateStarted": "started",
+  "stateSkipped": "skipped",
+  "dropScopeBoth": "Both {type}s",
+  "dropScopeOne": "Only {block}",
+  "startListTags": "Set from your tags",
+  "startListSong": "Set so the song can exist",
+  "startListYours": "Left for you to choose",
+  "startListSilent": "Silent until you add it",
+  "panelJob": "Selected",
+  "panelStyle": "Common in {card}",
+  "panelTools": "Tools for this block",
+  "panelNotices": "What I notice",
+  "panelLessons": "Short lessons",
+  "askJob": "What is this block for?",
+  "askStyle": "What do songs in my style often do here?",
+  "askTools": "Which tools can I use here?",
+  "askNotices": "What have you noticed?",
+  "askLessons": "Is there a short lesson on this?",
+  "askTopics": "What have I turned off?",
+  "askDial": "Talk less, or talk more",
+  "cardTitle": "A blank song and a teacher",
+  "plannerTitle": "Lay out your song",
+  "toolBrief": "Style Brief",
+  "toolStructure": "Layout",
+  "toolChords": "Chord palette",
+  "toolBuilder": "Builder",
+  "toolRoll": "Piano roll",
+  "toolLyrics": "Lyrics",
+  "toolRhyme": "Rhymes",
+  "toolBeat": "Beat",
+  "toolLayers": "Layers",
+  "toolEnergy": "Energy",
+  "toolReview": "Review",
+  "toolExplain": "Explain my song",
+  "toolPack": "Pitch pack"
+ },
+ "jobs": {
+  "intro": "Set the scene.",
+  "verse": "Tell the story. Leave room for the chorus.",
+  "pre": "Build, and lean forward.",
+  "chorus": "Say the main thing.",
+  "bridge": "Go somewhere new, once.",
+  "outro": "Let the song land.",
+  "post-chorus": "Round off the chorus.",
+  "coda": "End with something new."
+ },
+ "askMenu": [
+  {
+   "label": "Open my Style Brief",
+   "tool": "brief"
+  },
+  {
+   "label": "Change my layout",
+   "tool": "structure"
+  },
+  {
+   "label": "Review my song",
+   "tool": "review"
+  }
+ ],
+ "topics": {
+  "schema-recognised": "named progressions",
+  "section-ending": "how blocks end",
+  "pre-ends-open": "pre-chorus endings",
+  "chorus-on-tonic": "where the chorus starts",
+  "section-contrast": "verse and chorus contrast",
+  "range-arc": "the melody's high point",
+  "stress-on-beat": "words on the beat",
+  "bars-in-fours": "bar counts",
+  "where-is-home": "where home is",
+  "closing-signals": "how the song closes",
+  "cadence-variety": "phrase endings",
+  "aaba-bridge-open": "bridge endings"
+ },
+ "small": {
+  "startTags1": "Sounds: {sounds}",
+  "startTags2": "Your Style Brief: {card}",
+  "startTags3": "Your tags, kept as references",
+  "startSong1": "One empty 8-bar block. You lay out the rest after the Brief",
+  "startSong2": "A plain starting key and tempo, shown as not chosen yet",
+  "startYours1": "Key, mode and tempo",
+  "startYours2": "The layout of the song",
+  "startYours3": "Every chord, note, word and beat",
+  "startSilent1": "Bass, drums and fills",
+  "startSilent2": "Any change to how your chords are played",
+  "startFoot": "Nothing is written for you. The song you have open is kept, and Undo brings it back.",
+  "briefHeadHint": "What many songs in this style do. It's a map, not a set of rules. Nothing here changes your song until you press a Use button.",
+  "briefPlaceholders": "Until you choose, the song plays in a plain starting key and tempo so the tools can work. Those are placeholders, not suggestions.",
+  "plannerHeadHint": "Every block starts empty. Add, remove, rename and move blocks at any time.",
+  "plannerFormHint": "Your Style Brief's usual form: {form}.",
+  "plannerLinkedTitle": "Blocks with the same name start linked",
+  "plannerLinkedSay": "What you write in {block} also appears in {twin}. The first time you add chords, you choose: both, or only this one.",
+  "plannerFoot": "\"{accept}\" adds {n} empty blocks in one step. Undo takes it back.",
+  "plannerKeepOne": "\"Start with one block\" keeps the one empty block your song already has.",
+  "plannerAddOnly": "You've already written in this song, so a layout only adds the blocks you don't have yet. Nothing you wrote is moved or removed.",
+  "plannerAdded": "{n} empty blocks added.",
+  "plannerKept": "One empty block. Add more whenever you like.",
+  "writeFirstTitle": "Now we write.",
+  "writeFirstSay": "One block at a time. Chords, melody, words and parts, in any order you like. Press What next? whenever you're not sure.",
+  "dropLinkedTitle": "{block} and {twin} are linked.",
+  "dropLinkedAsk": "Where do these chords go?",
+  "afterFirstDropTitle": "Those are plain block chords.",
+  "afterFirstDropSay": "That's on purpose. No bass or drums play until you add them. You can change how the chords are played under Parts.",
+  "jobNone": "No job yet.",
+  "jobNoneSay": "Give this block a job when you know what it's for. A job helps me give useful tips.",
+  "jobSayIntro": "An intro gets the listener ready. It often hints at what's coming and holds something back.",
+  "jobSayVerse": "A verse moves the story on. It often sits lower and calmer than the chorus.",
+  "jobSayPre": "A pre-chorus lifts the energy. It often ends away from home, so the chorus feels like an arrival.",
+  "jobSayChorus": "The chorus holds the main idea, and it comes back. It's often the highest and fullest part of the song.",
+  "jobSayBridge": "A bridge brings a change of view before the song returns to what we know.",
+  "jobSayOutro": "An outro winds down or fades. It often reuses something from earlier.",
+  "jobSayPostChorus": "A post-chorus follows the chorus and closes the cycle. It doesn't lead into the next verse.",
+  "jobSayCoda": "A coda ends the song with new material, where an outro reuses something from earlier.",
+  "whatNextEnd": "Nothing left on my list. It's your song: keep shaping it, or call it finished.",
+  "tempoSet": "Tempo set to {bpm}.",
+  "modeSet": "Mode set to {mode}.",
+  "chordsDropped": "Chords dropped into {where}.",
+  "undo": "Undo",
+  "topicOff": "Okay. No more tips about {topic}.",
+  "songMute": "I'll leave {topic} alone for the rest of this song.",
+  "songMuteUndo": "Keep telling me",
+  "quiet": "Quiet it is. I'll speak when you press What next? or Ask the teacher.",
+  "nothingNoticed": "Nothing to point out yet. Write something and I'll listen.",
+  "plainKey": "You haven't chosen a key yet, so this plays in a plain starting key for now.",
+  "plainTempo": "You haven't chosen a tempo yet, so this plays at a plain starting speed for now.",
+  "playsOnly": "Plays only. Your song stays as it is.",
+  "busyNext": "I'll wait until you've finished recording.",
+  "cardSay": "You write everything. I explain, point to the right tool, and offer common building blocks you can hear first.",
+  "noCard": "none yet for these tags; the teacher still works",
+  "plannerSay": "Start with one empty block. You can add, remove, rename and move blocks at any time.",
+  "started": "A blank song and a teacher. Nothing is written for you.",
+  "off": "That would write music for you, so it is switched off while you write with the teacher.",
+  "offWhy": "Off while you write with the teacher: it writes music for you",
+  "needTag": "Pick a style tag first.",
+  "noOrch": "The teacher works on songs for now, not on orchestral cues.",
+  "busy": "Stop playing or recording first, then try again.",
+  "later": "That choice arrives in a later version.",
+  "firstRunGo": "Show me my song",
+  "lessonFrom": "You asked about: “{title}” in {block}.",
+  "lessonStep": "Step {n} of {of}",
+  "lessonNext": "Next",
+  "lessonBack": "← Back",
+  "lessonDone": "Mark as done",
+  "lessonClose": "Close",
+  "lessonHearMine": "▶ Hear my block",
+  "lessonSandbox": "Your block has no chords yet, so this uses a plain example.",
+  "routeLater": "That tool arrives in a later version.",
+  "nextSay": "Next:",
+  "popWaiting": "{n} waiting",
+  "routeAt": "Here, in {block}.",
+  "routeBack": "Back to where I was",
+  "jobUnset": "This block starts out as a {type}. You can change what it is at any time.",
+  "topicsNone": "Nothing is turned off."
+ }
+}
