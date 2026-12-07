@@ -9922,7 +9922,7 @@ function nativeInit(){ if(!NATIVE.on) return;
     NATIVE.recent=d.recent||[]; NATIVE.songFile=d.songFile||''; if(d.project){ if(!nativeRestore(d.project)) restoreFailed(); else if(d.restored&&!['autosave','project'].includes(d.restored)) setTimeout(()=>toast(d.restored==='previous'?'The last autosave was damaged, so the one before it is open. The damaged file is kept beside it.':'Your song was recovered'),900); } else if(!NATIVE.plugin) demoSong(); if(!NATIVE.plugin&&!window.__noStart) setTimeout(()=>{ if(S.song){ if(d.project) HOME.on=true; startShow(); } },0); /* 11 Nov: reopening the app offers Back to your song first (it looked as if the song was gone) */ NATIVE.inited=true; initNativeFiles(); try{ setDot(); setwRender(); }catch(e){} if(NATIVE.songFile&&d.project) NATIVE.fileState=d.songFileSame?songStateJSON():null; if(NATIVE.songFile&&!d.songFileSame) NATIVE.fileState=''; renderMout(); nativeSync(); nativeSaveState(); try{ initNativeSound(d); }catch(e){ console.warn('native sound',e); } try{ initSectionDrag(); initFLMarkers(); }catch(e){ console.warn('section drag',e); } });
   nOn('st_init',()=>bootShown());
   nOn('st_host',nativeHost); nOn('st_host_loaded',d=>{ if(HOSTS.showCh!=null&&d&&d.ch===HOSTS.showCh){ HOSTS.showCh=null; nEmit('st_host_open',{ch:d.ch}); } });
-  nOn('st_midiin',nativeMidiIn); nOn('st_macro_host',macroHost);
+  nOn('st_midiin',nativeMidiIn); nOn('st_midi_inputs',midiInputsGot); nOn('st_macro_host',macroHost);
   nOn('st_saved',d=>toast(d.ok?'Saved to '+d.path:'Not saved'));
   setInterval(nativeSync,700); setInterval(nativeSaveState,1000);
   addEventListener('hashchange',()=>setTimeout(nativeSync,50));
@@ -15500,7 +15500,7 @@ function setPane(tab){ const app=actApp(), plug=setPlug(), host=esc(setHost());
     else if(isApp) h+=setRow('Input','The app records inputs 1 and 2 of the audio device. Pick the device under Audio device…',meter);
     else h+=setRow('Input','The microphone or interface you record from',`<select data-setin aria-label="Input device"><option value="">Default input</option>${(SETW.devs||[]).map(d=>`<option value="${esc(d.id)}"${d.id===RIN.dev?' selected':''}>${esc(d.n)}</option>`).join('')}</select><button type="button" class="btn mini-btn" data-setdo="mic" aria-pressed="${!!SETW.mic}">${SETW.mic?'Stop':'Check level'}</button>${meter}`);
     h+='<h3 class="set-h">MIDI</h3>';
-    const kb=plug?`<small class="set-why">${host} sends it: select Semitone’s channel there and play</small>`:isApp?setBtnH('Choose it under Audio device…','audio',''):setBtnH(LIVE.midi?'Look again':'Connect MIDI keyboard','midikb','')+(SETW.midiMsg?`<small class="set-ok">${esc(SETW.midiMsg)}</small>`:'');
+    const kb=plug?`<small class="set-why">${host} sends it: select Semitone’s channel there and play</small>`:isApp?(Array.isArray(NATIVE.midiIn)?`<small class="set-ok">${NATIVE.midiIn.length?'Playing: '+esc(NATIVE.midiIn.join(', ')):'None plugged in. Plug one in and it switches on by itself'}</small>`:'')+setBtnH(Array.isArray(NATIVE.midiIn)?'Switch one off…':'Choose it under Audio device…','audio',''):setBtnH(LIVE.midi?'Look again':'Connect MIDI keyboard','midikb','')+(SETW.midiMsg?`<small class="set-ok">${esc(SETW.midiMsg)}</small>`:'');
     h+=setRow('MIDI keyboard','Play and record with your own keys',kb);
     const mo=plug?setBtnH('MIDI channels…','tab:daw',''):isApp?setBtnH('Choose it under Audio device…','audio',''):setBtnH(typeof MOUT!=='undefined'&&MOUT.on?'MIDI output: connected…':'Send the parts as MIDI…','mout','');
     h+=setRow('MIDI output',plug?`Each part goes to ${host} on its own channel`:isApp?'Pick a MIDI Output in the Audio device window. When you press Play, each part goes out on its own channel':'Send each part to another program on its own channel',mo);
@@ -15751,6 +15751,11 @@ function lsInit(){ LISTEN.mode=lsMode(); renderListen();
   document.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; const P=$('#lsPop'); if(!P||P.hidden) return; e.preventDefault(); e.stopPropagation(); lsClose(); },true);
   if(window.__JUCE__) nOn('st_init',()=>setTimeout(()=>listenSync({play:false}),0)); lsBadgeSync(); }
 
+/* MIDI keyboards in the app (7 Dec): the app switches on any keyboard you plug in, as FL does, and says which are on
+   (st_midi_inputs {on, added}). The first message comes at start: it only fills the list, no message. */
+function midiInputsGot(d){ const first=!Array.isArray(NATIVE.midiIn); NATIVE.midiIn=(d&&d.on)||[]; const add=(d&&d.added)||[];
+  if(add.length&&!first) toast(add.join(' and ')+(add.length>1?' are':' is')+' plugged in and switched on. Play it and Semitone hears it.');
+  if(typeof SETW!=='undefined'&&SETW.tab==='audio'&&typeof setwRender==='function'&&!$('#setModal').hidden) setwRender(); }
 /* ---------- routing + boot ---------- */
 function route(){
   if(location.hash==='#classroom'){ let last='learn'; try{ last=localStorage.getItem('ss_lesson')||'learn'; }catch(e){} if(!['learn','time','read','play','ear'].includes(last)) last='learn'; history.replaceState(null,'','#'+last); }
