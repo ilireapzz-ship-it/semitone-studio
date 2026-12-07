@@ -183,11 +183,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - The one jazz blues that needs two chords in a bar is kept out of the builder until half-bar chords exist.
 - Nothing in the app reads this shelf yet; it arrives with the chord palette.
 <!-- end D3 -->
-<!-- D9 -->
-- A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
-- It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
-- Nothing in the app changes.
-<!-- end D9 -->
 <!-- C11 -->
 **Teacher: "Show me" takes you to the right place.** When the teacher points at something, one press selects the block, opens the tool and rings the spot for a moment. A small "Back to where I was" appears if it moved you. It never changes your song. Try: in a Teacher song, press a tool under "Tools for this block" in the Teacher panel, then "Back to where I was". Not yet: tools that are not built say so and stay put. Checked in Chromium only; not in the Mac app.
 <!-- end C11 -->
@@ -197,3 +192,8 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- F1 -->
 **Teacher: a welcome, "What next?" and "Ask the teacher".** The first time you start a song with the teacher it says hello and what it will and won't do. On each new step it says one line. "What next?" (in the panel, and on the folded rail) names the next thing not yet started and offers Show me; it opens nothing by itself. "Ask the teacher" is a short fixed menu, not a chat box. Every word comes from one file, `data/teach-flow.json`, so wording can change without touching code. Try: start a Teacher song, press "What next?" before and after you add chords. Not yet: the welcome sits on the layout screen until the Style Brief screen exists, where it belongs; only the steps built so far take part. Chromium only.
 <!-- end F1 -->
+<!-- D9 -->
+- A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
+- It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
+- Nothing in the app changes.
+<!-- end D9 -->

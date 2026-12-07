@@ -13,6 +13,7 @@ Options:
   --g1 FILE         G1 registry twin (default tools/g1_registry.json, then data/g1_registry.json, then the team plan folder)
   --omt FILE        the book's text (omt.txt) for the eight-word overlap check; skipped when the file is absent
   --stage K|1|2     newest shipped stage (default K): lessons.json must hold a record for every registry lesson up to it, and no others are demanded
+  --lint FILE|none  role 8's name lint (title_artist_lyric_lint.py): its FAIL results fail the run, its FLAGs are warnings
   --assume-d1       accept the qualities and scales D1 adds ('5'; melodic, bluesmin, bluesmaj) before the page has them
   --require-all     a missing file or a PENDING fix-list item is a failure (use at the end of the build)
   --selftest        inject known faults into the loaded data and show that each one is caught
@@ -97,6 +98,11 @@ class Ctx:
         self.rule_ids = {x['id'] for x in G1['rules']}
         self.banned = re.compile(r'\b(' + '|'.join(self.E.get('bannedWords', BANNED_FALLBACK)) + r')\b', re.I)
         self.stage_rank = {'K': 0, '1': 1, '2': 2, 'held': 9}
+        self.glossary_ids = set()
+        norm = lambda t: re.sub(r'\s+', ' ', t.replace('\u2019', "'")).strip()
+        self.title_by = {norm(t).lower(): t for t in titles if norm(t)}
+        alts = sorted(self.title_by, key=len, reverse=True)
+        self.title_re = re.compile(r'(?<![A-Za-z])(' + '|'.join(re.escape(x).replace(r'\ ', r'\s+') for x in alts) + r')(?![A-Za-z])', re.I) if alts else None
 
     def code(self, f, where, c, need_bass_in=False):
         p = parse_code(c)
@@ -121,14 +127,120 @@ class Ctx:
             if rec.get('prov') == 'OMT' and not any(x.startswith('OMT v2, ') for x in src):
                 self.rep.fail(f, where, 'prov OMT needs at least one "OMT v2, <chapter>" source')
 
+    # ---- exact id exemption (rev 4). A value escapes the title scan only when it sits at a path G1 defines as an id or id reference
+    # AND is a member of the registered list for that field. A value at an id path that is not a member is a failure of its own.
+    def exempt_paths(self, f, doc):
+        G, E, rep = self.G1, self.E, self.rep
+        ex = set()
+        def ok(path, v, allowed, what):
+            if isinstance(v, str) and v in allowed: ex.add(path)
+            else: rep.fail(f, path, f'{what} {v!r} is not in the registered list')
+        def lst(base, xs, allowed, what):
+            for k, v in enumerate(xs or []): ok(f'{base}[{k}]', v, allowed, what)
+        cards = {c['id']: c for c in G['cards']}
+        profiles = {p for c in G['cards'] for p in c['profiles']} | set(G['byProfile'])
+        built = {p for c in G['cards'] for p in c['builtIn']}
+        recs = {p for c in G['cards'] for p in c['records']}
+        sch = set(self.schema_g1) | set(self.galant)
+        glos = {a['id'] for a in G['glossaryAnchors']} | self.glossary_ids
+        if f == 'style-briefs.json':
+            for i, c in enumerate(doc.get('cards') or []):
+                b = f'cards[{i}]'
+                ok(b + '.id', c.get('id'), set(cards), 'card id')
+                lst(b + '.profiles', c.get('profiles'), profiles, 'profile id'); lst(b + '.builtIn', c.get('builtIn'), built, 'built-in style id')
+                lst(b + '.records', c.get('records'), recs, 'research record id'); lst(b + '.checks', c.get('checks'), self.rule_ids, 'rule id')
+                if self.GROOVES: lst(b + '.grooves', c.get('grooves'), self.GROOVES, 'groove id')
+                for k, p in enumerate(c.get('progressions') or []): ok(f'{b}.progressions[{k}].id', p.get('id'), sch, 'schema id')
+                for k, x in enumerate(c.get('breakIt') or []):
+                    v = x.get('id')
+                    if isinstance(v, str) and re.fullmatch(re.escape(str(c.get('id'))) + r'\.[a-z0-9]+(-[a-z0-9]+)*', v): ex.add(f'{b}.breakIt[{k}].id')
+                    else: rep.fail(f, f'{b}.breakIt[{k}].id', f'{v!r} must be "<card id>.<kebab-case name>"')
+            for k, v in (doc.get('byProfile') or {}).items():
+                if k in G['byProfile']: ex.add(f'byProfile.{k}#key')
+                else: rep.fail(f, f'byProfile.{k}#key', f'profile id {k!r} is not in the registered list')
+                lst(f'byProfile.{k}', v, set(cards), 'card id')
+            for k in (doc.get('sources') or {}):
+                if re.fullmatch(r'W-[A-Z0-9]+(-[A-Z0-9]+)*', k): ex.add(f'sources.{k}#key')
+                else: rep.fail(f, f'sources.{k}#key', f'source key {k!r} must look like W-NAME')
+        elif f == 'lessons.json':
+            for i, L in enumerate(doc.get('lessons') or []):
+                b = f'lessons[{i}]'
+                ok(b + '.id', L.get('id'), set(self.lessons), 'lesson id'); lst(b + '.needs', L.get('needs'), set(self.lessons), 'lesson id')
+                lst(b + '.rules', L.get('rules'), self.rule_ids, 'rule id'); lst(b + '.glossary', L.get('glossary'), glos, 'glossary id')
+                if isinstance(L.get('sandbox'), dict): ok(b + '.sandbox.mode', L['sandbox'].get('mode'), set(self.MODES), 'mode id')
+                for k, st in enumerate(L.get('steps') or []):
+                    sb = f'{b}.steps[{k}]'
+                    if 'show' in st: ok(sb + '.show', st['show'], set(E['show']), 'show id')
+                    if isinstance(st.get('try'), dict) and 'type' in st['try']: ok(sb + '.try.type', st['try']['type'], set(E['try']), 'try type')
+                    if isinstance(st.get('hear'), dict) and 'groove' in st['hear'] and self.GROOVES: ok(sb + '.hear.groove', st['hear']['groove'], self.GROOVES, 'groove id')
+        elif f == 'glossary.json':
+            items = next((doc[k] for k in ('terms', 'glossary', 'entries') if isinstance(doc.get(k), list)), [])
+            for i, x in enumerate(items):
+                key = next(k for k in ('terms', 'glossary', 'entries') if isinstance(doc.get(k), list))
+                if x.get('id') in {a['id'] for a in G['glossaryAnchors']}: ex.add(f'{key}[{i}].id')
+                if x.get('lesson') in self.lessons: ex.add(f'{key}[{i}].lesson')
+        elif f == 'teach-flow.json':
+            tools = {t['key'] for t in G['toolKeys']} | {'lesson:' + l for l in self.lessons}
+            acts = {a['id'] for a in G['teachActs']}; conds = set(E['doneTest']) | set(E['state']) | {'!' + x for x in set(E['doneTest']) | set(E['state'])}
+            fr = doc.get('firstRun') or {}
+            if 'where' in fr: ok('firstRun.where', fr['where'], set(G['flowSteps']), 'flow step id')
+            for i, st in enumerate(doc.get('steps') or []):
+                b = f'steps[{i}]'
+                ok(b + '.id', st.get('id'), set(G['flowSteps']), 'flow step id')
+                if st.get('next') is not None: ok(b + '.next', st.get('next'), set(G['flowSteps']), 'flow step id')
+                lst(b + '.tools', st.get('tools'), tools, 'tool key'); lst(b + '.lessons', st.get('lessons'), set(self.lessons), 'lesson id')
+                if isinstance(st.get('done'), dict): ok(b + '.done.test', st['done'].get('test'), set(E['doneTest']), 'done test')
+                for k, bt in enumerate(st.get('buttons') or []): ok(f'{b}.buttons[{k}].act', bt.get('act'), acts, 'action id')
+                for k, v in enumerate(st.get('variants') or []): lst(f'{b}.variants[{k}].when', v.get('when'), conds, 'condition')
+                for k, w in enumerate(st.get('whatNext') or []):
+                    lst(f'{b}.whatNext[{k}].when', w.get('when'), conds, 'condition')
+                    if w.get('tool') is not None: ok(f'{b}.whatNext[{k}].tool', w['tool'], tools, 'tool key')
+                    if isinstance(w.get('alt'), dict) and w['alt'].get('tool') is not None: ok(f'{b}.whatNext[{k}].alt.tool', w['alt']['tool'], tools, 'tool key')
+            for k, e in enumerate(doc.get('askMenu') or []): ok(f'askMenu[{k}].tool', e.get('tool'), tools, 'tool key')
+            for k in doc.get('jobs') or {}:
+                if k in SECTION_TYPES or k in [r['id'] for r in G['sectionRoles']]: ex.add(f'jobs.{k}#key')
+                else: rep.fail(f, f'jobs.{k}#key', f'jobs key {k!r} is not a section type or role id')
+            for k in doc.get('topics') or {}:
+                if k in self.rule_ids: ex.add(f'topics.{k}#key')
+                else: rep.fail(f, f'topics.{k}#key', f'topics key {k!r} is not a G1 rule id')
+        elif f == 'schemas.json':
+            for i, r in enumerate(doc.get('schemas') or []):
+                b = f'schemas[{i}]'
+                ok(b + '.id', r.get('id'), sch, 'schema id'); ok(b + '.lesson', r.get('lesson'), set(self.lessons), 'lesson id')
+                for k, v in enumerate(r.get('variants') or []):
+                    vid = v.get('id')
+                    if isinstance(vid, str) and re.fullmatch(re.escape(str(r.get('id'))) + r'\.[a-z0-9]+(-[a-z0-9]+)*', vid): ex.add(f'{b}.variants[{k}].id')
+        elif f == 'theory.json':
+            for tbl in ('functions', 'nextChord', 'swaps', 'modeCues'):
+                for i, r in enumerate(doc.get(tbl) or []):
+                    if 'lesson' in r: ok(f'{tbl}[{i}].lesson', r['lesson'], set(self.lessons), 'lesson id')
+            for i, r in enumerate(doc.get('modeCues') or []):
+                ok(f'modeCues[{i}].id', r.get('id'), set(self.MODES), 'mode id'); ok(f'modeCues[{i}].versus', r.get('versus'), set(self.MODES), 'mode id')
+        return ex
+
     def text_scan(self, f, data, where_prefix=''):
-        for path, s in texts(data):
-            m = self.banned.search(s)
-            if m and not path.endswith('.id') and not re.search(r'(^|\.)(id|lesson|tool|layer|prov|c)$', path):
-                self.rep.fail(f, where_prefix + path, f'banned word {m.group(0)!r} in "{s[:60]}"')
-            for t in self.titles:
-                if re.search(r'(?<![A-Za-z])' + re.escape(t) + r'(?![A-Za-z])', s, re.I):
-                    self.rep.fail(f, where_prefix + path, f'song title {t!r} appears; no record may come from one song')
+        ex = self.exempt_paths(f, data)
+        def walk(o, path=''):
+            if isinstance(o, str): yield path, o, False
+            elif isinstance(o, dict):
+                for k, v in o.items():
+                    p = f'{path}.{k}' if path else k
+                    yield p + '#key', k, True
+                    yield from walk(v, p)
+            elif isinstance(o, list):
+                for n, v in enumerate(o): yield from walk(v, f'{path}[{n}]')
+        for path, s, is_key in walk(data):
+            leaf = re.sub(r'\[\d+\]', '', path.split('#')[0]).rsplit('.', 1)[-1]
+            if not is_key:
+                m = self.banned.search(s)
+                if m and path not in ex and not re.fullmatch(r'(id|lesson|tool|layer|prov|c)', leaf):
+                    self.rep.fail(f, where_prefix + path, f'banned word {m.group(0)!r} in "{s[:60]}"')
+            if path in ex: continue
+            flat = re.sub(r'\s+', ' ', s.replace('\u2019', "'"))
+            m = self.title_re.search(flat) if self.title_re else None
+            if m:
+                t = self.title_by.get(re.sub(r'\s+', ' ', m.group(1)).lower(), m.group(1))
+                self.rep.fail(f, where_prefix + path, f'song title {t!r} appears; no record may come from one song')
 
 # ---------------------------------------------------------------- schemas.json
 SCHEMA_KEYS = {'id', 'name', 'shape', 'families', 'mode', 'bars', 'prog', 'needsHalfBar', 'halfBarProg', 'minorReading', 'tonicAmbiguous',
@@ -230,7 +342,7 @@ def check_schemas(cx, d):
             elif norm_src(m['src'][8:]) not in OMT_SET: rep.fail(f, w, 'mood src chapter not in the OMT chapter list')
         if r.get('prov') in ('INFERENCE', 'VERIFY') and r.get('c') == 'high': rep.fail(f, w, f"prov {r['prov']} cannot have c high (the hint mark depends on it)")
         if half and r.get('prov') != 'VERIFY' and i == 'blues-jazz': rep.fail(f, w, 'jazz blues chords stay VERIFY')
-    cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
+    cx.text_scan(f, d)
     # the builder never sees needsHalfBar records
     return recs
 
@@ -303,7 +415,7 @@ def check_theory(cx, d):
         if w != t: rep.warn(f, w, f'old id: G1 renamed it to {t!r} (alias accepted); use the new id')
         if t not in ns: rep.fail(f, w, 'chordFamilies id not in G1 notSchemas'); continue
         if r.get('roots') != ns[t].get('roots'): rep.fail(f, w, f"roots {r.get('roots')} differ from G1 {ns[t].get('roots')}")
-    cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
+    cx.text_scan(f, d)
 
 def check_briefs(cx, d, schemas):
     f, rep = 'style-briefs.json', cx.rep
@@ -311,7 +423,9 @@ def check_briefs(cx, d, schemas):
     sch = {r['id']: r for r in schemas or []}
     for k in ('cards', 'byProfile', 'sources'):
         if k not in d: rep.fail(f, 'top', f'missing {k}')
+    CARD_KEYS = {'id', 'label', 'kind', 'stage', 'records', 'profiles', 'builtIn', 'tagline', 'feel', 'meters', 'modes', 'pool', 'progressions', 'harmonicRhythm', 'forms', 'grooves', 'layers', 'melodyHabits', 'production', 'mood', 'breakIt', 'checks', 'evidence'}
     for c in d.get('cards', []):
+        for k in set(c) - CARD_KEYS: rep.fail(f, c.get('id', '?'), f'unexpected card key {k!r} (not in the G1 card shape)')
         w = c.get('id', '?')
         if w not in cards: rep.fail(f, w, 'card id not in G1'); continue
         for p in c.get('profiles', []):
@@ -337,7 +451,7 @@ def check_briefs(cx, d, schemas):
         if not (isinstance(fl.get('felt'), list) and len(fl['felt']) == 2) or ('grid' not in fl): rep.fail(f, w, 'feel needs felt [lo,hi] and grid ([lo,hi] or null), stored apart')
         for blk in ('feel', 'pool', 'harmonicRhythm', 'melodyHabits'):
             if blk in c: cx.provcheck(f, c[blk], f'{w}.{blk}', need_src=False)
-    cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
+    cx.text_scan(f, d)
 
 def hear_codes(cx, f, w, h):
     """hear is {codes:[...], bars?} | {groove:id} | {ab:[{label,codes},{label,codes}]}: stock material, playback only"""
@@ -411,7 +525,7 @@ def check_lessons(cx, d, stage):
         if steps and 'try' not in steps[-1]: rep.fail(f, w, 'the last step needs a try')
         if need_sb and sb is None: rep.fail(f, w, "try.on 'section' falls back to the sandbox, so the lesson needs one")
         cx.provcheck(f, L, w)
-    cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
+    cx.text_scan(f, d)
 
 def check_glossary(cx, d):
     f, rep = 'glossary.json', cx.rep
@@ -433,7 +547,7 @@ def check_glossary(cx, d):
         if x.get('lesson') is not None and x.get('lesson') not in cx.lessons: rep.fail(f, w, 'lesson not in G1')
         if x.get('stage') not in cx.E['stage']: rep.fail(f, w, f"stage {x.get('stage')!r}")
         cx.provcheck(f, x, w, need_src=False)
-    cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
+    cx.text_scan(f, d)
 
 STEP_REQ = {'id', 'playerStep', 'title', 'enter', 'done', 'whatNext', 'next', 'tools', 'lessons', 'ask', 'stage', 'prov'}
 STEP_OPT = {'enterTitle', 'variants', 'chatty', 'doneSay', 'buttons'}
@@ -497,7 +611,7 @@ def check_flow(cx, d, stage):
         kset = [x for x in G['flowSteps'] if x in ('switch', 'brief', 'planner', 'write.chords')]
         have = [x for x in ids if x in kset]
         if have != kset: rep.fail(f, 'steps', f'stage K needs the steps {kset}; has {ids}')
-    cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
+    cx.text_scan(f, d)
 
 # ---------------------------------------------------------------- fix list 5.5
 def fixlist(cx, files, page_text, assume_d1):
@@ -687,6 +801,8 @@ def run(args, quiet=False):
     if os.path.exists(gp): files['galant'] = json.load(open(gp, encoding='utf-8')); status['galant-stages.json'] = 'checked (sidecar, not embedded)'
     cp = os.path.join(args.data, 'coach.json')
     if os.path.exists(cp): files['coach'] = json.load(open(cp, encoding='utf-8'))
+    gl = files.get('glossary') or {}
+    cx.glossary_ids = {x.get('id') for k in ('terms', 'glossary', 'entries') if isinstance(gl.get(k), list) for x in gl[k] if x.get('id') in {a['id'] for a in G1['glossaryAnchors']}}
     schemas = None
     if 'schemas' in files: schemas = check_schemas(cx, files['schemas'])
     if 'galant' in files: check_galant_side(cx, files['galant'], schemas)
@@ -701,8 +817,37 @@ def run(args, quiet=False):
     if args.omt and os.path.exists(args.omt):
         g8, g5 = omt_grams(args.omt); overlap(files, g8, g5, rep, ); status['(text overlap vs omt.txt)'] = 'checked'
     else: status['(text overlap vs omt.txt)'] = 'SKIP (omt.txt not found: pass --omt)'
+    status['(name lint, role 8)'] = run_lint(args, rep, [os.path.join(args.data, n) for n in list(FILE_NAMES.values()) + ['galant-stages.json'] if os.path.exists(os.path.join(args.data, n))])
     fx = fixlist(cx, files, None, args.assume_d1)
     return rep, cx, status, fx, files
+
+LINT_DEFAULT = '/home/claude/team/build/modules/T1/tools/text_checks/title_artist_lyric_lint.py'
+
+def run_lint(args, rep, paths, quiet_sources=False):
+    """Role 8's title, artist and lyric lint (T1) over the data files. Its FAIL results are failures here; its FLAGs are warnings for a human read."""
+    lint = args.lint if args.lint else LINT_DEFAULT
+    if args.lint == 'none': return 'SKIP (--lint none)'
+    if not os.path.exists(lint): return f'SKIP (lint not found at {lint}: pass --lint)'
+    if not paths: return 'SKIP (no data files)'
+    import subprocess, tempfile
+    with tempfile.TemporaryDirectory() as td:
+        js = os.path.join(td, 'lint.json')
+        cmd = [sys.executable, '-I', lint, '--data', args.data, '--out', os.path.join(td, 'lint.md'), '--json', js] + (['--corpus', args.omt] if args.omt and os.path.exists(args.omt) else []) + paths
+        r = subprocess.run(cmd, capture_output=True, text=True)
+        try: d = json.load(open(js, encoding='utf-8'))
+        except Exception: rep.fail('(name lint)', '', f'the lint did not produce a report (exit {r.returncode}): {(r.stderr or r.stdout)[-200:]}'); return 'FAILED TO RUN'
+    for x in d.get('fail', []): rep.fail(os.path.basename(x['file']), x.get('where', ''), f"name lint: {x['kind']} {x['name']!r} ({x.get('why') or 'distinct name'})")
+    for x in d.get('flag', []) + d.get('lyric', []): rep.warn(os.path.basename(x['file']), x.get('where', ''), f"name lint flag for a human read: {x['kind']} {x['name']!r}")
+    return f"checked ({len(d.get('fail', []))} fail, {len(d.get('flag', []))} flag)"
+
+def brief_fixture(G1, GROOVES):
+    c0 = G1['cards'][0]
+    card = {'id': c0['id'], 'label': c0['label'], 'kind': 'card', 'stage': c0['stage'], 'records': list(c0['records']), 'profiles': list(c0['profiles']), 'builtIn': list(c0['builtIn']),
+            'tagline': 'Slow pulse, few chords.', 'progressions': [{'id': 'aeolian-shuttle', 'likelihood': 'typical', 'prov': 'INFERENCE', 'c': 'low'}],
+            'grooves': [sorted(GROOVES)[0]] if GROOVES else [], 'checks': ['section-contrast'], 'mood': ['Writers often keep it quiet.'],
+            'production': [{'say': 'Reverb is part of the sound.', 'prov': 'INFERENCE', 'c': 'low', 'src': 'W-DREAM'}],
+            'breakIt': [{'id': c0['id'] + '.break-dry', 'change': 'A dry vocal', 'effect': 'The haze lifts.'}]}
+    return {'version': 1, 'about': 'fixture', 'cards': [card], 'byProfile': {k: list(v) for k, v in G1['byProfile'].items() if c0['id'] in v}, 'sources': {'W-DREAM': {'title': 'A source', 'url': '', 'note': 'x'}}}
 
 def selftest(args):
     """Each fault is injected into a deep copy of the real schemas.json; the checker must report at least one FAIL naming it."""
@@ -824,6 +969,60 @@ def selftest(args):
     d = copy.deepcopy(F0); d['firstRun']['where'] = 'nowhere'; rr = run_f(d); hit = [r for r in rr.rows if r[0] == 'FAIL' and 'firstRun' in r[2]]
     if not hit: ok = False
     lines.append(f"  {'caught' if hit else 'MISSED':8} flow: firstRun.where not a step" + (f'   -> {hit[0][3][:80]}' if hit else ''))
+    # the title scan and the exact id exemption: role 8's 24 planted names (D9-rev3.review.md) on a card file built from the registry
+    T = 'Summertime Sadness'; ttl = ['Summertime Sadness', 'Born to Die', 'Video Games', 'Honeymoon']
+    BF = brief_fixture(G1, GROOVES)
+    def scan_b(doc):
+        rr = R(); cx = Ctx(G1, QUAL, MODES, GROOVES, rr, ttl); check_briefs(cx, doc, None); return {(r[2], r[3]) for r in rr.rows if r[0] == 'FAIL'}
+    b0 = scan_b(BF); c = lambda d: d['cards'][0]
+    def setdef(d, k, v): c(d).setdefault(k, []).append(v)
+    plants = [
+        ('title in tagline', lambda d: c(d).__setitem__('tagline', 'Like ' + T)),
+        ('title in builtIn', lambda d: setdef(d, 'builtIn', T)), ('title in records', lambda d: setdef(d, 'records', T)),
+        ('title in grooves', lambda d: setdef(d, 'grooves', T)), ('title in profiles', lambda d: setdef(d, 'profiles', T)),
+        ('title in checks', lambda d: setdef(d, 'checks', T)),
+        ('title as a byProfile value', lambda d: d['byProfile'].__setitem__(next(iter(d['byProfile'])), [T])),
+        ('title as a byProfile key', lambda d: d['byProfile'].__setitem__(T, [c(d)['id']])),
+        ('title in breakIt[].id', lambda d: c(d)['breakIt'][0].__setitem__('id', T)),
+        ('title in progressions[].id', lambda d: c(d)['progressions'][0].__setitem__('id', T)),
+        ('title as a sources key', lambda d: d['sources'].__setitem__(T, {'title': 'x', 'url': '', 'note': ''})),
+        ('title in a sources title', lambda d: d['sources'].__setitem__('W-X', {'title': T, 'url': '', 'note': ''})),
+        ('title in a new card field named glossary', lambda d: c(d).__setitem__('glossary', [T])),
+        ('title in a new card field named rules', lambda d: c(d).__setitem__('rules', T)),
+        ('title in a field named tool', lambda d: c(d)['production'][0].__setitem__('tool', T)),
+        ('title under an object nested in records', lambda d: c(d).__setitem__('records', [{'say': T}])),
+        ('title in the file about line', lambda d: d.__setitem__('about', 'x ' + T)),
+        ('title Born to Die in tagline', lambda d: c(d).__setitem__('tagline', 'Born to Die mood')),
+        ('title Video Games in tagline', lambda d: c(d).__setitem__('tagline', 'Video Games mood')),
+        ('title with doubled spaces', lambda d: c(d).__setitem__('tagline', 'summertime  sadness')),
+        ('id-shaped string in a text field is NOT exempt', lambda d: c(d).__setitem__('tagline', 'try lana-honeymoon here')),
+        ('registered id in the wrong list (a card id under builtIn)', lambda d: setdef(d, 'builtIn', c(d)['id'])),
+        ('title as a nested id one level down', lambda d: c(d)['production'][0].__setitem__('id', T)),
+        ('title in a label', lambda d: c(d).__setitem__('label', T)),
+        ('title in a mood line', lambda d: c(d)['mood'].append(T)),
+    ]
+    for nm, fn in plants:
+        d = copy.deepcopy(BF); fn(d); new = scan_b(d) - b0
+        good = bool(new)
+        if not good: ok = False
+        lines.append(f"  {'caught' if good else 'MISSED':8} planted title: {nm}" + (f'   -> {sorted(new)[0][1][:70]}' if good else ''))
+    # exempt fields really are exempt: the real registered ids, unchanged, give no new failure (the baseline carries the profile ids)
+    rr = R(); Ctx(G1, QUAL, MODES, GROOVES, rr, ['Honeymoon', 'Pink Pony Club']).text_scan('style-briefs.json', BF)
+    good = not rr.n('FAIL'); ok = ok and good
+    lines.append(f"  {'caught' if good else 'MISSED':8} planted title: registered ids with a title word in them (lana-honeymoon) are not flagged")
+    # artist names, one-word titles and the about line belong to the lint
+    lint = args.lint if args.lint else LINT_DEFAULT
+    if args.lint != 'none' and os.path.exists(lint) and os.path.exists(os.path.join(args.data, 'progressions.json')):
+        import tempfile
+        for nm, fn in (('artist name in tagline', lambda d: c(d).__setitem__('tagline', 'In the manner of Lana Del Rey')), ('artist name in label', lambda d: c(d).__setitem__('label', 'Lana Del Rey')),
+                       ('album Ultraviolence in tagline', lambda d: c(d).__setitem__('tagline', 'Ultraviolence haze'))):
+            d = copy.deepcopy(BF); fn(d)
+            with tempfile.TemporaryDirectory() as td:
+                pth = os.path.join(td, 'style-briefs.json'); json.dump(d, open(pth, 'w'))
+                rr = R(); run_lint(args, rr, [pth])
+            good = bool(rr.rows); ok = ok and good
+            lines.append(f"  {'caught' if good else 'MISSED':8} planted name (role 8 lint): {nm}")
+    else: lines.append('  (skipped) role 8 lint plants: lint or data folder not found')
     print('SELFTEST (faults injected into schemas.json, and into lessons and flow fixtures built from the registry)'); print('\n'.join(lines))
     total = sum(1 for l in lines if l.strip().startswith(('caught', 'MISSED')))
     print(f"selftest: {sum(1 for l in lines if l.strip().startswith('caught'))}/{total} faults caught; {'OK' if ok and clean else 'FAILED'}")
@@ -846,7 +1045,7 @@ def fixtures(G1):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data', default='data'); ap.add_argument('--html', default='web/semitone-studio.html'); ap.add_argument('--g1')
-    ap.add_argument('--stage', default='K', choices=['K', '1', '2'], help='the newest stage that has shipped: lessons.json must hold every lesson up to it'); ap.add_argument('--omt', default='/home/claude/omt/omt.txt'); ap.add_argument('--assume-d1', action='store_true'); ap.add_argument('--require-all', action='store_true'); ap.add_argument('--selftest', action='store_true')
+    ap.add_argument('--stage', default='K', choices=['K', '1', '2'], help='the newest stage that has shipped: lessons.json must hold every lesson up to it'); ap.add_argument('--omt', default='/home/claude/omt/omt.txt'); ap.add_argument('--lint', help="role 8's title/artist/lyric lint (default: the team T1 folder; 'none' to skip)"); ap.add_argument('--assume-d1', action='store_true'); ap.add_argument('--require-all', action='store_true'); ap.add_argument('--selftest', action='store_true')
     a = ap.parse_args()
     if a.selftest: sys.exit(0 if selftest(a) else 1)
     rep, cx, status, fx, files = run(a)
