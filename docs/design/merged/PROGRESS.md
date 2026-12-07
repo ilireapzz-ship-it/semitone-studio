@@ -217,14 +217,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- F1 -->
 **Teacher: a welcome, "What next?" and "Ask the teacher".** The first time you start a song with the teacher it says hello and what it will and won't do. On each new step it says one line. "What next?" (in the panel, and on the folded rail) names the next thing not yet started and offers Show me; it opens nothing by itself. "Ask the teacher" is a short fixed menu, not a chat box. Every word comes from one file, `data/teach-flow.json`, so wording can change without touching code. Try: start a Teacher song, press "What next?" before and after you add chords. Not yet: the welcome sits on the layout screen until the Style Brief screen exists, where it belongs; only the steps built so far take part. Chromium only.
 <!-- end F1 -->
-<!-- C1 -->
-- **Teacher mode, first piece.** On the Style screen there is now a switch: "Semitone writes it" or "I write it, with a teacher". With the teacher, Start gives you a blank song: one empty 8-bar block, your tags' sounds, and nothing written for you. The card lists exactly what Start sets before you press it. The start page and File menu have "Start with the teacher" too.
-- In a Teacher song nothing plays that you did not put there: no automatic bass, no fills, no added octaves, and chords sound as plain blocks with the root at the bottom. A new section you add arrives empty.
-- The buttons that write music (Fill in, new take, Producer pass, Write it for me, smart articulation) are hidden there, greyed in the menus with the reason, and gone from the command search. In an ordinary song they are all still there.
-- To try: Style, pick a tag, switch to "I write it, with a teacher", Start. Press play (silence), type a chord, press play again.
-- A song made the usual way is unchanged.
-- In a Teacher song the coach never names an artist, an album or a producer as the reason for its advice: each tip is credited to a layer ("Common in hazy and slow (hint)", "Songwriting habit", "Classical habit", "You usually..."). The Review page there has no producer voice, and its heading reads "One thing worth a look first". The "Review the whole song" card waits for the review step. An ordinary song's Review is unchanged.
-<!-- end C1 -->
 <!-- C3 -->
 **Teacher: the Style Brief (C3, stage K, one card: Hazy and slow).**
 - A song you start with the teacher now opens on the Style Brief, before the planner. It shows what many songs in the style do: a tempo band, modes, chords, named progressions, layouts, layers, sound, and ways to break the style.
@@ -247,3 +239,11 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- C7 -->
 **Teacher: bass from roots.** A Teacher song has no bass until you add one. Under the bars of your block, "Hear it first" plays your chords with a bass under them, and "Add bass from roots" writes it: one long note per bar on each chord's root, an octave under the chord. They are ordinary bass notes, so open the bass roll and move, delete or redraw any of them. One Undo takes the whole bass out. Try: drop a progression, hear the bass first, add it, then change one note in the bass roll. Not heard by anyone yet: the octave is on your listening sheet.
 <!-- end C7 -->
+<!-- C1 -->
+- **Teacher mode, first piece.** On the Style screen there is now a switch: "Semitone writes it" or "I write it, with a teacher". With the teacher, Start gives you a blank song: one empty 8-bar block, your tags' sounds, and nothing written for you. The card lists exactly what Start sets before you press it. The start page and File menu have "Start with the teacher" too.
+- In a Teacher song nothing plays that you did not put there: no automatic bass, no fills, no added octaves, and chords sound as plain blocks with the root at the bottom. A new section you add arrives empty.
+- The buttons that write music (Fill in, new take, Producer pass, Write it for me, smart articulation) are hidden there, greyed in the menus with the reason, and gone from the command search. In an ordinary song they are all still there.
+- To try: Style, pick a tag, switch to "I write it, with a teacher", Start. Press play (silence), type a chord, press play again.
+- A song made the usual way is unchanged.
+- In a Teacher song the coach never names an artist, an album or a producer as the reason for its advice: each tip is credited to a layer ("Common in hazy and slow (hint)", "Songwriting habit", "Classical habit", "You usually..."). The Review page there has no producer voice, and its heading reads "One thing worth a look first". The "Review the whole song" card waits for the review step. An ordinary song's Review is unchanged.
+<!-- end C1 -->

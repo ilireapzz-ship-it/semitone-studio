@@ -16088,6 +16088,13 @@ teachWrap('energyMul',f=>function(){ if(!TEACH.play) return f.apply(this,argumen
 
 /* ---- the Session feed and the A&R check describe; they do not offer to write (plan 4.6) ---- */
 function teachSessFilter(L){ return (L||[]).filter(x=>x&&!(x.act==='Review'&&!teachReviewReady())&&!['pro','emo','ref'].includes(x.kind)&&(x.kind==='teach'||!/^(Try|Write|Fix|Apply|Copy)$/i.test(x.act||''))); }
+/* ---- the timeline's bass lane in a Teacher song (role 4's note on C10, seen again in the stage K walk) ----
+   The app sketches the bass lane from each chord's own bass note, whether or not a bass plays. In a Teacher song nothing plays
+   there until the player adds a bass, so the sketch would show notes nobody put in. Here the lane shows the bass that is stored
+   for the block (S.bassOwn), and nothing when there is none. Drawing only: no song data is read back from it or changed. */
+function teachBassLane(){ if(!teachSong()||!S.song) return; const B=METERS[S.meter].B; document.querySelectorAll('[data-arrpart="bass"]').forEach(el=>{ const si=+el.dataset.arrsec, svg=el.querySelector('svg'); if(!svg||!S.song.sections[si]) return;
+  const own=(S.bassOwn||{})[secKey(si)]||[]; svg.innerHTML=own.map(n=>`<rect x="${(n.start/B).toFixed(3)}" y="${(36-(n.m%24)/24*28).toFixed(2)}" width="${Math.max(.2,n.dur/B*.9).toFixed(3)}" height="4" style="fill:var(--st-note-on-clip)"/>`).join(''); }); }
+teachWrap('arrRender',f=>function(){ const r=f.apply(this,arguments); try{ teachBassLane(); }catch(e){ console.warn('teacher bass lane',e); } return r; });
 /* ---- the coach's own pages in a Teacher song (role 8's return, 7 Dec 2026; rulings 13 and 14) ----
    An artist, an album or a producer is only ever the player's own tag: it is never named as the authority behind advice. The
    tags still weigh the rules exactly as before; in a Teacher song only the words change. Advice is credited to one of the four
