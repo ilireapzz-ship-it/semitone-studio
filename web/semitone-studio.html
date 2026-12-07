@@ -15794,6 +15794,7 @@ function teachTxt(k,vals){ let s=TEACH_TXT[k]||''; try{ const F=document.getElem
 
 /* ---- is this a Teacher song? Not on the new-song page: there the song is still Semitone's to write (lead's ruling R1) ---- */
 function teachOn(){ if(!(S.teach&&S.teach.on)) return false; const v=TEACH.sv||(TEACH.sv=document.getElementById('startView')); return !(v&&!v.hidden&&!HOME.on); }
+function teachSong(){ return !!(S.teach&&S.teach.on); }   /* the song is a Teacher song, wherever the player is looking */
 function teachShape(t){ if(!t||!t.on) return null; const A=x=>Array.isArray(x)?x.slice():[], c=t.chosen||{}; return {on:true,v:1,cards:A(t.cards),layout:!!t.layout,chosen:{tempo:!!c.tempo,mode:!!c.mode,key:!!c.key,metre:!!c.metre},endings:{...(t.endings||{})},noWords:A(t.noWords),jobSet:A(t.jobSet),staysBare:A(t.staysBare),staysLevel:!!t.staysLevel}; }
 function teachBusy(){ try{ return !!(S.rendering||H.restoring||H.down||H.hold||SK.d||PASS.A!==null||LIVE.rec||LIVE.take||MX.ab); }catch(e){ return false; } }
 function teachSync(){ try{ const on=teachOn(); document.body.classList.toggle('teach-on',on); const v=document.getElementById('tagView'); if(v) v.classList.toggle('tch-teach',TEACH.mode==='teach'); }catch(e){} }
@@ -15813,10 +15814,10 @@ function teachActOk(a){ if(teachOn()) return false; const o=TEACH.offWas.get(a);
 function teachActWhy(a){ if(teachOn()) return teachTxt('offWhy'); const o=TEACH.offWas.get(a), y=o&&o.why; return typeof y==='function'?y():(y||'Not available here'); }
 
 /* ---- the guard: functions that write music by themselves refuse in a Teacher song (plan 4.8; ruling 7 and R7) ---- */
-const TEACH_REFUSE=['fillGo','fillWrite','fillPop','loadStyle','sketchPlay','passOpen','xAdd','smartArtAll','takeFollow','melRedo','refStart','refRepick','wtApply','wtNext','saNewSong','rowRandom','myStyleApply','arrangeSongForOrchestra'];
+const TEACH_REFUSE=['fillGo','fillWrite','fillPop','loadStyle','sketchPlay','passOpen','xAdd','smartArtAll','takeFollow','melRedo','refStart','refRepick','wtApply','wtNext','saNewSong','rowRandom','myStyleApply','arrangeSongForOrchestra','feelApply','smartPanApply','calRun','fixRun'];
 TEACH_REFUSE.forEach(n=>teachWrap(n,f=>function(){ if(teachOn()&&!TEACH.skel) return teachNo(n); return f.apply(this,arguments); }));
 teachWrap('pianoAdd',f=>function(variant,notes){ if(teachOn()&&notes==null) return teachNo('pianoAdd'); /* a piano from the player's own MIDI file is an import, not writing */ return f.apply(this,arguments); });
-teachWrap('xGenSection',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });
+teachWrap('xGenSection',f=>function(){ return teachSong()?[]:f.apply(this,arguments); });
 teachWrap('docPlan',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });
 teachWrap('ctxFill',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });   /* the right-click "Fill in" rows on a track */
 /* generate() is also how the app rebuilds a song's frame on every load and undo before the saved music goes back in (applyProject), so
@@ -15840,18 +15841,20 @@ teachWrap('restructure',f=>function(){ if(!teachOn()) return f.apply(this,argume
   const fresh=Object.keys(S.song.mats).filter(k=>!had.has(k)); if(fresh.length){ fresh.forEach(teachBlankMat); invalidateViews(); S.piece=sectionView(S.sel); renderAll(); nativeRefresh(); } });
 
 /* ---- nothing plays that is not stored (plan 4.9, I6) ---- */
-teachWrap('bassGen',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });        /* a section with no bass of its own is silent, not generated */
-teachWrap('chordPerfKind',f=>function(){ return teachOn()?'':f.apply(this,arguments); });   /* no strum or pedal until the player picks a play style */
+teachWrap('bassGen',f=>function(){ return teachSong()?[]:f.apply(this,arguments); });        /* a section with no bass of its own is silent, not generated */
+teachWrap('chordPerfKind',f=>function(){ return teachSong()?'':f.apply(this,arguments); });   /* no strum or pedal until the player picks a play style */
 /* plain root-position block chords (ruling R3): the chord's notes stacked from its root; a slash chord puts its bass note at the bottom */
 function teachPad(c){ if(!c||c.rest||c.custom||!Array.isArray(c.t)||!c.t.length||c.root==null) return c; const ivs=[]; c.t.forEach(x=>{ let iv=x-c.t[0]; while(iv<0) iv+=12; if(!ivs.some(q=>mod(q,12)===mod(iv,12))) ivs.push(iv); }); ivs.sort((a,b)=>a-b);
   const lowOf=m=>TEACH.rootLow+mod(m-TEACH.rootLow,12); let pad=ivs.map(iv=>lowOf(c.root)+iv); const m=/\/(-?\d+)$/.exec(typeof c.code==='string'?c.code:''); if(m){ const k=pad.findIndex(p=>mod(p,12)===mod(S.key+ +m[1],12)); if(k>0){ pad=pad.slice(k).concat(pad.slice(0,k).map(p=>p+12)); const sh=lowOf(pad[0])-pad[0]; pad=pad.map(p=>p+sh); } }
   c.pad=pad; return c; }
-['chordOf','makeChord'].forEach(n=>teachWrap(n,f=>function(){ const c=f.apply(this,arguments); return teachOn()?teachPad(c):c; }));
+['chordOf','makeChord'].forEach(n=>teachWrap(n,f=>function(){ const c=f.apply(this,arguments); return teachSong()?teachPad(c):c; }));
+/* the app's own chord preview adds a bass root under each chord; in a Teacher song it plays the chord alone */
+teachWrap('previewChord',f=>function(){ if(!teachSong()) return f.apply(this,arguments); const play=window.playPart; window.playPart=function(p){ if(p==='bass') return; return play.apply(this,arguments); }; try{ return f.apply(this,arguments); } finally{ window.playPart=play; } });
 /* the energy lane is loudness only (ruling R4). While a bar is being played or written out, a section's energy reads as never high enough
    to add an octave nor low enough to drop hats or drums; loudness (energyMul) still follows the real value. */
 teachWrap('energyOf',f=>function(){ const e=f.apply(this,arguments); return TEACH.play&&!TEACH.raw?Math.max(.5,Math.min(.84,e)):e; });
 teachWrap('energyMul',f=>function(){ if(!TEACH.play) return f.apply(this,arguments); TEACH.raw++; try{ return f.apply(this,arguments); } finally{ TEACH.raw--; } });
-['scheduleBar','buildMidi','drumPerf'].forEach(n=>teachWrap(n,f=>function(){ if(!teachOn()) return f.apply(this,arguments); TEACH.play++; try{ return f.apply(this,arguments); } finally{ TEACH.play--; } }));
+['scheduleBar','buildMidi','drumPerf'].forEach(n=>teachWrap(n,f=>function(){ if(!teachSong()) return f.apply(this,arguments); TEACH.play++; try{ return f.apply(this,arguments); } finally{ TEACH.play--; } }));
 
 /* ---- the Session feed and the A&R check describe; they do not offer to write (plan 4.6) ---- */
 function teachSessFilter(L){ return (L||[]).filter(x=>x&&!['pro','emo','ref'].includes(x.kind)&&(x.kind==='teach'||!/^(Try|Write|Fix|Apply|Copy)$/i.test(x.act||''))); }
@@ -15894,7 +15897,7 @@ function teachOnStart(fn){ if(typeof fn==='function') TEACH.onStart.push(fn); }
 function teachOnLoad(fn){ if(typeof fn==='function') TEACH.onLoad.push(fn); }
 /* leaving: a Render start from inside a Teacher song keeps the Teacher song first (Kept for you, and Undo) */
 teachWrap('tagApply',f=>function(){ if(teachOn()){ try{ keepSong('a song from your tags'); }catch(e){} teachLeave(); } return f.apply(this,arguments); });
-teachWrap('blankSong',f=>function(){ if(!teachOn()) return f.apply(this,arguments); histCheck(true); H.hold=(H.hold||0)+1; try{ f.apply(this,arguments); teachLeave(); } finally{ H.hold--; } if(!H.hold){ H.quietUntil=0; H.nextLabel='Start blank'; if(!histCheck(true)) H.nextLabel=null; } });
+teachWrap('blankSong',f=>function(){ if(!teachSong()) return f.apply(this,arguments);   /* also on the new-song page, where teachOn() is false but the Teacher song is still loaded */ histCheck(true); H.hold=(H.hold||0)+1; try{ f.apply(this,arguments); teachLeave(); } finally{ H.hold--; } if(!H.hold){ H.quietUntil=0; H.nextLabel='Start blank'; if(!histCheck(true)) H.nextLabel=null; } });
 
 /* ---- the switch on the tag screen and the start page, and the planner (stage K: one empty block) ---- */
 function teachCardHTML(R){ const li=L=>`<ul>${L.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`, note=(t,L)=>`<div class="tv-note"><b>${esc(teachTxt(t))}</b>${li(L)}</div>`; let sounds='', card=teachTxt('noCard');
@@ -15928,7 +15931,7 @@ function teachInit(){ if(TEACH.ready) return; TEACH.ready=true;
   }catch(e){ console.warn('teacher init',e); }
   teachSync(); TEACH_INIT.forEach(fn=>{ try{ fn(); }catch(e){ console.warn('teacher init',e); } }); }
 /* commands: the ones that write music are off in a Teacher song (greyed in the menus with the reason, gone from the command search) */
-teachHide(l=>/^(Fill in a part|Producer pass|Rewrite the melody|Smart articulation|Auto-articulate new ideas|Lift the chorus|Arrange for orchestra|Counter melody|Second bass|Harmony or backing vocal|Arpeggio from the chords|Pad or strings bed|Extra percussion|Piano, two hands)/.test(l));
+teachHide(l=>/^(Fill in a part|Producer pass|Rewrite the melody|Smart articulation|Auto-articulate new ideas|Lift the chorus|Arrange for orchestra|Counter melody|Second bass|Harmony or backing vocal|Arpeggio from the chords|Pad or strings bed|Extra percussion|Piano, two hands|Smart pan|Fix what I hear|Calibrate the mix|Learn a style from a MIDI file)/.test(l));   /* the last four and the emotion moves: hidden until the lead classes them (plan 4.8, last row) */
 teachActs([{group:'File',label:'Start a song with the teacher',run:()=>teachTagOpen('teach'),words:'teacher teach learn guide write it myself blank lesson'}],'Start a blank song');
 setTimeout(teachInit,0);   /* after the page's own start-up, which runs to the end of this script first */
 /* TEACH:END C1 */
