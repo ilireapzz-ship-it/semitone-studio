@@ -236,3 +236,11 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- C13 -->
 **Teacher: one way to write Roman numerals.** In a song you write with the teacher, every chord's numeral is counted from the major scale on your home note, so a B♭ chord in C minor reads ♭VII everywhere: the chord lane, the chord cards, the chord picker, the palette, the builder and the lessons. Songs Semitone writes for you keep the numerals they always had. Try: start a Teacher song, choose Natural minor, put in Cm, B♭, A♭ and read "i ♭VII ♭VI" in each place. Checked in Chromium only.
 <!-- end C13 -->
+<!-- C5 -->
+**Teacher: a chord palette and a progression builder.** In a Teacher song, open Ideas › Chord ideas (or press "Chord palette" in the Teacher panel). You see the bars of your block, the seven chords of your scale, a box to type any chord, five stock progressions with names, and a builder to line chords up in. Tap a chord to hear it. "+" lines it up in the builder. Pick a bar and press "→" to put the chord there. "Drop into Verse" writes a progression across the block, one chord per bar, as one Undo step.
+- Hearing never changes your song, and the builder is a scratch pad until you drop it.
+- Chords play as plain blocks stacked from the root. A step down in the progression sounds as a step down in every key.
+- When two blocks share their chords, a drop asks "both" or "only this one". Nothing is chosen for you.
+- Until you choose a home note, chords are shown by numeral (i, ♭VII) and the palette asks "Where is home?". After that they show by name.
+- Not yet: swap and voicing menus, and placing a progression once at a bar. Not heard by anyone yet: the octave is on your listening sheet.
+<!-- end C5 -->

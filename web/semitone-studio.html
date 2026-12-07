@@ -2510,6 +2510,85 @@ body.teach-on #docSay,body.teach-on #docSayBtn,body.teach-on [data-rh="fill"],bo
 body:not(.teach-on) #tfBrief{display:none} /* leaving Teacher mode by any road hides the page at once; the next load hook closes it */
 .tf-br-chip[aria-pressed="true"]{border-color:var(--st-accent);box-shadow:inset 0 0 0 1px var(--st-accent)}
 /* end teach:C3 */
+/* teach:C5 */
+/* teach:C5 chord palette and progression builder, shown at the top of the Chord ideas pane in a Teacher song. Theme tokens only.
+   Hearing and writing look different on purpose: a control that changes the song (marked accept) carries the accent ring. */
+.c5-box{display:grid;gap:10px;margin-bottom:16px;color:var(--st-text);font-family:var(--st-font-ui);min-width:0}
+.c5-box[hidden]{display:none}
+.c5-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.c5-head h3{font:var(--st-display-weight) 20px/1.2 var(--st-font-display);margin:0}
+.c5-meta{flex:1 1 200px;font:11px var(--st-font-mono);color:var(--st-text2)}
+.c5-cols{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:12px;align-items:start}
+.c5-col{display:grid;gap:10px;min-width:0}
+.c5-sec{display:grid;gap:8px;min-width:0;padding:10px 12px;border:1px solid var(--st-line-strong);border-radius:var(--st-radius-lg);background:var(--st-panel)}
+.c5-lab{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline}
+.c5-box .label{color:var(--st-text2)}
+.c5-box .qhint{color:var(--st-text2);margin:0}
+.c5-grp{display:grid;gap:5px;min-width:0}
+.c5-hint{display:inline-block;font:9.5px var(--st-font-mono);letter-spacing:.06em;text-transform:uppercase;border:1px dashed var(--st-text2);border-radius:999px;padding:0 6px;color:var(--st-text2);vertical-align:1px}
+.c5-box [data-teach-accept]:not(:disabled){border-color:var(--st-accent);box-shadow:inset 0 0 0 1px var(--st-accent)}
+.c5-now{box-shadow:inset 0 -3px 0 var(--st-accent)!important}
+.c5-bars{display:flex;flex-wrap:wrap;gap:4px}
+.c5-bar{flex:1 1 52px;min-width:46px;max-width:120px;height:46px;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:6px;align-items:center;text-align:left;padding:3px 6px 3px 9px;border:1px solid var(--st-line-strong);border-radius:var(--st-radius);background:var(--st-raised);box-shadow:inset 3px 0 0 var(--st-chords);color:var(--st-text);font:inherit;cursor:pointer}
+.c5-bar i{grid-row:1 / span 2;align-self:start;font:9.5px var(--st-font-mono);font-style:normal;color:var(--st-text2)}
+.c5-bar b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c5-bar span{font:10px var(--st-font-mono);color:var(--st-text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c5-bar-rest{box-shadow:none;border-style:dashed;color:var(--st-text2)}
+.c5-bar[aria-pressed="true"],.c5-slot-b[aria-pressed="true"]{outline:2px solid var(--st-accent);outline-offset:1px}
+.c5-link b{color:var(--st-text);font-weight:600}
+.c5-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(60px,1fr));gap:6px;align-items:start}
+.c5-tile{display:grid;min-width:0;border:1px solid var(--st-line-strong);border-radius:var(--st-radius);background:var(--st-raised);overflow:hidden}
+.c5-out{border-style:dashed}
+.c5-t-hear{display:grid;gap:1px;min-width:0;height:42px;align-content:center;text-align:left;padding:4px 7px;border:0;background:none;color:var(--st-text);font:inherit;cursor:pointer}
+.c5-t-none{cursor:default;color:var(--st-text2)}
+.c5-t-hear b{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c5-t-hear span{font:10.5px var(--st-font-mono);color:var(--st-text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c5-t-hear u{text-decoration:none;color:var(--st-text);margin-left:4px}
+.c5-t-row{display:grid;grid-template-columns:1fr 1.4fr;border-top:1px solid var(--st-line-strong)}
+.c5-t-add,.c5-t-put{height:24px;padding:0;border:0;background:none;color:var(--st-text);font:500 12px var(--st-font-ui);cursor:pointer}
+.c5-t-put{border-left:1px solid var(--st-line-strong);border-radius:0}
+.c5-box .c5-t-put[data-teach-accept]:not(:disabled){box-shadow:inset 0 -2px 0 var(--st-accent)}
+.c5-t-put:disabled{color:var(--st-text2);cursor:default}
+.c5-t-hear:not(.c5-t-none):hover,.c5-t-add:hover,.c5-t-put:not(:disabled):hover,.c5-bar:hover,.c5-slot-b:hover{background:var(--st-accent-soft)}
+.c5-any{display:flex;flex-wrap:wrap;align-items:stretch}
+.c5-any .c5-tile{width:70px}
+#c5Type{flex:1 1 170px;min-width:130px;max-width:260px;height:30px;padding:4px 8px;border:1px solid var(--st-line-strong);border-radius:var(--st-radius);background:var(--st-raised);color:var(--st-text);font:13px var(--st-font-ui)}
+#c5Typed{display:contents}
+#c5Typed .qhint{flex:1 1 160px;align-self:center}
+.c5-ask{display:grid;gap:7px;padding:9px 10px;border:1px dashed var(--st-line-strong);border-radius:var(--st-radius)}
+.c5-ask>b{font-size:13.5px}
+.c5-modes{display:flex;flex-wrap:wrap;gap:6px 12px}
+.c5-mode{display:inline-flex;gap:3px}
+.c5-pr{display:grid;gap:3px;min-width:0;padding-top:7px;border-top:1px solid var(--st-line-strong)}
+.c5-pr-var{padding-left:14px;border-top-style:dashed}
+.c5-pr-t,.c5-pr-c{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;min-width:0}
+.c5-pr-t b{font-size:13.5px}
+.c5-pr-t .c5-lk{margin-left:auto}
+.c5-pr-c{align-items:center}
+.c5-pr-ch{font-size:12.5px}
+.c5-pr-n{font:11px var(--st-font-mono);color:var(--st-text2)}
+.c5-pr-m{font-size:11px;color:var(--st-text2)}
+.c5-pr-b{display:flex;flex-wrap:wrap;gap:4px 5px;align-items:center;justify-content:flex-end;margin-left:auto}
+.c5-scope{display:inline-flex;flex-wrap:wrap;gap:4px;align-items:center;justify-content:flex-end}
+.c5-lk{border:0;background:none;padding:0;margin-left:4px;color:var(--st-text2);font:11.5px var(--st-font-ui);cursor:pointer;border-bottom:1px dashed var(--st-text2)}
+.c5-slots{display:flex;flex-wrap:wrap;gap:5px}
+.c5-slot{position:relative;display:inline-flex;width:72px;height:46px;border:1px solid var(--st-line-strong);border-radius:var(--st-radius);background:var(--st-raised);overflow:hidden}
+.c5-slot i{font:9.5px var(--st-font-mono);font-style:normal;color:var(--st-text2)}
+.c5-slot-e{border-style:dashed;background:none;padding:3px 7px}
+.c5-slot-b{flex:1;min-width:0;display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr 1fr;column-gap:6px;align-items:center;text-align:left;padding:3px 18px 3px 7px;border:0;background:none;color:var(--st-text);font:inherit;cursor:pointer}
+.c5-slot-b i{grid-row:1 / span 2;align-self:start}
+.c5-slot-b b{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c5-slot-b span{font:10px var(--st-font-mono);color:var(--st-text2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c5-slot-x{position:absolute;top:0;right:0;width:20px;height:20px;padding:0;border:0;background:none;color:var(--st-text2);font-size:14px;line-height:1;cursor:pointer}
+.c5-slot-x:hover{color:var(--st-text)}
+.c5-pre{margin:0;font-size:12px;color:var(--st-text2)}
+.c5-build-b{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+@media (max-width:1100px){.c5-cols{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:620px){.c5-pr-b{justify-content:flex-start;margin-left:0}.c5-t-add,.c5-t-put{height:32px}}
+.c5-pr-n1{font-size:12.5px;color:var(--st-text)}
+.c5-needkey{flex:1 1 170px;align-self:center}
+.c5-ask-key .c5-mode .btn[data-teach-accept]{min-width:34px}
+/* end teach:C5 */
 </style>
 
 <div id="boot" role="status" aria-live="polite"><div class="boot-in"><i class="boot-logo"></i><b>Semitone</b><div class="boot-bar"><i id="bootFill"></i></div><span id="bootMsg">Opening your song…</span><button id="bootSkip" hidden>Open now, plug-ins will catch up</button></div></div>
@@ -16617,6 +16696,218 @@ TEACH_INIT.push(function tfBriefInit(){ const box=document.getElementById('tfBri
   if(side) side.addEventListener('click',e=>{ if(teachOn()&&e.target.closest&&e.target.closest('[data-tf-br-open]')) teachAct('brief.open',{}); });
   ESC_PAGES.unshift({q:'#tfBrief:not([hidden])',close:()=>(document.querySelector('#tfLesson .modal')&&typeof tfLessonClose==='function')?tfLessonClose():tfBriefClose()}); });
 /* TEACH:END C3 */
+/* TEACH:BEGIN C5 */
+/* ---------- teach:C5 chord palette and progression builder (Jamie, Dec 2026: "player writes each section: Scaler-style chord palette
+   and progression builder, drop progressions into the section's piano roll"; plan 4.1 step 3, asset C5, stage K) ----------
+   In a Teacher song the "Chord ideas" pane gains the chord tools for the selected block:
+     In your block  the bars of the block as they are in the song. Pick a bar to say where the next chord goes.
+     Palette        the seven chords of the song's scale, the Style Brief's common chords, and any chord typed by name. Tap = hear.
+     Progressions   stock progressions with a name (data/schemas.json). Hear one, send it to the builder, or drop it in as it is.
+     Builder        a scratch strip to line chords up in. It is NOT the song: nothing in it is saved, played back or undone with it.
+   Three things write, each through teachCommit as one labelled undo step and one record line, each on a control marked accept:
+     palette.drop-chord  one chord into one bar          builder.drop  a progression, repeated to fill the block, one chord per bar
+     (brief.use-mode is C2's; the palette only offers its button when no mode has been chosen yet)
+   Everything else only plays (through teachAudition) or changes the scratch strip. Nothing is picked for the player: no bar, slot,
+   mode or scope arrives selected, and lists keep a fixed order whatever the style. No chance is involved anywhere.
+   The octave (ruling R3, "role 3 chooses the octave"): chords are plain root-position stacks, and each root sits within a fourth
+   below to a tritone above the HOME note, so a progression keeps its shape in every key (a step down sounds as a step down, IV sits
+   above home and V below, as a bass player would take them). The home note itself sits between D3 and C♯4, which centres the stacks
+   on the register the app's own chords already use. TEACH.homeLow is the one number to change after Jamie's listening pass. ---------- */
+const C5={strip:[],from:null,bar:null,slot:null,typed:'',parts:[],cards:null,on:false,aud:null,audT:0};
+/* words on these tools; a label of the same name in data/teach-flow.json (labels, small) wins, so copy can move to the data file */
+const C5_TXT={c5Head:'Chords for {block}',c5Bars:'{n} bars',c5Key:'key {key}',c5Roll:'Open the piano roll',
+  c5BlockLab:'In your block',c5BlockHint:'The chords in your song. Pick a bar, then press → on a chord to put it there.',c5BlockRepeat:'{block} is {bars} bars long, so these {n} bars come round again.',
+  c5Linked:'{block} and {twin} are linked.',c5LinkedSay:'A chord you put in one appears in both. A progression asks you where it goes.',c5BarTitle:'Bar {bar}: {chord}',c5BarEmpty:'empty',
+  c5PalLab:'Palette',c5PalHint:'Tap a chord to hear it. + lines it up in the builder. → puts it in the bar you picked.',c5ScaleLab:'In your scale',c5PoolLab:'Also common in {card}',c5OnBrief:'on your Style Brief',
+  c5AnyLab:'Any chord',c5TypePh:'Type a chord: Am, F♯m7, C/E or ♭VII',c5TypeNo:'I can’t read that as a chord yet. Try Am, F♯m7 or C/E.',c5Rest:'Empty bar',c5FewNotes:'This scale has fewer than seven notes, so it has no set of seven chords. Type any chord below.',
+  c5NoKey:'home note {nc}',c5KeyAskT:'Where is home?',c5KeyAskSay:'Until you choose a home note, chords are shown by numeral and play in a plain starting key. ▶ plays home there. Choose it here or on your Style Brief.',c5HearKey:'Hear {key} as home',c5TypeNeedsKey:'Choose a home note to type chords by name.',c5ModeAskT:'The palette needs a mode.',c5ModeAskSay:'A mode decides which chords belong together. Pick one and the palette fills in. Named progressions and typed chords work without one.',c5ModeOften:'Often in {card}',c5ModeSome:'Sometimes in {card}',c5ModeOther:'Other modes',c5ModeAll:'Modes',c5HearMode:'Hear the chords of {mode}',
+  c5ProgLab:'Progressions with a name',c5ProgHint:'Stock patterns that many songs share. Hear one, change it in the builder, or drop it in as it is.',c5ProgBars:'{n} bars',c5ProgOut:'Not in your scale: {chords}',c5About:'About this one',
+  c5Hear:'▶ Hear',c5ToBuilder:'To the builder',c5DropInto:'Drop into {block}',c5ReplaceIn:'Replace {block}’s chords',c5DropTitle:'Fills the {n} bars of {where}: {chords}. Undo takes it back.',
+  c5BuildLab:'Builder',c5BuildHint:'A place to try an order. Nothing here is in your song until you drop it.',c5BuildEmpty:'Press + on a chord to line it up here.',c5Clear:'Clear',c5SlotTitle:'Slot {n}: {chord}. Pick it to swap in another chord.',c5SlotX:'Take {chord} out of the builder',
+  c5Preview:'In {block} this becomes: {chords}',c5PreCut:'The last time round stops early.',c5PreLong:'Only the first {n} fit.',c5AddFirst:'Add a chord first',c5PickBar:'Pick a bar first',c5PutTitle:'Put {chord} in bar {bar} of {where}',c5AddTitle:'Line {chord} up in the builder',c5HearTitle:'Hear {chord}',
+  c5LblPut:'Put {chord} in bar {bar} of {where}',c5LblEmpty:'Emptied bar {bar} of {where}',c5LblDrop:'Dropped {what} into {where}',c5Undo:'Undo',
+  c5NeedScope:'Choose where the chords go: both blocks, or only this one.',c5NoChords:'The builder is empty. Line a chord up with + first.',c5Same:'{block} already holds those chords.',c5Full:'The builder is as long as {block}. Take a chord out first.',c5Later:'That progression arrives in a later version.',
+  c5CmdPal:'Chord palette',c5CmdBuild:'Progression builder'};
+function c5T(k,v){ let s=''; try{ s=teachTxt(k,v); }catch(e){} if(s) return s; s=C5_TXT[k]||''; Object.entries(v||{}).forEach(([a,b])=>{ s=s.split('{'+a+'}').join(String(b)); }); return s; }
+
+/* ---- the octave (ruling R3). TEACH.rootLow is the lowest note a root may take; here it follows the key: a fourth below home. ---- */
+TEACH.homeLow=50;   /* D3: the home note of a key sits from here up to C♯4 */
+Object.defineProperty(TEACH,'rootLow',{configurable:true,enumerable:true,
+  get(){ const k=typeof S!=='undefined'&&S&&S.key!=null?S.key:0; return TEACH.homeLow+mod(k-TEACH.homeLow,12)-5; },
+  set(v){ Object.defineProperty(TEACH,'rootLow',{value:v,writable:true,configurable:true,enumerable:true}); } });   /* setting a plain number brings the fixed floor back */
+
+/* ---- reading the song (no writes) ---- */
+function c5Si(si){ const n=S.song?S.song.sections.length:0; return si!=null&&+si>=0&&+si<n?+si:S.sel; }
+function c5Mat(si){ return matOf(S.song.sections[si]); }
+function c5In(si,fn){ const m=c5Mat(si); return keyIv(m&&m.kIv,fn); }   /* a block in its own key reads and sounds in that key */
+function c5Key(si){ const m=c5Mat(si); return mod(S.key+(m&&m.kIv?m.kIv.iv:0),12); }
+function c5Mode(si){ const m=c5Mat(si); return m&&m.kIv&&MODES[m.kIv.mode]?m.kIv.mode:S.mode; }
+function c5ModeName(id){ return String((MODES[id]||{}).label||id).split(' (')[0]; }
+function c5Ok(code){ return code==='x'||(typeof code==='string'&&/^\d+:[A-Za-z0-9]+(\/\d+)?$/.test(code)&&!!QUAL[code.split(':')[1].split('/')[0]]); }
+function c5Sym(code,si){ if(code==null||code==='x') return '—'; const c=c5In(c5Si(si),()=>chordOf(code)); return c&&!c.rest?c.sym:'—'; }
+function c5Named(){ return !!(S.teach&&S.teach.chosen&&S.teach.chosen.key); }   /* letter names depend on the home note, so they wait until the player has chosen one (registry revision 4) */
+function c5Lab(code,si){ if(code==null||code==='x') return '—'; return c5Named()?c5Sym(code,si):(numShow(code,c5Mode(c5Si(si)))||'—'); }   /* how a chord is written on these tools: by name once a home note is chosen, by numeral before */
+function c5Names(codes,si){ const L=codes.map(c=>c5Lab(c,si)); return L.length>6?L.slice(0,6).join(' ')+' …':L.join(' '); }
+function c5Has(si){ const m=c5Mat(si); return !!m&&m.chords.some(c=>c&&!c.rest); }
+function c5Where(si,scope){ const sc=S.song.sections[si], m=secMates(si); return sc.name+(scope==='all-linked'&&m.length?' and '+secNames(m):''); }
+/* the seven chords of a seven-note scale, as explicit codes, in scale order */
+function c5Scale(mode){ const M=MODES[mode]; if(!M||M.steps.length!==7) return []; return M.steps.map((off,d)=>{ const t=chordPcs(M.steps,d,false); return off+':'+(numQual(t.map(x=>x-t[0]))||'maj'); }); }
+function c5Card(){ try{ const id=S.teach&&S.teach.cards&&S.teach.cards[0]; if(!id) return null; if(!C5.cards){ C5.cards={}; const B=document.getElementById('styleBriefs')?libJSON('styleBriefs'):null; ((B&&B.cards)||[]).forEach(c=>{ if(c&&c.id) C5.cards[c.id]=c; }); } return C5.cards[id]||null; }catch(e){ return null; } }
+function c5CardName(card){ return String((card&&card.label)||'this style').toLowerCase(); }
+function c5IsHint(r){ return !!r&&(r.prov==='INFERENCE'||r.prov==='VERIFY'||r.c==='low'); }
+function c5Stages(){ return ({K:['K'],'1':['K','1'],'2':['K','1','2']})[TEACH.stage]||['K']; }
+/* a named progression the builder may offer: its stage has shipped and it needs no half-bar chords (version 1 is one chord per bar) */
+function c5Prog(id,variant){ const r=teachSchemas()[id]; if(!r||r.needsHalfBar||!c5Stages().includes(String(r.stage))||!Array.isArray(r.prog)||!r.prog.length) return null;
+  if(variant){ const v=(r.variants||[]).find(x=>x&&(x.id===variant||x.id===id+'.'+variant)); if(!v||!Array.isArray(v.prog)||!v.prog.every(c5Ok)) return null; const nm=String(v.name||''); return {id,variant:v.id,rec:r,prog:v.prog.slice(),shape:r.shape,name:nm,label:r.name+' ('+nm.charAt(0).toLowerCase()+nm.slice(1)+')',note:v.note||''}; }
+  if(!r.prog.every(c5Ok)) return null; return {id,variant:null,rec:r,prog:r.prog.slice(),shape:r.shape,name:r.name,label:r.name,note:''}; }
+function c5Schemas(){ return Object.keys(teachSchemas()).map(id=>c5Prog(id)).filter(Boolean); }
+function c5Tile(prog,bars){ const out=[]; for(let b=0;b<bars;b++) out.push(prog[b%prog.length]); return out; }
+function c5Strip(){ const L=C5.strip.map(c=>c5Ok(c)?c:'x'); while(L.length&&L[L.length-1]==='x') L.pop(); return L; }   /* the builder's chords, without empty slots at the end */
+function c5Max(){ try{ return Math.max(1,Math.min(32,c5Mat(S.sel).blockBars)); }catch(e){ return 8; } }
+
+/* ---- writing: only ever called inside teachCommit ---- */
+function c5Put(si,codes,scope){ const sc=S.song.sections[si];
+  if(scope==='only-this'&&secMates(si).length){ const k=matKey(sc), nk=matNewKey(sc.type); S.song.mats[nk]=JSON.parse(JSON.stringify(S.song.mats[k])); sc.mat=nk; }   /* this block gets its own copy first; the linked blocks keep theirs */
+  const mat=matOf(sc); keyIv(mat.kIv,()=>{ const old=mat.chords; mat.chords=codes.map((c,b)=>{ const o=old[b]; return o&&String(codeOf(o))===String(c)?o:chordOf(c); }); });   /* an unchanged bar keeps its chord, voicing and all */
+  mat.under={}; mat.loop=loopOf(mat.chords.map(codeOf)); }
+function c5Said(part,si,msg){ const P=S.parts[part]; if(si===S.sel&&(partGone(part)||(P&&P.on===false)||((S.secMute||{})[part]&&S.secMute[part][si]))){ SHARE.si=null; SHARE.base=null; afterWrite(part,msg); } else toast(msg+'.',{label:c5T('c5Undo'),fn:()=>histUndo()}); }
+function c5First(si){ try{ const t=teachTxt('afterFirstDropTitle'), b=teachTxt('afterFirstDropSay'); if(t&&typeof tfPopOffer==='function') tfPopOffer({flow:'first-chords',title:t,body:b,si}); }catch(e){} }
+function c5PutOne(p){ p=p||{}; if(!teachOn()||!S.song) return false; const si=c5Si(p.si), mat=c5Mat(si), bars=mat.blockBars, code=p.code!=null?String(p.code):'', raw=p.bar!=null?+p.bar:C5.bar;
+  if(!c5Ok(code)) return false; if(raw==null||!(raw>=0)){ toast(c5T('c5PickBar')+'.'); return false; }
+  const bar=mod(raw,bars), mates=secMates(si), scope=p.scope==='only-this'||p.scope==='all-linked'?p.scope:(mates.length?'all-linked':'only-this'), where=c5Where(si,scope);
+  const label=code==='x'?c5T('c5LblEmpty',{bar:bar+1,where}):c5T('c5LblPut',{chord:c5Lab(code,si),bar:bar+1,where}), codes=mat.chords.slice(0,bars).map(c=>c&&!c.rest?codeOf(c):'x'); codes[bar]=code;
+  const had=c5Has(si), shared=scope==='all-linked'&&mates.length&&si===S.sel; if(shared){ SHARE.base=null; shareMark(); }   /* so the app can offer "Only this block" afterwards, as it does for a typed chord */
+  const made=teachCommit('palette.drop-chord',label,()=>c5Put(si,codes,scope),{si,bar,code,scope});
+  if(made){ if(p.ui) C5.bar=bar+1<bars?bar+1:null; if(shared) afterWrite('chords',label); else c5Said('chords',si,label); if(!had&&code!=='x') c5First(si); c5Render(); }
+  return made; }
+function c5Drop(p){ p=p||{}; if(!teachOn()||!S.song) return false; const si=c5Si(p.si), sc=S.song.sections[si], bars=c5Mat(si).blockBars, mates=secMates(si), choice={si}; let prog=null, what='';
+  if(p.schema){ const g=c5Prog(String(p.schema),p.variant); if(!g){ toast(c5T('c5Later')); return false; } prog=g.prog; what=g.label; choice.schema=g.id; if(g.variant) choice.variant=g.variant; }
+  else { const own=Array.isArray(p.codes)?p.codes.map(String).filter(c5Ok):c5Strip(); if(!own.some(c=>c!=='x')){ toast(c5T('c5NoChords')); return false; }
+    const f=!p.codes&&C5.from&&C5.from.sig===own.join(' ')?c5Prog(C5.from.schema,C5.from.variant):null; prog=own;
+    if(f){ what=f.label; choice.schema=f.id; if(f.variant) choice.variant=f.variant; } else { what=c5Names(own,si); choice.codes=own.slice(); if(!p.codes&&C5.from) choice.basedOn=C5.from.schema; } }
+  let scope=p.scope; if(scope!=='all-linked'&&scope!=='only-this'){ if(mates.length){ toast(c5T('c5NeedScope')); return false; } scope='only-this'; }   /* a linked block never gets a scope chosen for it */
+  choice.scope=scope; const codes=c5Tile(prog,bars), label=c5T('c5LblDrop',{what,where:c5Where(si,scope)}), had=c5Has(si), busy=teachBusy();
+  const made=teachCommit('builder.drop',label,()=>c5Put(si,codes,scope),choice);
+  if(made){ C5.bar=null; c5Said('chords',si,label); if(!had) c5First(si); c5Render(); } else if(!busy) toast(c5T('c5Same',{block:sc.name}));
+  return made; }
+
+/* ---- hearing: playback only, through the shared audition (ruling R6) ---- */
+function c5AudMark(id,secs){ clearTimeout(C5.audT); C5.aud=id||null; const box=document.getElementById('c5Box'); if(box) box.querySelectorAll('[data-aud]').forEach(b=>b.classList.toggle('c5-now',!!id&&b.dataset.aud===id)); if(id) C5.audT=setTimeout(()=>c5AudMark(null),Math.max(300,secs*1000)); }
+function c5Per(bpm){ return Math.max(.6,Math.min(2.4,METERS[S.meter].B*60/(bpm>0?bpm:S.bpm))); }
+function c5Hear(p){ p=p||{}; if(!teachOn()||!S.song) return false; const si=c5Si(p.si), what={}; let n=1;
+  if(p.mode){ const c=c5Scale(p.mode); if(!c.length) return false; what.codes=c; what.bpm=480; n=c.length; } else { const code=p.code!=null?String(p.code):''; if(!c5Ok(code)||code==='x') return false; what.codes=[code]; what.bars=1; }
+  const k=p.key!=null&&+p.key>=0&&+p.key<=11?Math.round(+p.key):c5Key(si); if(k!==S.key&&!p.mode) what.key=k; teachAudition(what); c5AudMark(p.aud,n*c5Per(what.bpm)); return true; }
+function c5HearProg(p){ p=p||{}; if(!teachOn()||!S.song) return false; const si=c5Si(p.si); if(p.bass) return typeof c7Hear==='function'?c7Hear(si,p):false;
+  let codes=null, loop=true; if(p.schema){ const g=c5Prog(String(p.schema),p.variant); if(!g) return false; codes=g.prog; loop=g.shape==='loop'; } else codes=Array.isArray(p.codes)?p.codes.map(String).filter(c5Ok):c5Strip();
+  if(!codes||!codes.some(c=>c!=='x')) return false; if(C5.aud&&p.aud&&C5.aud===p.aud){ teachAuditionStop(); c5AudMark(null); return true; }   /* the same button again stops it */
+  const bars=Math.min(32,loop&&codes.length>1?codes.length*2:codes.length), what={codes,bars}, k=c5Key(si); if(k!==S.key) what.key=k;   /* a loop goes round twice, so the turn back to the start is heard */
+  teachAudition(what); c5AudMark(p.aud,bars*c5Per()); return true; }
+
+/* ---- the builder strip: a scratch area, not the song ---- */
+function c5Slot(p){ p=p||{}; if(!teachOn()) return false; const max=c5Max();
+  if(p.clear){ if(!C5.strip.length) return false; C5.strip=[]; C5.from=null; C5.slot=null; }
+  else if(p.load){ const g=c5Prog(String(p.load),p.variant); if(!g) return false; C5.strip=g.prog.slice(0,max); C5.from={schema:g.id,variant:g.variant,sig:C5.strip.join(' ')}; C5.slot=null; }
+  else if(p.remove){ const i=+p.slot; if(!(i>=0&&i<C5.strip.length)) return false; C5.strip.splice(i,1); C5.slot=null; }
+  else { const code=p.code!=null?String(p.code):p.add!=null?String(p.add):''; if(!c5Ok(code)) return false; const i=p.slot!=null?+p.slot:(C5.slot!=null&&C5.slot<C5.strip.length?C5.slot:C5.strip.length); if(!(i>=0)) return false;
+    if(i>=max){ toast(c5T('c5Full',{block:S.song.sections[S.sel].name})); return false; } while(C5.strip.length<i) C5.strip.push('x'); C5.strip[i]=code; }
+  c5Render(); return true; }
+
+/* ---- drawing ---- */
+function c5TileHTML(code,si,o){ o=o||{}; const named=c5Named(), sym=c5Lab(code,si), num=named?numShow(code):'', mode=o.mode, from=mode&&code!=='x'?numFrom(code,mode):'', note=from&&from!=='in'?numNote(code,mode):'', bar=C5.bar, sc=S.song.sections[si], rest=code==='x', name=rest?c5T('c5Rest'):sym;
+  const where=c5Where(si,secMates(si).length?'all-linked':'only-this'), putT=bar==null?c5T('c5PickBar'):rest?c5T('c5LblEmpty',{bar:bar+1,where}):c5T('c5PutTitle',{chord:sym,bar:bar+1,where});
+  return `<div class="c5-tile${note?' c5-out':''}${rest?' c5-tile-rest':''}"${o.brief?' data-brief="1"':''}>`
+    +(rest?`<span class="c5-t-hear c5-t-none"><b>—</b><span>${esc(name)}</span></span>`:`<button type="button" class="c5-t-hear" data-teach-act="palette.audition" data-c5="hear" data-code="${esc(code)}" data-aud="t:${esc(code)}" title="${esc(c5T('c5HearTitle',{chord:sym})+(note?' ('+note+')':'')+(o.brief?' · '+c5T('c5OnBrief'):''))}"><b>${esc(sym)}</b><span>${esc(num)}${o.brief?'<u aria-hidden="true">•</u>':''}</span></button>`)
+    +`<span class="c5-t-row"><button type="button" class="c5-t-add" data-teach-act="builder.slot-edit" data-c5="add" data-code="${esc(code)}" title="${esc(c5T('c5AddTitle',{chord:name}))}" aria-label="${esc(c5T('c5AddTitle',{chord:name}))}">+</button>`
+    +`<button type="button" class="c5-t-put" data-teach-act="palette.drop-chord" data-teach-accept data-c5="put" data-code="${esc(code)}"${bar==null?' disabled':''} title="${esc(putT)}" aria-label="${esc(putT)}">→${bar==null?'':' '+(bar+1)}</button></span></div>`; }
+function c5ModeAsk(card){ const all=CHURCH.slice().sort((a,b)=>c5ModeName(a).localeCompare(c5ModeName(b))), cm=(card&&Array.isArray(card.modes)?card.modes:[]).filter(m=>m&&MODES[m.mode]), nm=c5CardName(card), hint=cm.some(c5IsHint)?` <span class="c5-hint">${esc(teachTxt('hint')||'hint')}</span>`:'';
+  const row=id=>{ const n=c5ModeName(id), use=teachTxt('useMode',{mode:n})||('Use '+n); return `<span class="c5-mode"><button type="button" class="btn xs" data-teach-act="palette.audition" data-c5="hear-mode" data-mode="${esc(id)}" data-aud="m:${esc(id)}" title="${esc(c5T('c5HearMode',{mode:n}))}" aria-label="${esc(c5T('c5HearMode',{mode:n}))}">▶</button><button type="button" class="btn xs" data-teach-act="brief.use-mode" data-teach-accept data-c5="use-mode" data-mode="${esc(id)}">${esc(use)}</button></span>`; };
+  const grp=(lab,ids,h)=>ids.length?`<div class="c5-grp"><span class="label">${esc(lab)}${h||''}</span><div class="c5-modes">${ids.sort((a,b)=>c5ModeName(a).localeCompare(c5ModeName(b))).map(row).join('')}</div></div>`:'';
+  const often=cm.filter(m=>m.weight==='common').map(m=>m.mode), some=cm.filter(m=>m.weight!=='common').map(m=>m.mode), rest=all.filter(id=>!often.includes(id)&&!some.includes(id));
+  return `<div class="c5-ask"><b>${esc(c5T('c5ModeAskT'))}</b><p class="qhint">${esc(c5T('c5ModeAskSay'))}</p>${cm.length?grp(c5T('c5ModeOften',{card:nm}),often,hint)+grp(c5T('c5ModeSome',{card:nm}),some,hint)+grp(c5T('c5ModeOther'),rest):grp(c5T('c5ModeAll'),all)}</div>`; }
+function c5KeyAsk(mode){ const row=k=>{ const n=keyNm(k,mode), use=teachTxt('useKey',{key:n})||('Use '+n+' as home'); return `<span class="c5-mode"><button type="button" class="btn xs" data-teach-act="palette.audition" data-c5="hear-key" data-key="${k}" data-aud="k:${k}" title="${esc(c5T('c5HearKey',{key:n}))}" aria-label="${esc(c5T('c5HearKey',{key:n}))}">▶</button><button type="button" class="btn xs" data-teach-act="brief.use-key" data-teach-accept data-c5="use-key" data-key="${k}" title="${esc(use)}" aria-label="${esc(use)}">${esc(n)}</button></span>`; };
+  return `<div class="c5-ask c5-ask-key"><b>${esc(c5T('c5KeyAskT'))}</b><p class="qhint">${esc(c5T('c5KeyAskSay'))}</p><div class="c5-modes">${[0,1,2,3,4,5,6,7,8,9,10,11].map(row).join('')}</div></div>`; }
+function c5TypedHTML(si){ const t=String(C5.typed||'').trim(); if(!t||!c5Named()) return ''; let code=null; try{ code=c5In(si,()=>chordParse(t)); }catch(e){} if(!code||!c5Ok(String(code))) return `<span class="qhint">${esc(c5T('c5TypeNo'))}</span>`; return c5TileHTML(String(code),si,{mode:S.teach.chosen.mode?c5Mode(si):null}); }
+function c5DropBtns(si,attrs,disabledSay){ const sc=S.song.sections[si], mates=secMates(si), bars=c5Mat(si).blockBars;
+  if(disabledSay) return `<button type="button" class="btn xs" data-teach-act="builder.drop" data-teach-accept disabled>${esc(disabledSay)}</button>`;
+  const b=(scope,lab,where)=>`<button type="button" class="btn xs" data-teach-act="builder.drop" data-teach-accept data-c5="${attrs.k}"${attrs.x||''}${scope?` data-scope="${scope}"`:''} title="${esc(c5T('c5DropTitle',{n:bars,where,chords:attrs.chords}))}">${esc(lab)}</button>`;
+  if(!mates.length) return b('',c5T(c5Has(si)?'c5ReplaceIn':'c5DropInto',{block:sc.name}),sc.name);
+  const both=mates.length===1?(teachTxt('dropScopeBoth',{type:(SEC[sc.type]||sc.type).toLowerCase()})||('Both '+(SEC[sc.type]||sc.type).toLowerCase()+'s')):sc.name+' and '+secNames(mates);
+  return `<span class="c5-scope"><span class="qhint">${esc(teachTxt('dropLinkedAsk')||'Where do these chords go?')}</span>${b('all-linked',both,c5Where(si,'all-linked'))}${b('only-this',teachTxt('dropScopeOne',{block:sc.name})||('Only '+sc.name),sc.name)}</span>`; }
+function c5ProgHTML(g,si,card,mode){ const named=c5Named(), names=g.prog.map(c=>c5Lab(c,si)), nums=named?g.prog.map(c=>numShow(c)).join(' '):'', x=` data-schema="${esc(g.id)}"${g.variant?` data-variant="${esc(g.variant)}"`:''}`, aid='p:'+g.id+(g.variant?'/'+g.variant:'');
+  const listed=!g.variant&&card&&(card.progressions||[]).find(q=>q&&q.id===g.id), by={}; if(mode) g.prog.forEach(c=>{ if(numFrom(c,mode)==='in') return; const n=numNote(c,mode), y=c5Lab(c,si); (by[n]=by[n]||[]).includes(y)||by[n].push(y); });
+  const out=Object.keys(by).map(n=>by[n].join(', ')+' ('+n+')').join('; ');
+  const les=!g.variant&&g.rec.lesson&&typeof tfLessonData==='function'&&tfLessonData()[g.rec.lesson]?`<button type="button" class="c5-lk" data-teach-act="lesson.open" data-c5="lesson" data-lesson="${esc(g.rec.lesson)}">${esc(c5T('c5About'))}</button>`:'';
+  return `<div class="c5-pr${g.variant?' c5-pr-var':''}"${x}><div class="c5-pr-t"><b>${esc(g.variant?g.name:g.rec.name)}</b><span class="c5-pr-m">${esc(c5T('c5ProgBars',{n:g.prog.length}))}${g.note?' · '+esc(g.note):''}${listed?' · '+esc(c5T('c5OnBrief'))+(c5IsHint(listed)?` <span class="c5-hint">${esc(teachTxt('hint')||'hint')}</span>`:''):''}</span>${les}</div>`
+    +`<div class="c5-pr-c"><span class="${named?'c5-pr-ch':'c5-pr-n c5-pr-n1'}">${esc(names.join(named?' · ':' '))}</span>${nums?`<span class="c5-pr-n">${esc(nums)}</span>`:''}<span class="c5-pr-b"><button type="button" class="btn xs" data-teach-act="builder.audition" data-c5="pr-hear"${x} data-aud="${esc(aid)}">${esc(c5T('c5Hear'))}</button><button type="button" class="btn xs" data-teach-act="builder.slot-edit" data-c5="pr-load"${x}>${esc(c5T('c5ToBuilder'))}</button>${c5DropBtns(si,{k:'pr-drop',x,chords:names.join(' ')})}</span></div>`
+    +(out?`<div class="c5-pr-m">${esc(c5T('c5ProgOut',{chords:out}))}</div>`:'')+`</div>`; }
+function c5BuildHTML(si){ const sc=S.song.sections[si], bars=c5Mat(si).blockBars, max=c5Max(), L=C5.strip, own=c5Strip(), n=Math.min(max,Math.max(4,L.length)); let slots='';
+  for(let i=0;i<n;i++){ const c=L[i]; if(c==null){ slots+=`<span class="c5-slot c5-slot-e"><i>${i+1}</i></span>`; continue; } const sym=c5Lab(c,si), nm=c==='x'?c5T('c5Rest'):sym;
+    slots+=`<span class="c5-slot${c==='x'?' c5-slot-r':''}"><button type="button" class="c5-slot-b" data-c5="slot" data-i="${i}" aria-pressed="${C5.slot===i}" title="${esc(c5T('c5SlotTitle',{n:i+1,chord:nm}))}"><i>${i+1}</i><b>${esc(sym)}</b><span>${esc(c==='x'||!c5Named()?'':numShow(c))}</span></button><button type="button" class="c5-slot-x" data-teach-act="builder.slot-edit" data-c5="slot-x" data-i="${i}" aria-label="${esc(c5T('c5SlotX',{chord:nm}))}" title="${esc(c5T('c5SlotX',{chord:nm}))}">×</button></span>`; }
+  const has=own.some(c=>c!=='x'), fit=own.slice(0,bars), tiled=has?c5Tile(fit,bars).map(c=>c5Lab(c,si)):[];
+  const pre=has?`<p class="c5-pre">${esc(c5T('c5Preview',{block:sc.name,chords:tiled.join(' · ')}))}${own.length>bars?' '+esc(c5T('c5PreLong',{n:bars})):bars%fit.length?' '+esc(c5T('c5PreCut')):''}</p>`:`<p class="c5-pre qhint">${esc(c5T('c5BuildEmpty'))}</p>`;
+  return `<section class="c5-sec c5-build" id="c5Build"><div class="c5-lab"><span class="label">${esc(c5T('c5BuildLab'))}</span><span class="qhint">${esc(c5T('c5BuildHint'))}</span></div><div class="c5-slots">${slots}</div>${pre}`
+    +`<div class="c5-build-b"><button type="button" class="btn xs" data-teach-act="builder.audition" data-c5="b-hear" data-aud="b:strip"${has?'':' disabled'}>${esc(c5T('c5Hear'))}</button><button type="button" class="btn xs" data-teach-act="builder.slot-edit" data-c5="b-clear"${L.length?'':' disabled'}>${esc(c5T('c5Clear'))}</button>${c5DropBtns(si,{k:'b-drop',chords:tiled.join(' ')},has?'':c5T('c5AddFirst'))}</div></section>`; }
+function c5Part(fn){ if(typeof fn==='function') C5.parts.push(fn); }   /* another chord tool (the bass stamp) adds its section under the block's bars */
+function c5Render(){ const box=document.getElementById('c5Box'); if(!box) return; const on=teachOn()&&!!S.song&&!!S.song.sections[S.sel]; if(!on){ if(C5.on){ C5.on=false; box.hidden=true; box.innerHTML=''; document.body.classList.remove('c5-on'); } return; }
+  const si=S.sel, sc=S.song.sections[si], mat=c5Mat(si), bars=mat.blockBars, T=S.teach, chosen=!!T.chosen.mode, mode=c5Mode(si), key=c5Key(si), card=c5Card(), mates=secMates(si), nc=teachTxt('notChosen')||'not chosen yet', named=c5Named();
+  if(C5.bar!=null&&C5.bar>=bars) C5.bar=null; if(C5.slot!=null&&C5.slot>=C5.strip.length) C5.slot=null;
+  const typing=document.activeElement&&document.activeElement.id==='c5Type', caret=typing?document.activeElement.selectionStart:null;
+  const cells=mat.chords.slice(0,bars).map((c,b)=>{ const rest=!c||c.rest, nm=rest?c5T('c5BarEmpty'):(named?c.sym:(c.num||'')); return `<button type="button" class="c5-bar${rest?' c5-bar-rest':''}" data-c5="bar" data-b="${b}" aria-pressed="${C5.bar===b}" title="${esc(c5T('c5BarTitle',{bar:b+1,chord:nm}))}"><i>${b+1}</i><b>${rest?'—':esc(named?c.sym:(c.num||''))}</b><span>${rest||!named?'':esc(c.num||'')}</span></button>`; }).join('');
+  const scale=chosen?c5Scale(mode):[], pool=card&&card.pool&&Array.isArray(card.pool.core)?card.pool.core.filter(c5Ok):[], inPool=c=>pool.includes(c), extra=pool.filter(c=>!scale.includes(c));
+  const hint=card&&card.pool&&c5IsHint(card.pool)?` <span class="c5-hint">${esc(teachTxt('hint')||'hint')}</span>`:'';
+  const scaleHTML=!chosen?c5ModeAsk(card):scale.length?`<div class="c5-grp c5-scale"><span class="label">${esc(c5T('c5ScaleLab'))} · ${named?esc(keyNm(key,mode))+' ':''}${esc(c5ModeName(mode))}</span><div class="c5-tiles">${scale.map(c=>c5TileHTML(c,si,{brief:inPool(c)})).join('')}</div></div>`:`<p class="qhint">${esc(c5T('c5FewNotes'))}</p>`;
+  const poolHTML=extra.length?`<div class="c5-grp c5-pool"><span class="label">${esc(c5T('c5PoolLab',{card:c5CardName(card)}))}${hint}</span><div class="c5-tiles">${extra.map(c=>c5TileHTML(c,si,{mode:chosen?mode:null})).join('')}</div></div>`:'';
+  const progs=c5Schemas().map(g=>c5ProgHTML(g,si,card,chosen?mode:null)+(g.rec.variants||[]).map(v=>c5Prog(g.id,v.id)).filter(Boolean).map(v=>c5ProgHTML(v,si,card,chosen?mode:null)).join('')).join('');
+  box.innerHTML=`<div class="c5-head"><h3>${esc(c5T('c5Head',{block:sc.name}))}</h3><span class="c5-meta">${esc(c5T('c5Bars',{n:bars}))} · ${named?esc(c5T('c5Key',{key:keyNm(key,mode)})):esc(c5T('c5NoKey',{nc}))} · ${chosen?esc(c5ModeName(mode)):'mode '+esc(nc)}</span><button type="button" class="btn xs" data-c5="roll">${esc(c5T('c5Roll'))}</button></div>`
+   +`<div class="c5-cols"><div class="c5-col"><section class="c5-sec c5-block" id="c5Block"><div class="c5-lab"><span class="label">${esc(c5T('c5BlockLab'))}</span><span class="qhint">${esc(c5T('c5BlockHint'))}</span></div><div class="c5-bars" role="group" aria-label="${esc(sc.name)}">${cells}</div>`
+     +(sc.bars>bars?`<p class="qhint">${esc(c5T('c5BlockRepeat',{block:sc.name,bars:sc.bars,n:bars}))}</p>`:'')+(mates.length?`<p class="qhint c5-link"><b>${esc(mates.length===1?(teachTxt('dropLinkedTitle',{block:sc.name,twin:secNames(mates)})||c5T('c5Linked',{block:sc.name,twin:secNames(mates)})):c5T('c5Linked',{block:sc.name,twin:secNames(mates)}))}</b> ${esc(c5T('c5LinkedSay'))}</p>`:'')+`</section>`+C5.parts.map(fn=>{ try{ return String(fn(si)||''); }catch(e){ console.warn('chord tools',e); return ''; } }).join('')
+     +`<section class="c5-sec c5-pal" id="c5Pal"><div class="c5-lab"><span class="label">${esc(c5T('c5PalLab'))}</span><span class="qhint">${esc(c5T('c5PalHint'))}</span></div>${named?'':c5KeyAsk(mode)}${scaleHTML}${poolHTML}`
+       +`<div class="c5-grp"><span class="label">${esc(c5T('c5AnyLab'))}</span><div class="c5-tiles c5-any">${named?`<input type="text" id="c5Type" autocomplete="off" spellcheck="false" placeholder="${esc(c5T('c5TypePh'))}" aria-label="${esc(c5T('c5TypePh'))}"><span id="c5Typed">${c5TypedHTML(si)}</span>`:`<span class="qhint c5-needkey">${esc(c5T('c5TypeNeedsKey'))}</span>`}${c5TileHTML('x',si)}</div></div></section>${c5BuildHTML(si)}</div>`
+   +`<div class="c5-col"><section class="c5-sec c5-progs" id="c5Progs"><div class="c5-lab"><span class="label">${esc(c5T('c5ProgLab'))}</span><span class="qhint">${esc(c5T('c5ProgHint'))}</span></div>${progs}</section></div></div>`;
+  box.hidden=false; if(!C5.on){ C5.on=true; document.body.classList.add('c5-on'); }
+  const inp=document.getElementById('c5Type'); if(inp){ inp.value=C5.typed||''; if(typing){ inp.focus({preventScroll:true}); try{ inp.setSelectionRange(caret,caret); }catch(e){} } }
+  if(C5.aud) box.querySelectorAll('[data-aud]').forEach(b=>b.classList.toggle('c5-now',b.dataset.aud===C5.aud)); }
+function c5Click(e){ const t=e.target.closest('[data-c5]'); if(!t||t.disabled||!teachOn()) return; const k=t.dataset.c5, d=t.dataset, si=S.sel, pr=()=>({schema:d.schema,variant:d.variant||undefined});
+  if(k==='bar'){ C5.bar=C5.bar===+d.b?null:+d.b; c5Render(); }
+  else if(k==='slot'){ C5.slot=C5.slot===+d.i?null:+d.i; c5Render(); }
+  else if(k==='hear') teachAct('palette.audition',{si,bar:C5.bar,code:d.code,aud:d.aud});
+  else if(k==='hear-mode') teachAct('palette.audition',{si,mode:d.mode,aud:d.aud});
+  else if(k==='add') teachAct('builder.slot-edit',{add:d.code});
+  else if(k==='put') teachAct('palette.drop-chord',{si,bar:C5.bar,code:d.code,ui:true});
+  else if(k==='use-mode') teachAct('brief.use-mode',{mode:d.mode});
+  else if(k==='hear-key') teachAct('palette.audition',{si,code:'0:5',key:+d.key,aud:d.aud});
+  else if(k==='use-key'){ if(TEACH_ACTS.some(x=>x.id==='brief.use-key'&&typeof x.run==='function')) teachAct('brief.use-key',{key:+d.key}); else toast(teachTxt('later')); }
+  else if(k==='pr-hear') teachAct('builder.audition',{si,...pr(),aud:d.aud});
+  else if(k==='pr-load'){ if(teachAct('builder.slot-edit',{load:d.schema,variant:d.variant||undefined})){ const b=document.getElementById('c5Build'); if(b){ try{ b.scrollIntoView({block:'nearest'}); }catch(x){} } } }
+  else if(k==='pr-drop') teachAct('builder.drop',{si,...pr(),scope:d.scope||undefined});
+  else if(k==='slot-x') teachAct('builder.slot-edit',{slot:+d.i,remove:true});
+  else if(k==='b-hear') teachAct('builder.audition',{si,aud:d.aud});
+  else if(k==='b-clear') teachAct('builder.slot-edit',{clear:true});
+  else if(k==='b-drop') teachAct('builder.drop',{si,scope:d.scope||undefined});
+  else if(k==='lesson') teachAct('lesson.open',{id:d.lesson,si});
+  else if(k==='roll'){ shellDock('roll'); if(S.editLayer!=='chords') setLayer('chords'); } }
+/* opening the tools: view state only (the pane, the lens, the layer the piano roll edits) */
+function c5Open(part,focus){ if(!teachOn()) return null; cmdShowCompose(); if(HEAD.lens!=='write') lensShow('write'); shellDock('chords'); if(S.editLayer!=='chords') setLayer('chords');
+  if(focus&&focus.bar!=null&&+focus.bar>=0&&+focus.bar<c5Mat(S.sel).blockBars) C5.bar=+focus.bar; c5Render(); return document.getElementById(part==='builder'?'c5Build':focus&&focus.bar!=null?'c5Block':'c5Pal')||document.getElementById('c5Box'); }
+
+/* ---- registration ---- */
+teachReg('palette.audition',{run:p=>c5Hear(p),demo:()=>({si:S.sel,bar:0,code:'10:maj'})});
+teachReg('palette.drop-chord',{run:p=>c5PutOne(p)});
+teachReg('builder.audition',{run:p=>c5HearProg(p),demo:()=>({si:S.sel,schema:'dorian-shuttle'})});
+teachReg('builder.slot-edit',{run:p=>c5Slot(p),demo:()=>({slot:0,code:'5:maj'})});
+teachReg('builder.drop',{run:p=>c5Drop(p)});
+if(typeof tfRouteReg==='function'){ tfRouteReg('chords',(si,focus)=>c5Open('chords',focus)); tfRouteReg('builder',(si,focus)=>c5Open('builder',focus)); }
+teachActs([{group:'Song',label:C5_TXT.c5CmdPal,run:()=>{ c5Open('chords'); },words:'chords palette scale key mode teacher',teachOnly:true},{group:'Song',label:C5_TXT.c5CmdBuild,run:()=>{ c5Open('builder'); },words:'chords progression builder loop drop named teacher',teachOnly:true}],'Chord ideas');
+teachWrap('renderCLane',f=>function(){ const r=f.apply(this,arguments); if(C5.on||teachOn()) try{ c5Render(); }catch(e){ console.warn('chord tools',e); } return r; });
+teachWrap('teachSync',f=>function(){ const r=f.apply(this,arguments); if(C5.on&&!teachOn()) try{ c5Render(); }catch(e){} return r; });   /* leaving Teacher mode puts the pane back as it was */
+teachOnStart(()=>{ C5.strip=[]; C5.from=null; C5.bar=null; C5.slot=null; C5.typed=''; });
+teachOnLoad(()=>{ try{ c5Render(); }catch(e){} });
+TEACH_INIT.push(function c5Init(){ const pane=document.querySelector('#ss_dock .dock-pane[data-pane="chords"]'); if(!pane||document.getElementById('c5Box')) return;
+  const box=document.createElement('div'); box.id='c5Box'; box.className='c5-box'; box.hidden=true; pane.prepend(box); box.addEventListener('click',c5Click);
+  box.addEventListener('input',e=>{ if(e.target.id!=='c5Type') return; C5.typed=e.target.value; const o=document.getElementById('c5Typed'); if(o) o.innerHTML=c5TypedHTML(S.sel); });
+  box.addEventListener('keydown',e=>{ if(e.target.id==='c5Type') e.stopPropagation(); });   /* typing a chord name must not trigger the app's single-key shortcuts */
+  c5Render(); });
+/* TEACH:END C5 */
 /* TEACH:BEGIN C9 */
 /* ---------- teach:C9 detectors: what the teacher notices in a block, and when it stays silent (Jamie, Dec 2026: "the teacher talks to
    the player through pop-ups"; plan 4.6, 4.7; G1 1.2, stage K: schema-recognised and section-ending) ----------
