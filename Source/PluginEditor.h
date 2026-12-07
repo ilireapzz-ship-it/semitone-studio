@@ -1,5 +1,6 @@
 #pragma once
 #include <juce_gui_extra/juce_gui_extra.h>
+#include <juce_audio_devices/juce_audio_devices.h>
 #include "PluginProcessor.h"
 #include "SongFiles.h"
 
@@ -77,6 +78,10 @@ private:
     std::shared_ptr<st::Clip> building;   // the clip arriving in chunks
     juce::String buildingId;
     juce::int64 buildingAt = 0;
+    // the app plays any MIDI keyboard you plug in, as FL does (midiKeyboardsOn); declared last, so it stops first
+    void midiKeyboardsOn();
+    juce::StringArray midiSeen, midiSaid;   // inputs connected at the last look; the ones switched on, as last told to the page
+    juce::MidiDeviceListConnection midiWatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SemitoneEditor)
 };

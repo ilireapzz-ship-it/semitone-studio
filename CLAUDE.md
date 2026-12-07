@@ -33,7 +33,7 @@ Web → native: `st_ready`, `st_timeline` (notes `[start,dur,ch,key,vel,…]`, `
 `st_bounce` / `st_bounce_cancel` (export through the app's mix, see Export window), `st_convert`, `st_soundmode` (0 sounds+MIDI, 1 sounds only, 2 MIDI only, 3 built-in engine only, for comparing), `st_audio_layout` (`[{id,at}]` per section),
 `st_audio_clip` (chunked int16 PCM + tempo marks).
 Native → web: `st_init` (`bounce2`/`convert`: this build exports stems and ranges and converts audio; `bounceBack`: `st_bounce` takes `take`/`back` (render a track to audio, MP3 through plug-ins); `drumHit: true` = this build's engine takes a drum hit's own pan, pitch and length), `st_host` (playing/ppq/bpm ~30×/s), `st_midiin`, `st_saved`, `st_dragdone`,
-`st_song_saved`, `st_song_opened`, `st_bounce_progress`/`st_bounce_done`/`st_bounce_data`, `st_convert_started`/`_progress`/`_done`, `st_audio_need`, `st_audio_got`, `st_scan_done`, `st_take_started`, `st_take_done`.
+`st_song_saved`, `st_song_opened`, `st_bounce_progress`/`st_bounce_done`/`st_bounce_data`, `st_convert_started`/`_progress`/`_done`, `st_audio_need`, `st_audio_got`, `st_scan_done`, `st_take_started`, `st_take_done`. `st_midi_inputs` {on, added}: the app switches on every MIDI keyboard as it is plugged in (`SemitoneEditor::midiKeyboardsOn`, `MidiDeviceListConnection`; virtual and loopback ports and the MIDI output port are skipped, one you untick stays off until unplugged); the page (`midiInputsGot`) lists them in Settings and says so when one arrives, not at start.
 In the HTML, the bridge is the `NATIVE` / `nativeInit()` / `NSND` code (only active inside the app/plugin).
 
 ## Editing the HTML

@@ -134,6 +134,11 @@ SemitoneEditor::SemitoneEditor (SemitoneProcessor& p)
     browser.goToURL (juce::WebBrowserComponent::getResourceProviderRoot());
     incoming.reserve (1024);
     prepareMarkers();
+    if (proc.isStandalone())
+    {
+        juce::Component::SafePointer<SemitoneEditor> self (this);
+        midiWatch = juce::MidiDeviceListConnection::make ([self] { if (self != nullptr) self->midiKeyboardsOn(); });
+    }
     startTimerHz (60);
 }
 
@@ -318,7 +323,7 @@ juce::WebBrowserComponent::Options SemitoneEditor::makeOptions()
         .withResourceProvider ([this] (const juce::String& url) { return getResource (url); })
         // the interface is ready: tell it where it runs and hand back the song saved in the DAW project
         .withEventListener ("st_mark", [] (const juce::var& v) { bootMark ("page: " + v.getProperty ("t", "").toString()); })
-        .withEventListener ("st_ready", [this] (const juce::var&) { bootMark ("page ready"); pageReady = true; sendInit (false); })
+        .withEventListener ("st_ready", [this] (const juce::var&) { bootMark ("page ready"); pageReady = true; sendInit (false); midiSaid.clear(); midiKeyboardsOn(); })
         .withEventListener ("st_pref", [this] (const juce::var& v) { setPref (v); })
         .withEventListener ("st_song_save", [this] (const juce::var& v) { saveSong (v); })
         .withEventListener ("st_song_open", [this] (const juce::var& v) {
@@ -515,6 +520,52 @@ void SemitoneEditor::clipChunk (const juce::var& v)
         o->setProperty ("id", id);
         browser.emitEventIfBrowserIsVisible ("st_audio_got", juce::var (o));
     }
+}
+
+// 7 Dec: the app plays any MIDI keyboard you plug in, like FL, without ticking it in Audio device… (a JN-80 sat unticked).
+// Each input is switched on once when it appears (and at start); one you untick in Audio device… stays off until it is
+// unplugged. Virtual ports are left alone (loopback, loopMIDI, the port the app's MIDI goes out on, Semitone's own), so
+// notes Semitone sends out never come straight back in. The page hears which are on through st_midi_inputs.
+static bool midiPortSkip (const juce::String& n, const juce::String& outName)
+{
+    if (outName.isNotEmpty() && n == outName) return true;
+    for (auto* w : { "loopback", "loopmidi", "loopbe", "loop devices", "service test", "semitone", "virtual", "rtpmidi", "microsoft gs" })
+        if (n.containsIgnoreCase (w)) return true;
+    return false;
+}
+
+void SemitoneEditor::midiKeyboardsOn()
+{
+   #if JucePlugin_Build_Standalone
+    if (! proc.isStandalone()) return;
+    auto* h = juce::StandalonePluginHolder::getInstance();
+    if (h == nullptr) return;
+    auto& dm = h->deviceManager;
+    juce::String outName;
+    const auto outId = dm.getDefaultMidiOutputIdentifier();
+    if (outId.isNotEmpty())
+        for (auto& d : juce::MidiOutput::getAvailableDevices()) if (d.identifier == outId) outName = d.name;
+    juce::StringArray now, on, added;
+    for (auto& d : juce::MidiInput::getAvailableDevices())
+    {
+        now.add (d.identifier);
+        if (! midiSeen.contains (d.identifier) && ! dm.isMidiInputDeviceEnabled (d.identifier) && ! midiPortSkip (d.name, outName))
+        {
+            dm.setMidiInputDeviceEnabled (d.identifier, true);
+            bootMark ("MIDI keyboard switched on: " + d.name);
+            if (dm.isMidiInputDeviceEnabled (d.identifier)) added.add (d.name);
+        }
+        if (dm.isMidiInputDeviceEnabled (d.identifier)) on.add (d.name);
+    }
+    midiSeen = now;
+    if (on == midiSaid && added.isEmpty()) return;
+    midiSaid = on;
+    juce::Array<juce::var> a, b;
+    for (auto& n : on) a.add (n);
+    for (auto& n : added) b.add (n);
+    auto* o = new juce::DynamicObject(); o->setProperty ("on", a); o->setProperty ("added", b);
+    browser.emitEventIfBrowserIsVisible ("st_midi_inputs", juce::var (o));
+   #endif
 }
 
 // The app goes properly full screen. A plug-in lives in the host's window, so it grows to fill the screen and back.
