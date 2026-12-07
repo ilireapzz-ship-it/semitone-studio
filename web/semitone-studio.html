@@ -15851,7 +15851,7 @@ function lsInit(){ LISTEN.mode=lsMode(); renderListen();
 const TEACH={v:1,stage:'K',seed:1,rootLow:52,skel:0,ins:0,play:0,raw:0,base:{},off:new Set(),offWas:new Map(),mode:'render',force:null,commit:null,sv:null,noAt:0,onStart:[],onLoad:[],sess:[],sessPanel:null,recNew:null,recIn:undefined,ready:false};
 const TEACH_INIT=[];
 /* the action table frozen in the team's registry (revision 3): id, accept (may change the song, through teachCommit only), stage */
-const TEACH_G1=[['start.begin',1,'K'],['planner.commit',1,'K'],['brief.use-tempo',1,'K'],['brief.use-mode',1,'K'],['brief.use-metre',1,'1'],['brief.use-key',1,'1'],['palette.drop-chord',1,'K'],['builder.drop',1,'K'],['stamp.bass-roots',1,'K'],['swap.apply',1,'1'],['structure.set-role',1,'1'],['structure.own-section',1,'1'],['voicing.apply',1,'2'],['stamp.play-style',1,'2'],['stamp.rhythm',1,'2'],['motif.apply',1,'2'],['fit.pick-chord',1,'2'],['flow.first-run',0,'K'],['flow.what-next',0,'K'],['flow.ask-teacher',0,'K'],['flow.enter-step',0,'K'],['pop.show',0,'K'],['pop.show-me',0,'K'],['pop.why',0,'K'],['pop.not-now',0,'K'],['pop.stop-topic',0,'1'],['route.go',0,'K'],['route.back',0,'K'],['brief.open',0,'K'],['brief.audition',0,'K'],['palette.audition',0,'K'],['builder.slot-edit',0,'K'],['builder.audition',0,'K'],['write.answer-ending',1,'1'],['flow.mark-skip',1,'1'],['lesson.open',0,'K'],['lesson.hear',0,'K'],['lesson.done',0,'K']];
+const TEACH_G1=[['start.begin',1,'K'],['planner.commit',1,'K'],['brief.use-tempo',1,'K'],['brief.use-mode',1,'K'],['brief.use-metre',1,'1'],['brief.use-key',1,'K'],['palette.drop-chord',1,'K'],['builder.drop',1,'K'],['stamp.bass-roots',1,'K'],['swap.apply',1,'1'],['structure.set-role',1,'1'],['structure.own-section',1,'1'],['voicing.apply',1,'2'],['stamp.play-style',1,'2'],['stamp.rhythm',1,'2'],['motif.apply',1,'2'],['fit.pick-chord',1,'2'],['flow.first-run',0,'K'],['flow.what-next',0,'K'],['flow.ask-teacher',0,'K'],['flow.enter-step',0,'K'],['pop.show',0,'K'],['pop.show-me',0,'K'],['pop.why',0,'K'],['pop.not-now',0,'K'],['pop.stop-topic',0,'1'],['route.go',0,'K'],['route.back',0,'K'],['brief.open',0,'K'],['brief.audition',0,'K'],['palette.audition',0,'K'],['builder.slot-edit',0,'K'],['builder.audition',0,'K'],['write.answer-ending',1,'1'],['flow.mark-skip',1,'1'],['lesson.open',0,'K'],['lesson.hear',0,'K'],['lesson.done',0,'K']];
 const TEACH_ACTS=TEACH_G1.filter(r=>r[2]===TEACH.stage).map(([id,accept,stage])=>({id,accept:!!accept,stage}));
 /* which Style Brief cards a profile or built-in style maps to, first is primary (registry 1.4); data/style-briefs.json takes over when it lands */
 const TEACH_CARDS={'lana-uv':['hazy-slow','band-guitar'],'lana-honeymoon':['hazy-slow','cinematic-baroque'],sadcore:['hazy-slow'],cinematic:['cinematic-baroque'],'lana-btd':['cinematic-baroque','beat-led'],'lana-lfl':['beat-led'],'lana-ocean':['beat-led','roots'],psych:['band-guitar'],'lana-nfr':['band-guitar'],'lana-cocc':['roots'],'lana-bb':['roots'],folk:['roots']};
@@ -16071,7 +16071,7 @@ function teachAudition(what){ what=what||{}; teachAuditionStop(); const handle={
   else { const per=Math.max(.6,Math.min(2.4,B*spb)), sh=what.key!=null?mod(what.key-S.key+6,12)-6:0; rows.forEach((code,i)=>{ if(code==null) return; let c=null; try{ c=chordOf(code); }catch(e){} if(!c||c.rest||!c.pad) return; if(!c.custom) c=teachPad({...c}); if(sh) c=shiftChord(c,sh); c.pad.forEach(m=>teachAudNote(m,t0+i*per,per*.96)); }); len=rows.length*per; }
   A.timers.push(setTimeout(teachAuditionStop,(len+.5)*1000)); return handle; }
 
-/* ---- the two Brief choices that are plain settings: the buttons live on the Style Brief (C3), the change goes through the gate here ---- */
+/* ---- the three Brief choices that are plain settings (tempo, mode, home note): the buttons live on the Style Brief (C3), the change goes through the gate here ---- */
 teachReg('brief.use-tempo',{demo:()=>({bpm:S.bpm===72?76:72}),run(p){ const bpm=Math.round(+(p||{}).bpm); if(!(bpm>=40&&bpm<=220)) return false;
   return teachCommit('brief.use-tempo',teachTxt('useTempo',{bpm})||`Use ${bpm} BPM`,()=>{ S.bpm=bpm; S.teach.chosen.tempo=true; syncControls(); },{bpm}); }});
 /* choosing a mode names the scale; it never re-pitches what the player already wrote. Chords stored as scale steps are pinned to the
@@ -16080,6 +16080,23 @@ teachReg('brief.use-mode',{demo:()=>({mode:S.mode==='aeolian'?'dorian':'aeolian'
   return teachCommit('brief.use-mode',teachTxt('useMode',{mode:name})||`Use ${name}`,()=>{ const d=JSON.parse(JSON.stringify(projectData())), st=S.style||{};
     Object.entries(d.mats).forEach(([k,m])=>{ const M=S.song.mats[k]; if(!M||m.kIv) return; m.prog=m.prog.map((c,i)=>{ if(typeof c!=='number') return c; const o=M.chords[i]; if(!o||o.rest||!Array.isArray(o.t)) return c; const iv=o.t.map(x=>mod(x-o.t[0],12)).join(), q=Object.keys(QUAL).find(z=>QUAL[z][0].map(y=>mod(y,12)).join()===iv); return q?mod(o.root-S.key,12)+':'+q:c; }); });
     d.mode=mode; d.teach.chosen.mode=true; if(st.mMajor&&st.mMinor) d.matrix=toArr(MINORISH.includes(mode)?st.mMinor:st.mMajor); const was=H.restoring; H.restoring=true; try{ applyProject({...d,sel:S.sel}); } finally{ H.restoring=was; H.reset=false; } },{mode}); }});
+/* choosing a home note (registry revision 4: brief.use-key, payload {key:0-11}) says where home is; like the mode, it never
+   re-pitches what the player already wrote. Chord codes count steps up from the key, so each one is re-counted from the new
+   home and keeps its notes (Am F C G with C as home, then A as home: the same four chords, read i, flat-VI, flat-III, flat-VII).
+   Melody, the player's own voicings and bass are stored as pitches and stay put. A block with a key of its own keeps that key.
+   Moving the whole song up or down is a different tool (transpose), not this one. */
+function teachKeyPin(c,d){ if(c==='x'||c==null) return c;
+  if(typeof c==='number'){ let o=null; try{ o=keyIv({iv:0,mode:S.mode},()=>chordOf(c)); }catch(e){} if(!o||o.rest||!Array.isArray(o.t)) return c;
+    const iv=o.t.map(x=>mod(x-o.t[0],12)).join(), q=Object.keys(QUAL).find(z=>QUAL[z][0].map(y=>mod(y,12)).join()===iv); return q?mod(o.root-S.key-d,12)+':'+q:c; }
+  const m=/^(-?\d+):([^/]*)(?:\/(-?\d+))?$/.exec(String(c)); return m?mod(+m[1]-d,12)+':'+m[2]+(m[3]!=null?'/'+mod(+m[3]-d,12):''):c; }
+teachReg('brief.use-key',{demo:()=>({key:mod(S.key+7,12)}),run(p){ const raw=(p||{}).key, key=typeof raw==='number'?Math.round(raw):NaN; if(!(key>=0&&key<=11)||!teachOn()) return false; const name=keyNm(key,S.mode);
+  return teachCommit('brief.use-key',teachTxt('useKey',{key:name})||`Use ${name} as home`,()=>{ const d0=mod(key-S.key,12);
+    if(!d0){ S.teach.chosen.key=true; return; }
+    const d=JSON.parse(JSON.stringify(projectData())), own=k=>!!(d.mats[k]&&d.mats[k].kIv), pin=L=>Array.isArray(L)?L.map(c=>teachKeyPin(c,d0)):L;
+    Object.entries(d.mats).forEach(([k,m])=>{ if(m.kIv){ m.kIv.iv=mod(m.kIv.iv-d0,12); return; } m.prog=pin(m.prog); m.loop=pin(m.loop); });
+    Object.entries(d.secKey||{}).forEach(([t,K])=>{ if(K&&typeof K.iv==='number') K.iv=mod(K.iv-d0,12); });
+    Object.entries(d.versions||{}).forEach(([k,V])=>{ if(own(k)) return; ((V&&V.list)||[]).forEach(v=>{ if(v){ v.ch=pin(v.ch); v.loop=pin(v.loop); } }); });
+    d.key=key; d.teach.chosen.key=true; const was=H.restoring; H.restoring=true; try{ applyProject({...d,sel:S.sel}); } finally{ H.restoring=was; H.reset=false; } },{key}); }});
 /* TEACH:END C2 */
 /* TEACH:BEGIN C11 */
 /* ---------- teach:C11 router: "Show me" opens the right tool on the right block, and changes nothing in the song (Jamie, Dec 2026:

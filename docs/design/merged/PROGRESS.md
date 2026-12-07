@@ -163,20 +163,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - Nothing about existing songs changes: every old chord code reads and plays as before.
 - To try: type G5 into a bar, or pick Minor blues on the Learn clock.
 <!-- end D1 -->
-<!-- C2 -->
-- **Teacher mode, the gate and the record.** In a Teacher song, a shortcut can change the song only through one gate, and each accepted shortcut is one Undo step with its own name ("Use 72 BPM", "Start with one block").
-- The song now keeps **a record of how it was made**: every step you take, in order, marked as your own edit, an accepted shortcut, an import or an undo. It is saved with the song (files, Kept songs, autosave; web projects keep it in this browser). It is a plain local list you could edit, so it is a record, not proof.
-- "Use this tempo" and "Use this mode" are ready behind the gate (the buttons arrive with the Style Brief). Choosing a mode names the scale and never changes notes or chords you already wrote. Undo takes a choice and its "chosen" mark back together.
-- Auditions for the teacher's tools only play: nothing is written, not even for a moment.
-- A song made the usual way keeps no record and is unchanged.
-<!-- end C2 -->
-<!-- C1 -->
-- **Teacher mode, first piece.** On the Style screen there is now a switch: "Semitone writes it" or "I write it, with a teacher". With the teacher, Start gives you a blank song: one empty 8-bar block, your tags' sounds, and nothing written for you. The card lists exactly what Start sets before you press it. The start page and File menu have "Start with the teacher" too.
-- In a Teacher song nothing plays that you did not put there: no automatic bass, no fills, no added octaves, and chords sound as plain blocks with the root at the bottom. A new section you add arrives empty.
-- The buttons that write music (Fill in, new take, Producer pass, Write it for me, smart articulation) are hidden there, greyed in the menus with the reason, and gone from the command search. In an ordinary song they are all still there.
-- To try: Style, pick a tag, switch to "I write it, with a teacher", Start. Press play (silence), type a chord, press play again.
-- A song made the usual way is unchanged.
-<!-- end C1 -->
 <!-- D3 -->
 - A built-in shelf of 49 named chord progressions and endings now ships with the app: the shuttles, the four-chord loops, the blues, ii-V-I, and 23 old-style (galant) chord-and-bass patterns.
 - Each entry says where it comes from (Open Music Theory), how sure we are, and shows its Roman numerals.
@@ -203,3 +189,17 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - Every tempo, mode, chord and loop on it is a starting hint from research, marked "(hint)". No analysed song stands behind any of them yet.
 - Nothing in the app shows the card until the Brief screen lands. To help it get its answers, there is a listening sheet for you: about 25 minutes, each hint with what to listen for and a yes / no / adjust box.
 <!-- end D5 -->
+<!-- C1 -->
+- **Teacher mode, first piece.** On the Style screen there is now a switch: "Semitone writes it" or "I write it, with a teacher". With the teacher, Start gives you a blank song: one empty 8-bar block, your tags' sounds, and nothing written for you. The card lists exactly what Start sets before you press it. The start page and File menu have "Start with the teacher" too.
+- In a Teacher song nothing plays that you did not put there: no automatic bass, no fills, no added octaves, and chords sound as plain blocks with the root at the bottom. A new section you add arrives empty.
+- The buttons that write music (Fill in, new take, Producer pass, Write it for me, smart articulation) are hidden there, greyed in the menus with the reason, and gone from the command search. In an ordinary song they are all still there.
+- To try: Style, pick a tag, switch to "I write it, with a teacher", Start. Press play (silence), type a chord, press play again.
+- A song made the usual way is unchanged.
+<!-- end C1 -->
+<!-- C2 -->
+- **Teacher mode, the gate and the record.** In a Teacher song, a shortcut can change the song only through one gate, and each accepted shortcut is one Undo step with its own name ("Use 72 BPM", "Start with one block").
+- The song now keeps **a record of how it was made**: every step you take, in order, marked as your own edit, an accepted shortcut, an import or an undo. It is saved with the song (files, Kept songs, autosave; web projects keep it in this browser). It is a plain local list you could edit, so it is a record, not proof.
+- "Use this tempo" and "Use this mode" are ready behind the gate (the buttons arrive with the Style Brief). Choosing a mode names the scale and never changes notes or chords you already wrote. Undo takes a choice and its "chosen" mark back together.
+- Auditions for the teacher's tools only play: nothing is written, not even for a moment.
+- A song made the usual way keeps no record and is unchanged.
+<!-- end C2 -->
