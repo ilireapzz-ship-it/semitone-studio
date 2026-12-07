@@ -163,12 +163,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - Nothing about existing songs changes: every old chord code reads and plays as before.
 - To try: type G5 into a bar, or pick Minor blues on the Learn clock.
 <!-- end D1 -->
-<!-- D3 -->
-- A built-in shelf of 49 named chord progressions and endings now ships with the app: the shuttles, the four-chord loops, the blues, ii-V-I, and 23 old-style (galant) chord-and-bass patterns.
-- Each entry says where it comes from (Open Music Theory), how sure we are, and shows its Roman numerals.
-- The one jazz blues that needs two chords in a bar is kept out of the builder until half-bar chords exist.
-- Nothing in the app reads this shelf yet; it arrives with the chord palette.
-<!-- end D3 -->
 <!-- D9 -->
 - A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
 - It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
@@ -188,3 +182,9 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - To try: Style, pick a tag, switch to "I write it, with a teacher", Start. Press play (silence), type a chord, press play again.
 - A song made the usual way is unchanged.
 <!-- end C1 -->
+<!-- D3 -->
+- A built-in shelf of 49 named chord progressions and endings now ships with the app: the shuttles, the four-chord loops, the blues, ii-V-I, and 23 old-style (galant) chord-and-bass patterns.
+- Each entry says where it comes from (Open Music Theory), how sure we are, and shows its Roman numerals.
+- The one jazz blues that needs two chords in a bar is kept out of the builder until half-bar chords exist.
+- Nothing in the app reads this shelf yet; it arrives with the chord palette.
+<!-- end D3 -->
