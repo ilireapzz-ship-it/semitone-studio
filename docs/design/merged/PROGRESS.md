@@ -214,3 +214,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- D6-exemplars -->
 **Teacher: the first two lessons.** "Endings: open, closed, and how songs close" and "Modal colours: shuttles and cadences", written fresh, six short steps each, about two minutes. They are the pattern for the rest. Not yet checked by the theory reviewer or heard by ear.
 <!-- end D6-exemplars -->
+<!-- C12 -->
+**Teacher: "Why?" opens a two-minute lesson.** A lesson is a handful of short steps: a few sentences, your chords drawn out, and ▶ buttons that play an example in your own key. The last step asks a question about your own block; if the block has no chords yet it uses a plain example and says so. A lesson only plays, it never writes into your song. Try: open "Modal colours" or "Endings" under Short lessons in the Teacher panel, step through, press the ▶ buttons, then "Mark as done". Not yet heard by anyone: the examples were checked as data, not by ear. Chromium only.
+<!-- end C12 -->

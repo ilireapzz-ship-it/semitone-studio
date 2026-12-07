@@ -2387,6 +2387,40 @@ body.teach-on #docSay,body.teach-on #docSayBtn,body.teach-on [data-rh="fill"],bo
 @keyframes tf-rt-pulse{0%,100%{outline-color:var(--st-accent)}50%{outline-color:transparent}}
 @media (prefers-reduced-motion:reduce){.tf-rt-pulse{animation:none}}
 /* end teach:C11 */
+/* teach:C12 */
+/* teach:C12 lesson renderer: the app's lesson modal (.modal .modal-box.lesson), with steps. Theme tokens only. */
+.tf-ls{gap:10px}
+.tf-ls-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.tf-ls-top .label{color:var(--st-text2)}
+.tf-ls-from{font-size:12px;color:var(--st-text2);border-left:2px solid var(--st-doc);padding-left:10px;margin:0}
+.tf-ls-steps{display:flex;gap:8px;align-items:center;border-bottom:1px solid var(--st-line);padding-bottom:6px;font-size:12px}
+.tf-ls-steps button{width:24px;height:24px;border-radius:50%;border:1px solid var(--st-line-strong);background:none;color:var(--st-text2);font:11px var(--st-font-mono);cursor:pointer;padding:0}
+.tf-ls-steps button[aria-selected="true"]{border-color:var(--st-accent);box-shadow:inset 0 0 0 1px var(--st-accent);color:var(--st-text)}
+.tf-ls-say{font-size:14px;line-height:1.6;margin:0}
+.tf-ls-show,.tf-ls-try{border:1px solid var(--st-line);border-radius:var(--st-radius);background:var(--st-bg);padding:10px 12px;display:grid;gap:8px}
+.tf-ls-row{display:flex;align-items:center;gap:8px;min-width:0}
+.tf-ls-play{flex:none;width:28px;padding:0}
+.tf-ls-lab{flex:none;width:150px;font-size:12px;color:var(--st-text2)}
+.tf-ls-lab:empty{display:none}
+.tf-ls-chs{display:flex;gap:3px;flex:1;min-width:0;flex-wrap:wrap}
+.tf-ls-ch{font-style:normal;flex:1 1 44px;min-width:44px;border-left:2px solid var(--st-chords);background:color-mix(in srgb,var(--st-chords) 14%,transparent);padding:3px 7px;white-space:nowrap;font-size:12.5px}
+.tf-ls-ch b{font-weight:500}.tf-ls-ch small{margin-left:5px;font:10.5px var(--st-font-mono);color:var(--st-text2)}
+.tf-ls-rest{border-left-color:var(--st-line-strong);background:none;color:var(--st-text2)}
+.tf-ls-keys{display:flex;gap:2px;margin:-2px 0 2px 36px}
+.tf-ls-keys i{font-style:normal;flex:1;max-width:34px;height:22px;border:1px solid var(--st-line-strong);border-radius:2px;font:10px/20px var(--st-font-mono);text-align:center;color:var(--st-text2)}
+.tf-ls-keys i.bk{background:var(--st-inset)}
+.tf-ls-keys i.on{border-color:var(--st-accent);background:var(--st-accent-soft);color:var(--st-text)}
+.tf-ls-secs{display:flex;flex-wrap:wrap;gap:6px}
+.tf-ls-sec{border:1px solid var(--st-line-strong);border-radius:var(--st-radius);padding:3px 9px;font-size:12px;display:flex;flex-direction:column}
+.tf-ls-sec.sel{border-color:var(--st-accent)}
+.tf-ls-sec small{color:var(--st-text2);font-size:11px}
+.tf-ls-note{font-size:11.5px;color:var(--st-text2);margin:0}
+.tf-ls-prompt{font:var(--st-display-weight) 17px var(--st-font-display);margin:0}
+.tf-ls-acts{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tf-ls-sp{flex:1}
+.tf-ls-credit{font-size:11px;margin:0}
+@media (max-width:620px){#tfLesson .modal{padding:0}#tfLesson .modal-box{border-radius:0;border:0;min-height:100%;width:100%;max-width:none}.tf-ls-lab{width:96px}}
+/* end teach:C12 */
 /* teach:C10 */
 /* teach:C10 the pop-up (built on the app's popover: translucent, blurred, hairline, soft shadow) and the Teacher panel. Theme tokens only. */
 #tfPop{position:fixed;bottom:14px;right:12px;z-index:25;max-width:calc(100vw - 16px)}
@@ -3127,6 +3161,9 @@ body.teach-on #docSay,body.teach-on #docSayBtn,body.teach-on [data-rh="fill"],bo
 </div>
 
 <!-- Teacher mode: each block below is one module (teach:<id> ... end teach:<id>) -->
+<!-- teach:C12 -->
+<div id="tfLesson"></div>
+<!-- end teach:C12 -->
 <!-- teach:C10 -->
 <div id="tfPop" hidden></div>
 <!-- end teach:C10 -->
@@ -16135,6 +16172,63 @@ function tfRouteBack(){ const w=TF_ROUTE.from; if(!w||!teachOn()) return false; 
 teachReg('route.go',{run:p=>tfRoute((p||{}).tool,(p||{}).si,(p||{}).focus),demo:()=>({tool:'chords',si:S.sel})});
 teachReg('route.back',{run:()=>tfRouteBack(),demo:()=>({})});
 /* TEACH:END C11 */
+/* TEACH:BEGIN C12 */
+/* ---------- teach:C12 lesson renderer: "Why?" opens a short lesson, three to six steps of say, show, hear and try (Jamie, Dec 2026:
+   Classroom teaches just-in-time; plan section 7, registry D6) ----------
+   A lesson is a record in data/lessons.json. It opens on the question the player asked, shows and plays stock examples in the
+   song's own key, and ends on the player's own block (or on the lesson's plain example when the block has no chords). Every ▶ goes
+   through teachAudition, which only plays. Nothing here calls teachCommit: a lesson never writes to the song. The old title-only
+   lessons of "Your degree" still open the old way. */
+const TF_LES={d:null,cur:null};
+function tfLessonData(){ if(!TF_LES.d){ TF_LES.d={}; try{ const D=document.getElementById('lessons')?libJSON('lessons'):null; ((D&&D.lessons)||[]).forEach(L=>{ if(L&&L.id&&Array.isArray(L.steps)) TF_LES.d[L.id]=L; }); }catch(e){} } return TF_LES.d; }
+function tfLessonBox(){ return document.getElementById('tfLesson'); }
+/* the chord codes of a block, one per bar; null where a bar rests or holds a chord the lesson cannot name */
+function tfLessonCodes(si){ const sec=S.song.sections[si]; if(!sec) return []; return (matOf(sec).chords||[]).map(c=>c&&!c.rest&&typeof c.code==='string'&&/^\d+:/.test(c.code)?c.code:null); }
+function tfLessonKey(L,sandbox){ return sandbox&&L.sandbox&&!(S.teach&&S.teach.chosen&&S.teach.chosen.key)?mod(+L.sandbox.key||0,12):S.key; }
+function tfLessonSym(code,key){ const m=/^(\d+):([A-Za-z0-9]+)(?:\/(\d+))?$/.exec(code||''); if(!m) return ''; const q=QUAL[m[2]]?m[2]:'maj'; return pcName(mod(key+ +m[1],12))+QUAL[q][1]+(m[3]!=null?'/'+pcName(mod(key+ +m[3],12)):''); }
+function tfLessonNum(code){ try{ if(typeof numShow==='function') return String(numShow(code,S.mode)); const c=chordOf(code); return c&&c.num?String(c.num):''; }catch(e){ return ''; } }
+function tfLessonRow(label,codes,key,play){ const cells=codes.map(c=>c?`<i class="tf-ls-ch"><b>${esc(tfLessonSym(c,key))}</b><small>${esc(tfLessonNum(c))}</small></i>`:'<i class="tf-ls-ch tf-ls-rest">–</i>').join('');
+  return `<div class="tf-ls-row">${play?`<button type="button" class="btn xs tf-ls-play" data-teach-act="lesson.hear" data-tf-hear="${esc(play)}" aria-label="${esc('Hear: '+(label||'this'))}">▶</button>`:''}<span class="tf-ls-lab">${esc(label||'')}</span><span class="tf-ls-chs">${cells}</span></div>`; }
+/* a one-octave strip: which of the twelve notes an example uses, so a one-note difference between two examples can be seen */
+function tfLessonKeys(codes,key){ const on=new Set(); codes.forEach(c=>{ const m=/^(\d+):([A-Za-z0-9]+)/.exec(c||''); if(!m) return; const q=QUAL[m[2]]?m[2]:'maj'; QUAL[q][0].forEach(iv=>on.add(mod(key+ +m[1]+iv,12))); });
+  return `<span class="tf-ls-keys" aria-hidden="true">${Array.from({length:12},(_,i)=>{ const pc=mod(key+i,12); return `<i class="${on.has(pc)?'on':''}${[1,3,6,8,10].includes(pc)?' bk':''}">${on.has(pc)?esc(pcName(pc)):''}</i>`; }).join('')}</span>`; }
+function tfLessonOptions(step){ const h=step.hear; if(!h) return []; if(Array.isArray(h.ab)) return h.ab.map(x=>({label:x.label||'',codes:(x.codes||[]).slice()})); if(Array.isArray(h.codes)){ const n=h.bars>0?h.bars:h.codes.length; return [{label:'',codes:Array.from({length:n},(_,i)=>h.codes[i%h.codes.length])}]; } return []; }
+function tfLessonShow(L,step,k){ const key=tfLessonKey(L,false), opts=tfLessonOptions(step); let out='';
+  opts.forEach((o,i)=>{ out+=tfLessonRow(o.label,o.codes,key,k+'|'+i); if(step.show==='keyboard') out+=tfLessonKeys(o.codes,key); });
+  if(step.show==='sectionChips') out+=`<div class="tf-ls-secs">${S.song.sections.map((s,i)=>{ const c=tfLessonCodes(i).filter(Boolean), last=c[c.length-1], st=!c.length?'empty':/^0:/.test(last)?'ends on home':'ends away from home'; return `<span class="tf-ls-sec${i===S.sel?' sel':''}"><b>${esc(s.name)}</b><small>${st}</small></span>`; }).join('')}</div>`;
+  if(opts.length) out+=`<p class="tf-ls-note">${esc(teachTxt('playsOnly')||'Plays only. Your song stays as it is.')}</p>`;
+  return out?`<div class="tf-ls-show">${out}</div>`:''; }
+function tfLessonTry(L,step){ const t=step.try; if(!t) return ''; const C=TF_LES.cur, mine=tfLessonCodes(C.si), has=t.on==='section'&&mine.some(Boolean), codes=has?mine:((L.sandbox&&L.sandbox.codes)||[]), key=tfLessonKey(L,!has), name=has&&S.song.sections[C.si]?S.song.sections[C.si].name:'';
+  return `<div class="tf-ls-try"><span class="label">${esc(has?name:'A plain example')}</span>${tfLessonRow('',codes,key,'try')}${has?'':`<p class="tf-ls-note">${esc(teachTxt('lessonSandbox')||'Your block has no chords yet, so this uses a plain example.')}</p>`}<p class="tf-ls-prompt">${esc(t.prompt||'')}</p></div>`; }
+function tfLessonDraw(){ const C=TF_LES.cur, box=tfLessonBox(); if(!C||!box) return; const L=tfLessonData()[C.id], n=L.steps.length, k=Math.max(0,Math.min(n-1,C.step)), step=L.steps[k], last=k===n-1, sub=(CO.d&&CO.d.curriculum&&CO.d.curriculum.subjects||[]).find(x=>x.id===L.subject), done=!!coachLS('ss_lessons',{})[L.id];
+  const from=C.title?`<p class="tf-ls-from">${esc(teachTxt('lessonFrom',{title:C.title,block:S.song.sections[C.si]?S.song.sections[C.si].name:''})||C.title)}</p>`:'';
+  box.innerHTML=`<div class="modal"><div class="modal-box lesson tf-ls" role="dialog" aria-modal="true" aria-labelledby="tfLsT"><div class="tf-ls-top"><span class="label">${esc('Why? · '+(sub?sub.name:L.subject)+(S.teach&&S.teach.chosen&&S.teach.chosen.key?' · in '+keyNm(S.key,S.mode):''))}</span><button type="button" class="btn xs" data-tf-ls="close" aria-label="Close the lesson">✕</button></div>${from}<h3 id="tfLsT">${esc(L.title)}</h3>
+   <div class="tf-ls-steps" role="tablist" aria-label="Steps">${L.steps.map((s,i)=>`<button type="button" role="tab" data-tf-ls-step="${i}" aria-selected="${i===k}">${i+1}</button>`).join('')}<span class="muted">${esc(teachTxt('lessonStep',{n:k+1,of:n})||('Step '+(k+1)+' of '+n))}</span></div>
+   <p class="tf-ls-say">${esc(step.say||'')}</p>${tfLessonShow(L,step,k)}${tfLessonTry(L,step)}
+   <div class="tf-ls-acts">${k>0?`<button type="button" class="btn mini-btn" data-tf-ls-step="${k-1}">${esc(teachTxt('lessonBack')||'← Back')}</button>`:''}${last?`<button type="button" class="btn mini-btn primary" data-teach-act="lesson.done" data-tf-ls="done">${esc(done?(teachTxt('lessonClose')||'Close'):(teachTxt('lessonDone')||'Mark as done'))}</button>`:`<button type="button" class="btn mini-btn primary" data-tf-ls-step="${k+1}">${esc(teachTxt('lessonNext')||'Next')} →</button>`}<span class="tf-ls-sp"></span>${C.back?`<button type="button" class="btn mini-btn" data-teach-act="route.back" data-tf-ls="back">${esc(teachTxt('back')||'← Back to where I was')}</button>`:''}</div>
+   <p class="tf-ls-credit muted">Written for Semitone. Reference: Open Music Theory, version 2.</p></div></div>`; }
+function tfLessonOpen(id,ctx){ const L=tfLessonData()[id]; if(!L||!tfLessonBox()||!teachOn()) return false; ctx=ctx||{}; try{ teachAuditionStop(); }catch(e){}
+  TF_LES.cur={id,step:0,si:(ctx.si!=null&&ctx.si>=0&&ctx.si<S.song.sections.length)?+ctx.si:S.sel,title:ctx.title||'',back:!!ctx.back}; tfLessonDraw(); const b=tfLessonBox().querySelector('[data-tf-ls-step]'); if(b) try{ b.focus(); }catch(e){} return true; }
+function tfLessonClose(){ const box=tfLessonBox(); if(!box||!TF_LES.cur) return false; try{ teachAuditionStop(); }catch(e){} TF_LES.cur=null; box.innerHTML=''; return true; }
+function tfLessonHear(p){ p=p||{}; const C=TF_LES.cur, L=tfLessonData()[p.id||(C&&C.id)]; if(!L||!teachOn()) return false; const k=p.step!=null?+p.step:(C?C.step:0), step=L.steps[k]; if(!step) return false;
+  if(p.opt==='try'){ const mine=tfLessonCodes(C?C.si:S.sel), has=step.try&&step.try.on==='section'&&mine.some(Boolean), codes=has?mine:((L.sandbox&&L.sandbox.codes)||[]); if(!codes.length) return false; teachAudition({codes:codes.map(c=>c||null),key:tfLessonKey(L,!has)}); return true; }
+  const o=tfLessonOptions(step)[+p.opt||0]; if(!o||!o.codes.length) return false; teachAudition({codes:o.codes,key:tfLessonKey(L,false)}); return true; }
+function tfLessonDone(id){ const L=tfLessonData()[id]; if(!L||!teachOn()) return false; const D=coachLS('ss_lessons',{}); if(!D[id]){ D[id]=Date.now(); coachSave('ss_lessons',D); } return true; }
+teachReg('lesson.open',{run:p=>tfLessonOpen((p||{}).id,p),demo:()=>({id:Object.keys(tfLessonData())[0]||'endings'})});
+teachReg('lesson.hear',{run:p=>tfLessonHear(p),demo:()=>({id:Object.keys(tfLessonData())[0]||'endings',step:0,opt:0})});
+teachReg('lesson.done',{run:p=>tfLessonDone((p||{}).id||(TF_LES.cur&&TF_LES.cur.id)),demo:()=>({id:Object.keys(tfLessonData())[0]||'endings'})});
+/* "Your degree" calls lessonOpen(title, subject). A registry lesson id with a written record opens here instead, in a Teacher song. */
+teachWrap('lessonOpen',f=>function(name,sub){ if(!teachOn()||!tfLessonData()[name]) return f.apply(this,arguments); return tfLessonOpen(name,{}); });
+if(typeof tfRouteReg==='function') tfRouteReg('lesson',(si,focus,id)=>tfLessonOpen(id,{si,title:focus&&focus.title,back:!!(focus&&focus.back)})?null:false);
+TEACH_INIT.push(function tfLessonInit(){ const box=tfLessonBox(); if(!box) return;
+  box.addEventListener('click',e=>{ const C=TF_LES.cur; if(!C) return; const t=e.target, st=t.closest('[data-tf-ls-step]'), h=t.closest('[data-tf-hear]'), a=t.closest('[data-tf-ls]');
+    if(st){ try{ teachAuditionStop(); }catch(x){} C.step=+st.dataset.tfLsStep; tfLessonDraw(); const b=box.querySelector('[data-tf-ls-step][aria-selected="true"]'); if(b) try{ b.focus(); }catch(x){} return; }
+    if(h){ const v=h.dataset.tfHear; if(v==='try') teachAct('lesson.hear',{id:C.id,step:C.step,opt:'try'}); else { const [k,i]=v.split('|'); teachAct('lesson.hear',{id:C.id,step:+k,opt:+i}); } return; }
+    if(a){ const w=a.dataset.tfLs; if(w==='done'){ teachAct('lesson.done',{id:C.id}); tfLessonClose(); } else if(w==='back'){ tfLessonClose(); teachAct('route.back',{}); } else tfLessonClose(); return; }
+    if(t.classList&&t.classList.contains('modal')) tfLessonClose(); });
+  ESC_PAGES.unshift({q:'#tfLesson .modal',close:()=>tfLessonClose()}); });
+teachOnLoad(()=>{ if(TF_LES.cur) tfLessonClose(); });
+/* TEACH:END C12 */
 /* TEACH:BEGIN C10 */
 /* ---------- teach:C10 the teacher's voice: one pop-up at a time, and the block panel inside the Session panel (Jamie, Dec 2026:
    "the teacher talks to the player through pop-ups"; plan 4.3, 4.4; merged design rule 4, one voice for help) ----------
