@@ -56,7 +56,7 @@ function kit(opt) {
   (function () {
     const R0 = Math.random; let s = (T.opt.seed >>> 0) || 0;
     const seeded = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-    Math.random = function () { T.rnd.n++; if (T.rnd.stacks.length < 60) { const st = String(new Error().stack || '').split('\n').slice(2, 7).map(x => x.trim().replace(/\(?file:[^)]*html/, '').replace(/^at /, '')).join(' < '); T.rnd.stacks.push(st); } return T.opt.seed ? seeded() : R0(); };
+    Math.random = function () { T.rnd.n++; const raw = String(new Error().stack || ''); if (T.SOUND && T.SOUND.test(raw)) { T.rnd.sound = (T.rnd.sound || 0) + 1; } else { T.rnd.choice = (T.rnd.choice || 0) + 1; if (T.rnd.stacks.length < 60) T.rnd.stacks.push(raw.split('\n').slice(2, 7).map(x => x.trim().replace(/\(?file:[^)]*html/, '').replace(/^at /, '')).join(' < ')); } return T.opt.seed ? seeded() : R0(); };
     if (T.opt.clockShift) { const D0 = Date.now.bind(Date); Date.now = () => D0() + T.opt.clockShift; }
   })();
   const defd = n => { try { return (0, eval)('typeof ' + n) !== 'undefined'; } catch (e) { return false; } };
@@ -89,8 +89,18 @@ function kit(opt) {
   T.scaffold = 0; T.inStack = re => re.test(String(new Error().stack || ''));
   T.notLoader = () => { if (T.inStack(/\bapplyProject\b/)) { T.scaffold++; return false; } return true; };
   T.wrapAll = names => names.map(n => Array.isArray(n) ? [n[0], T.wrap(n[0], n[1])] : [n, T.wrap(n, T.notLoader)]).filter(x => !x[1]).map(x => x[0]);
-  T.resetCalls = () => { T.calls = {}; T.trips = []; T.rnd.n = 0; T.rnd.stacks = []; T.restoring = 0; T.scaffold = 0; };
-  T.readCalls = () => ({ calls: Object.assign({}, T.calls), trips: T.trips.slice(), rnd: T.rnd.n, rndWhere: [...new Set(T.rnd.stacks)], restoring: T.restoring, scaffold: T.scaffold });
+  // Chance in the SOUND is not chance in the NOTES. The base synth draws random numbers to make noise: the burst that excites a
+  // plucked string (renderPluck), a reverb's impulse response (plateIR), a drum's noise. Those calls sit BELOW the point where a
+  // note is handed over (playPart, playInstr, drumHit, playSample) or inside the effects and master chain, so they cannot change
+  // which notes play, when, or for how long. A random call anywhere else during a teacher action is a choice made by chance.
+  // Decision and reasons: modules/T1/reviews/determinism-and-auditions.decision.md
+  T.SOUND = /\b(playPart0?|playInstr|playLib|playSample|drumHit|fxNoise|fxBuild|newMaster|getIBuf|renderPluck|plateIR|prewarmSong|ensureAudio)\b/;
+  // what an action hands to the sound engine: part, pitch, time after the first note, length. Recorded, then passed on.
+  T.schedOn = () => { const rec = []; T._sched = { rec, keep: {} }; const wrap = (n, f) => { const o = window[n]; if (typeof o !== 'function') return; T._sched.keep[n] = o; window[n] = function () { try { rec.push(f(arguments)); } catch (e) {} return o.apply(this, arguments); }; };
+    wrap('playPart', a => ['part', a[0], a[1], a[2], a[3]]); wrap('playInstr', a => ['instr', a[0], a[1], a[2], a[3]]); wrap('drumHit', a => ['drum', a[0], 0, a[1], 0]); wrap('playSample', a => ['sample', '', 0, a[1], a[2]]); };
+  T.schedOff = () => { const X = T._sched; if (!X) return []; Object.keys(X.keep).forEach(n => { window[n] = X.keep[n]; }); T._sched = null; const t0 = X.rec.length ? Math.min(...X.rec.map(r => r[3])) : 0; return X.rec.map(r => [r[0], r[1], r[2], +(r[3] - t0).toFixed(3), +(+r[4] || 0).toFixed(3)].join('|')).sort(); };
+  T.resetCalls = () => { T.calls = {}; T.trips = []; T.rnd.n = 0; T.rnd.stacks = []; T.rnd.sound = 0; T.rnd.choice = 0; T.restoring = 0; T.scaffold = 0; };
+  T.readCalls = () => ({ calls: Object.assign({}, T.calls), trips: T.trips.slice(), rnd: T.rnd.n, rndWhere: [...new Set(T.rnd.stacks)], rndChoice: T.rnd.choice || 0, rndSound: T.rnd.sound || 0, rndChoiceWhere: [...new Set(T.rnd.stacks)], restoring: T.restoring, scaffold: T.scaffold });
   // `H.restoring = true` is how the base app writes a song and puts the old one back (sketchPlay). Count it: I3 says auditions never do that.
   T.watchRestoring = () => { try { if (T._wr) return true; let v = H.restoring; Object.defineProperty(H, 'restoring', { configurable: true, get: () => v, set: x => { if (x && !v) T.restoring++; v = x; } }); T._wr = 1; return true; } catch (e) { return false; } };
 
