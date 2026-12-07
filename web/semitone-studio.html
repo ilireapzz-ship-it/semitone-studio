@@ -16419,6 +16419,105 @@ TEACH_INIT.push(function tfFlowInit(){ const side=document.getElementById('songS
     document.addEventListener('click',e=>{ if(!m.hidden&&!m.contains(e.target)&&!(e.target.closest&&e.target.closest('[data-tf-ask]'))) tfFlowAskClose(); }); ESC_PAGES.unshift({q:'#tfAskMenu:not([hidden])',close:()=>tfFlowAskClose()}); }
   if(plan) plan.addEventListener('click',e=>{ if(e.target&&(e.target.id==='tchPlanBack'||e.target===plan)) tfFlowSeen(); }); });
 /* TEACH:END F1 */
+/* TEACH:BEGIN C9 */
+/* ---------- teach:C9 detectors: what the teacher notices in a block, and when it stays silent (Jamie, Dec 2026: "the teacher talks to
+   the player through pop-ups"; plan 4.6, 4.7; G1 1.2, stage K: schema-recognised and section-ending) ----------
+   Two detectors that describe and never mark. Each reads the chords the player stored in one block and returns null when it cannot
+   measure: no key chosen by the player yet, an empty block, an empty bar where it has to read, or a chord it cannot read. A false alarm costs
+   more than a miss, so every doubtful case is a miss.
+   - c9Schema(si): the block is, from its first bar to its last, a named progression from data/schemas.json (D3), starting on the
+     progression's first chord, relative to the block's own home note. Returns {found:false} when it measured and found none.
+   - c9Ending(si): the last bar's chord is the home chord (closed) or another chord (open), said only once the player has chosen the key. A note in the panel; a pop-up only when it differs from the ending the
+     player said they wanted (S.teach.endings).
+   The rules, their strength, the thresholds and every word shown are in data/coach.json (D4): the two rule records and the "teach"
+   table. Nothing here writes to the song: no teachCommit, no assignment to song state, no randomness, no clock. The same block gives the
+   same answer every time. The findings also join coachMeasure() in a Teacher song (score null: a description carries no mark). */
+const C9={sch:null,schFor:null,sig:null,scales:null,modeWords:['Aeolian','Dorian','Lydian','Mixolydian','Phrygian','Ionian','Locrian'],plainBlock:/^(Intro|Verse|Pre-chorus|Pre|Chorus|Bridge|Outro)( \d+)?$/};
+function c9Cfg(rule){ const T=CO.d&&CO.d.teach; return (T&&T.detectors&&T.detectors[rule])||null; }
+function c9Txt(rule){ const T=CO.d&&CO.d.teach; return (T&&T.notices&&T.notices[rule])||null; }
+function c9Fill(s,vals){ s=String(s||''); Object.entries(vals||{}).forEach(([a,b])=>{ s=s.split('{'+a+'}').join(String(b)); }); return s; }
+/* a chord quality's triad: M major third and perfect fifth, m minor third and perfect fifth, s no third (sus, power), o diminished, + augmented, x both thirds */
+function c9Fam(q){ const Q=QUAL[q]; if(!Q) return ''; const iv=new Set(Q[0].map(x=>mod(x,12))); if(iv.has(3)&&iv.has(4)) return 'x'; if(iv.has(7)) return iv.has(4)?'M':iv.has(3)?'m':'s'; if(iv.has(3)&&iv.has(6)) return 'o'; if(iv.has(4)&&iv.has(8)) return '+'; return ''; }
+function c9Parse(code){ const m=/^(\d|1[01]):([A-Za-z0-9]+)(?:\/(\d|1[01]))?$/.exec(String(code)); if(!m||!QUAL[m[2]]) return null; const off=+m[1], bass=m[3]==null||+m[3]===off?null:+m[3]; return {off,q:m[2],bass}; }
+/* one stored chord, as an offset from home and a quality. A chord stored as a scale step is read from the notes it holds. */
+function c9Chord(c){ if(!c||c.rest||c.code==='x') return {rest:true}; if(typeof c.code==='string') return c9Parse(c.code);
+  if(!Array.isArray(c.t)||!c.t.length) return null; if(!C9.sig){ C9.sig={}; Object.keys(QUAL).forEach(q=>{ const k=[...new Set(QUAL[q][0].map(x=>mod(x,12)))].sort((a,b)=>a-b).join(','); if(C9.sig[k]==null) C9.sig[k]=q; }); }
+  const off=mod(c.t[0],12), q=C9.sig[[...new Set(c.t.map(x=>mod(x-c.t[0],12)))].sort((a,b)=>a-b).join(',')]; return q?{off,q,bass:null}:null; }
+/* the chords of one block, bar by bar, as they repeat to fill it (the same tiling sectionView uses). null when there is no such block. */
+function c9Block(si){ const sec=S.song&&S.song.sections&&S.song.sections[si]; if(!sec) return null; const mat=matOf(sec); if(!mat||!Array.isArray(mat.chords)) return null;
+  const n=mat.chords.length, bl=Math.max(1,mat.blockBars||n||1), rows=[]; let filled=0, bad=0;
+  for(let b=0;b<sec.bars;b++){ const c=mat.chords[b%bl]||(n?mat.chords[(b%bl)%n]:null), r=c?c9Chord(c):{rest:true}; if(!r) bad++; else if(!r.rest) filled++; rows.push(r||{bad:true}); }
+  const K=mat.kIv||null, lift=typeof liftOf==='function'?(liftOf(si)||0):0; return {si,bars:sec.bars,rows,filled,bad,home:mod(S.key+(K?K.iv:0)+lift,12),mode:(K&&K.mode)||S.mode}; }
+function c9Sym(B,r){ return pcName(mod(B.home+r.off,12))+QUAL[r.q][1]+(r.bass!=null?'/'+pcName(mod(B.home+r.bass,12)):''); }
+/* numerals read the same as on the Brief, the builder and the chord cards: through numShow (C13) when it is in the page */
+function c9Num(B,r){ const code=r.off+':'+r.q+(r.bass!=null?'/'+r.bass:''); if(typeof numShow==='function'){ try{ const s=numShow(code,B.mode); if(s) return String(s); }catch(e){} }
+  const f=c9Fam(r.q); let s=ROMAN12[r.off]; if(f==='m'||f==='o') s=s.toLowerCase(); if(f==='o') s+='°'; if(f==='+') s+='+';
+  return s+(({'7':'7',maj7:'maj7',m7:'7',m7b5:'ø7',dim7:'7',add9:'add9',madd9:'add9','6':'6',m6:'6','9':'9',m9:'9',maj9:'maj9',sus2:'sus2',sus4:'sus4','7sus4':'7sus4','5':'5'})[r.q]||''); }
+/* every note in the block fits one seven-note scale (any of the twelve): the test for accepting a seventh, sixth or ninth on a chord */
+function c9OneScale(rows){ const pcs=new Set(); rows.forEach(r=>{ if(r.rest||r.bad) return; QUAL[r.q][0].forEach(x=>pcs.add(mod(r.off+x,12))); if(r.bass!=null) pcs.add(r.bass); });
+  for(let k=0;k<12;k++){ const sc=new Set([0,2,4,5,7,9,11].map(x=>mod(x+k,12))); if([...pcs].every(p=>sc.has(p))) return true; } return false; }
+/* 2 the same chord; 1 the same triad with an accepted extra note; 0 a different chord */
+function c9Eq(r,p,cfg){ if(!r||r.rest||r.bad||!p||r.off!==p.off) return 0; if(r.q===p.q&&r.bass===p.bass) return 2; if(r.bass!=null||p.bass!=null) return 0; return (((cfg&&cfg.looseQualities)||{})[p.q]||[]).includes(r.q)?1:0; }
+/* the named progressions this stage may recognise, each with its variants, in the file's order */
+function c9Schemas(){ const cfg=c9Cfg('schema-recognised'), st=(typeof TEACH!=='undefined'&&TEACH.stage)||'K'; if(C9.sch&&C9.schFor===st) return C9.sch; C9.sch=[]; C9.schFor=st; if(!cfg||!document.getElementById('schemas')) return C9.sch;
+  const D=libJSON('schemas'), ok=(cfg.stages||{})[st]||['K']; ((D&&D.schemas)||[]).forEach(s=>{ if(!s||!ok.includes(String(s.stage))||s.needsHalfBar||!(cfg.shapes||['loop']).includes(s.shape)||s.tonicAmbiguous) return;
+    [{id:null,prog:s.prog},...(s.variants||[])].forEach(v=>{ const prog=(v.prog||[]).map(c9Parse); if(!prog.length||prog.some(x=>!x)) return; C9.sch.push({id:s.id,variant:v.id||null,name:s.name,lesson:s.lesson||null,prog,order:C9.sch.length}); }); });
+  return C9.sch; }
+function c9SchemaRaw(si){ if(!c9KeySet()) return {ok:false,why:'key-not-chosen'}; const B=c9Block(si); if(!B) return {ok:false,why:'no-block'}; if(!B.filled) return {ok:false,why:'empty'}; if(B.bad) return {ok:false,why:'unreadable-chord'}; if(B.filled<B.bars) return {ok:false,why:'partly-filled'};
+  const cfg=c9Cfg('schema-recognised'), L=c9Schemas(); if(!cfg||!L.length) return {ok:false,why:'no-data'}; let best=null, scale=null;
+  L.forEach(s=>{ const n=s.prog.length; if(B.bars%n) return; const reps=B.bars/n; if(reps<(cfg.minStatements||2)&&!(reps===1&&n>=(cfg.oneStatementFromBars||4))) return; let exact=true;
+    for(let b=0;b<B.bars;b++){ const e=c9Eq(B.rows[b],s.prog[b%n],cfg); if(!e) return; if(e<2) exact=false; }
+    if(!exact){ if(scale==null) scale=c9OneScale(B.rows); if(!scale) return; }
+    if(!best||(exact&&!best.exact)||(exact===best.exact&&(n>best.n||(n===best.n&&s.order<best.order)))) best={id:s.id,variant:s.variant,name:s.name,lesson:s.lesson,n,reps,exact,order:s.order}; });
+  if(!best) return {ok:true,found:false,why:'no-named-progression',si,bars:B.bars};
+  const one=B.rows.slice(0,best.n); return {ok:true,found:true,si,bars:B.bars,id:best.id,variant:best.variant,name:best.name,lesson:best.lesson,n:best.n,reps:best.reps,exact:best.exact,chords:one.map(r=>c9Sym(B,r)),numerals:one.map(r=>c9Num(B,r))}; }
+/* detector 1. null: cannot measure (no block, empty, an empty bar, an unreadable chord, no data). {found:false}: measured, no named progression. */
+function c9Schema(si){ const r=c9SchemaRaw(si); return r.ok?r:null; }
+function c9IsHome(r){ return !!r&&!r.rest&&!r.bad&&r.off===0&&'Mms'.includes(c9Fam(r.q)||'?'); }
+/* the player has chosen the key (Style Brief, "Use this key"). Until then the song only sits in a placeholder key, and the teacher does not say where home is: that would be choosing for the player (lead's ruling, 7 Dec 2026). */
+function c9KeySet(){ return !!(S.teach&&S.teach.chosen&&S.teach.chosen.key); }
+function c9EndingRaw(si){ if(!c9KeySet()) return {ok:false,why:'key-not-chosen'}; const B=c9Block(si); if(!B) return {ok:false,why:'no-block'}; if(!B.filled) return {ok:false,why:'empty'}; if(B.bad) return {ok:false,why:'unreadable-chord'};
+  const cfg=c9Cfg('section-ending'); if(!cfg) return {ok:false,why:'no-data'}; const last=B.rows[B.bars-1], snd=B.rows.filter(r=>!r.rest); if(last.rest) return {ok:false,why:'last-bar-empty'};
+  if(new Set(snd.map(r=>r.off+':'+r.q+'/'+r.bass)).size<(cfg.minDistinctChords||2)) return {ok:false,why:'one-chord-only'};
+  const fam=c9Fam(last.q), tonicIn=snd.find(r=>c9IsHome(r)&&r.bass==null), homeRow=tonicIn?{off:0,q:c9Fam(tonicIn.q)==='m'?'min':c9Fam(tonicIn.q)==='M'?'maj':tonicIn.q,bass:null}:{off:0,q:MINORISH.includes(B.mode)?'min':'maj',bass:null};
+  const res=state=>({ok:true,si,state,bars:B.bars,last:{off:last.off,q:last.q,bass:last.bass},chord:c9Sym(B,last),numeral:c9Num(B,last),home:c9Sym(B,homeRow)});
+  if(last.off===0){ if(last.bass!=null) return {ok:false,why:'home-chord-on-another-bass'}; if(!'Mms'.includes(fam||'?')) return {ok:false,why:'altered-chord-on-home'};
+    const iv=new Set(QUAL[last.q][0].map(x=>mod(x,12))); if(iv.has(10)&&(iv.has(4)||iv.has(5))) return {ok:false,why:'seventh-on-home'};   /* C7 on home leans on to the next chord: not a rest */
+    return res('closed'); }
+  if(last.bass===0) return {ok:false,why:'another-chord-over-home-bass'};
+  return res('open'); }
+/* detector 2. null: cannot measure, or home is not clear. Else {state:'open'|'closed', chord, numeral, home}. */
+function c9Ending(si){ const r=c9EndingRaw(si); return r.ok?r:null; }
+function c9Why(si){ return {schema:c9SchemaRaw(si).why||null,ending:c9EndingRaw(si).why||null}; }
+function c9Loud(rule){ const r=coachRule(rule); return !!r&&coachStrength(rule)>=.35; }   /* the coach's own weighing: base, style, producer, you */
+function c9Name(name){ const s=String(name||''), w=s.split(/[ -]/)[0]; return C9.modeWords.includes(w)||!/^[A-Z][a-z]/.test(s)?s:s.charAt(0).toLowerCase()+s.slice(1); }
+function c9BlockWord(si){ const nm=S.song.sections[si]?S.song.sections[si].name:''; return C9.plainBlock.test(nm)?nm.charAt(0).toLowerCase()+nm.slice(1):''; }
+function c9SecKey(si){ if(typeof tfSecKey==='function') return tfSecKey(si); const L=S.song.sections, t=L[si]&&L[si].type; let c=0; for(let k=0;k<=si;k++) if(L[k].type===t) c++; return t?t+c:''; }
+function c9OnBrief(id){ try{ const c=S.teach&&S.teach.cards&&S.teach.cards[0]; if(!c||!document.getElementById('styleBriefs')) return false; const D=libJSON('styleBriefs'), card=((D&&D.cards)||[]).find(x=>x.id===c); return !!card&&(card.progressions||[]).some(p=>p.id===id); }catch(e){ return false; } }
+function c9LessonOk(id){ if(!id) return false; if(typeof tfLessonData!=='function') return true; return !!tfLessonData()[id]; }
+function c9SchemaNote(si){ const r=c9Schema(si), T=c9Txt('schema-recognised'), rule=coachRule('schema-recognised'); if(!r||!r.found||!T||!rule||!c9Loud('schema-recognised')) return null;
+  const name=c9Name(r.name), numerals=r.numerals.join(' '), chords=r.chords.join(', '); let title=c9Fill(r.reps>=2?T.title:T.titleOnce,{name}), short=false; if(title.length>48){ title=T.titleShort; short=true; }
+  const lesson=c9LessonOk(r.lesson)?r.lesson:c9LessonOk(rule.lesson)?rule.lesson:null, is=r.n<=4?c9Fill(short?T.isShort:T.is,{name,chords,numerals}):'', why=c9OnBrief(r.id)&&T.whyBrief?T.whyBrief:T.why;
+  return {rule:rule.id,layer:rule.layer,title,body:[is,why,lesson?T.try:T.tryNoLesson].filter(Boolean).join(' '),si,tool:rule.tool,focus:{schema:r.id,variant:r.variant},lesson,pop:true,schema:r.id}; }
+function c9EndingNote(si){ const r=c9Ending(si), T=c9Txt('section-ending'), rule=coachRule('section-ending'); if(!r||!T||!rule||!c9Loud('section-ending')) return null;
+  const want=S.teach&&S.teach.endings?S.teach.endings[c9SecKey(si)]:null, differs=(want==='open'||want==='closed')&&want!==r.state, block=c9BlockWord(si), open=r.state==='open';
+  let title=block?c9Fill(differs?(open?T.titleOpenWantedClosed:T.titleClosedWantedOpen):(open?T.titleOpen:T.titleClosed),{block}):''; if(!title||title.length>48) title=differs?(open?T.titleOpenWantedClosedPlain:T.titleClosedWantedOpenPlain):(open?T.titleOpenPlain:T.titleClosedPlain);
+  const n={rule:rule.id,layer:rule.layer,title,body:c9Fill(differs?(open?T.openWantedClosed:T.closedWantedOpen):(open?T.open:T.closed),{chord:r.chord,numeral:r.numeral,home:r.home}),si,tool:rule.tool,focus:{bar:r.bars-1},lesson:c9LessonOk(rule.lesson)?rule.lesson:null,pop:differs,state:r.state};
+  /* a plain description is a note in the panel, never a pop-up. Until the pop-up queue reads `pop:false` itself, it is told the note has been seen. */
+  if(!n.pop&&typeof TF_POP!=='undefined'&&TF_POP.seen&&typeof tfPopKey==='function') TF_POP.seen.add(tfPopKey(n));
+  return n; }
+/* what the pop-up queue and the Teacher tab ask for: the notes for one block. The one that may pop up comes last, so it is the one shown. */
+function c9Notices(si){ if(!teachOn()||!CO.d) return []; si=si==null?S.sel:+si; const out=[]; try{ const e=c9EndingNote(si), s=c9SchemaNote(si); if(e&&!e.pop) out.push(e); if(s) out.push(s); if(e&&e.pop) out.push(e); }catch(err){ console.warn('teacher detectors',err); } return out; }
+/* the same findings for the coach's own measure, whole song. score stays null: these two describe, they do not mark. */
+function c9Measure(R){ const L=S.song.sections, sch=[], end=[]; let mS=0; L.forEach((sec,i)=>{ const a=c9Schema(i), b=c9Ending(i); if(a){ mS++; if(a.found) sch.push({si:i,id:a.id,variant:a.variant,name:a.name,block:sec.name}); } if(b) end.push({si:i,state:b.state,block:sec.name}); });
+  R['schema-recognised']={score:null,measured:mS>0,say:sch.length?sch.map(x=>`${x.block}: ${x.name}.`).join(' '):mS?'No named progression in these blocks.':'No chords to read yet.',secs:sch};
+  R['section-ending']={score:null,measured:end.length>0,say:end.length?end.map(x=>`${x.block} ends ${x.state==='open'?'away from home':'at home'}.`).join(' '):'No ending to read yet.',secs:end}; return R; }
+/* which class a Session card has in a Teacher song (data/coach.json, teach.sessionKinds): for the feed's owner to read. A card that fits no row is hidden. */
+function c9SessClass(card){ const T=CO.d&&CO.d.teach; if(!T||!card) return null; const row=(T.sessionKinds||[]).find(r=>r.kind===card.kind&&(!r.match||((r.match.act==null||r.match.act===(card.act||''))&&(r.match.sub==null||new RegExp(r.match.sub).test(card.sub||'')))));
+  return row?{family:row.family,teach:row.teach,until:row.until||null,action:row.action||null,tool:row.tool||null}:{family:null,teach:T.sessionDefault||'hide',until:null,action:null,tool:null}; }
+teachWrap('coachMeasure',f=>function(){ const R=f.apply(this,arguments); if(!teachOn()) return R; try{ c9Measure(R); }catch(e){ console.warn('teacher detectors',e); } return R; });
+TEACH_INIT.push(function c9Init(){ if(typeof tfNoticeReg==='function') tfNoticeReg(c9Notices); });
+/* TEACH:END C9 */
 /* ---------- routing + boot ---------- */
 function route(){
   if(location.hash==='#classroom'){ let last='learn'; try{ last=localStorage.getItem('ss_lesson')||'learn'; }catch(e){} if(!['learn','time','read','play','ear'].includes(last)) last='learn'; history.replaceState(null,'','#'+last); }

@@ -217,3 +217,10 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- C10 -->
 **Teacher: one small pop-up at a time, and the Teacher panel.** In a Teacher song the Session panel becomes the Teacher: what the selected block is for, tools to open, short lessons, and Quiet / Normal / Chatty. When the teacher notices something, one pop-up appears in the corner with Show me, Why? and Not now, and a switch to stop that topic for good. It waits while you record, drag or type, never takes the keyboard, and tidies itself away if you leave it. It never changes your song. Try: turn it to Quiet and back; press Not now three times on one topic and use "Keep telling me". Not yet: the tips themselves come from the detectors, which are a separate piece. Chromium only.
 <!-- end C10 -->
+<!-- C9 -->
+**The teacher notices two things about a block's chords (C9, stage K).**
+- When a block is, from first bar to last, a stock progression (Aeolian shuttle, Dorian shuttle, subtonic shuttle, plagal vamp, Lydian shuttle), a pop-up tells you its name, shows the chords and numerals, and offers the short lesson. Try: in a Teacher song, fill 8 bars with Cm, B♭, A♭, B♭ twice.
+- A note in the Teacher panel says whether the block ends at home or away from home, and names the last chord. It only pops up if it differs from an ending you said you wanted.
+- It stays silent until you have chosen a key, and when it is not sure: an empty or half-filled block, or a near-miss. It never says a choice is bad, and it never changes your song.
+- Checked against 55 hand-built blocks and every song in the style catalogue: no wrong name. Test: `tests/web/teach-detectors.test.js`.
+<!-- end C9 -->
