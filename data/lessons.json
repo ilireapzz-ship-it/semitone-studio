@@ -1,0 +1,296 @@
+{
+ "version": 1,
+ "about": "The two exemplar lessons frozen in G1 (endings, modal-colours), in the D6 shape, for the Content Author to scale. Written fresh by role 4 from the team's notes 03 and 05 and the VERIFY ledger; no sentence, example or exercise is taken from the book. Reference for the facts: Open Music Theory, version 2 (CC BY-SA 4.0); the credit wording waits for the lawyer. Not yet read by role 7 (theory) or role 8 (licence): c is med until they have. Chord codes are offset:quality from the home note and play in the song's own key, so the text names chords by their place in the scale, never by letter.",
+ "lessons": [
+  {
+   "id": "endings",
+   "subject": "harmony",
+   "title": "Endings: open, closed, and how songs close",
+   "stage": "K",
+   "needs": [],
+   "rules": [
+    "section-ending",
+    "closing-signals"
+   ],
+   "steps": [
+    {
+     "say": "Play the last bar of a block and stop there. Does it feel finished, or is it leaning forward? When the last chord is the home chord, the block is closed: it has landed. When it is any other chord, the block is open: it is waiting for what comes next.",
+     "show": "chordRow",
+     "hear": {
+      "ab": [
+       {
+        "label": "Closed: ends on home",
+        "codes": [
+         "0:maj",
+         "5:maj",
+         "7:maj",
+         "0:maj"
+        ]
+       },
+       {
+        "label": "Open: ends away",
+        "codes": [
+         "0:maj",
+         "7:maj",
+         "0:maj",
+         "5:maj"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Musicians call a block's ending its cadence. The firmest one steps onto home from the chord built on the fifth note of the scale, written V. Stop on that fifth chord instead and you get the classic open ending. It sounds like a question.",
+     "show": "chordRow",
+     "hear": {
+      "ab": [
+       {
+        "label": "Lands on home",
+        "codes": [
+         "5:maj",
+         "7:maj",
+         "0:maj",
+         "0:maj"
+        ]
+       },
+       {
+        "label": "Stops on the fifth chord",
+        "codes": [
+         "0:maj",
+         "5:maj",
+         "7:maj",
+         "7:maj"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Pop songs often end a block without that fifth chord. A block can come home from the fourth chord, a softer landing, or from the major chord one whole step below home. And a loop can end away from home every time, so each repeat pulls you back to bar one.",
+     "show": "chordRow",
+     "hear": {
+      "ab": [
+       {
+        "label": "Home from the fourth chord",
+        "codes": [
+         "0:maj",
+         "0:maj",
+         "5:maj",
+         "0:maj"
+        ]
+       },
+       {
+        "label": "Home from a step below",
+        "codes": [
+         "0:maj",
+         "5:maj",
+         "10:maj",
+         "0:maj"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Blocks do different jobs, so they end differently. A pre-chorus often ends open, so the chorus feels like an arrival. Plenty of verses end open too, and hand over to whatever comes next. Neither ending is the better one. Ask what the next block needs: a handover, or a full stop.",
+     "show": "sectionChips"
+    },
+    {
+     "say": "The last block has one more job: letting the listener know the song is over. An ending is heard when a habit your song has taught is broken. Say your chorus has stopped away from home on every pass. Let the final pass land on home, and the listener hears the door close.",
+     "show": "sectionChips"
+    },
+    {
+     "say": "Now your own block. Play its last two bars. Is the final chord home, or away? Does that suit what comes next? To hear the other kind, change the last chord, listen, and keep whichever you prefer.",
+     "show": "chordRow",
+     "try": {
+      "type": "spot-it",
+      "on": "section",
+      "prompt": "Home or away?"
+     }
+    }
+   ],
+   "sandbox": {
+    "key": 0,
+    "mode": "ionian",
+    "codes": [
+     "0:maj",
+     "5:maj",
+     "7:maj",
+     "0:maj"
+    ]
+   },
+   "glossary": [
+    "cadence",
+    "tonic"
+   ],
+   "prov": "OMT",
+   "c": "med",
+   "src": [
+    "OMT v2, Introduction to Form in Popular Music",
+    "OMT v2, Introduction to Harmony, Cadences, and Phrase Endings",
+    "OMT v2, Verse-Chorus Form",
+    "OMT v2, Blues Harmony",
+    "OMT v2, Modal Schemas"
+   ]
+  },
+  {
+   "id": "modal-colours",
+   "subject": "harmony",
+   "title": "Modal colours: shuttles and cadences",
+   "stage": "K",
+   "needs": [],
+   "rules": [
+    "schema-recognised"
+   ],
+   "steps": [
+    {
+     "say": "Some chord loops don't travel. They rock between home and a neighbour, then come straight back. That back-and-forth is called a shuttle. It stays in one place for as long as you loop it. The plainest shuttle uses home and the fourth chord. Which neighbour you choose gives the loop its colour.",
+     "show": "chordRow",
+     "hear": {
+      "codes": [
+       "0:maj",
+       "5:maj",
+       "0:maj",
+       "5:maj"
+      ],
+      "bars": 4
+     }
+    },
+    {
+     "say": "A colour comes from one note, the colour note. Take a major scale and lower its seventh note: now the chord one whole step below home is major. Rock between home and that chord and you hear the Mixolydian colour. That chord, written ♭VII, often does the job the fifth chord does elsewhere.",
+     "show": "keyboard",
+     "hear": {
+      "ab": [
+       {
+        "label": "Plain major",
+        "codes": [
+         "0:maj",
+         "5:maj",
+         "0:maj",
+         "5:maj"
+        ]
+       },
+       {
+        "label": "Lowered seventh: Mixolydian",
+        "codes": [
+         "0:maj",
+         "10:maj",
+         "0:maj",
+         "10:maj"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Now take a major scale and raise its fourth note instead. The chord one whole step above home turns major. That is the Lydian colour, written II. Few songs stay in it for long. A song in major that touches this chord usually cancels it soon after with the ordinary fourth chord.",
+     "show": "keyboard",
+     "hear": {
+      "ab": [
+       {
+        "label": "Lydian shuttle",
+        "codes": [
+         "0:maj",
+         "2:maj",
+         "0:maj",
+         "2:maj"
+        ]
+       },
+       {
+        "label": "Cancelled by the fourth chord",
+        "codes": [
+         "0:maj",
+         "2:maj",
+         "5:maj",
+         "0:maj"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "With a minor home chord there are two common colours. Aeolian is plain natural minor, leaning on the major chords built on its lowered sixth and seventh notes: ♭VI and ♭VII. Dorian raises the sixth note, which turns the fourth chord major. A minor home with a major IV is the Dorian giveaway.",
+     "show": "chordRow",
+     "hear": {
+      "ab": [
+       {
+        "label": "Aeolian shuttle",
+        "codes": [
+         "0:min",
+         "10:maj",
+         "8:maj",
+         "10:maj"
+        ]
+       },
+       {
+        "label": "Dorian shuttle",
+        "codes": [
+         "0:min",
+         "5:maj",
+         "0:min",
+         "5:maj"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "A shuttle circles. A cadence arrives. Play ♭VI, ♭VII, then home, once, and the Aeolian chords become an ending. Writers often make that last home chord major for a moment of triumph. You can borrow a colour for one block; the rest of the song can stay as it is.",
+     "show": "chordRow",
+     "hear": {
+      "ab": [
+       {
+        "label": "Circles",
+        "codes": [
+         "0:min",
+         "10:maj",
+         "8:maj",
+         "10:maj"
+        ]
+       },
+       {
+        "label": "Arrives",
+        "codes": [
+         "8:maj",
+         "10:maj",
+         "0:min",
+         "0:min"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "say": "Now your loop. Is your home chord major or minor? Which chord carries the colour: ♭VII, II, ♭VI, a major IV, or none of them? Does the block circle, or arrive? Naming it changes nothing in your song. It tells you what to reach for when you want more of that colour, or less.",
+     "show": "chordRow",
+     "try": {
+      "type": "spot-it",
+      "on": "section",
+      "prompt": "Major or minor home? Which chord carries the colour?"
+     }
+    }
+   ],
+   "sandbox": {
+    "key": 0,
+    "mode": "aeolian",
+    "codes": [
+     "0:min",
+     "10:maj",
+     "8:maj",
+     "10:maj"
+    ]
+   },
+   "glossary": [
+    "tonic",
+    "colour-note",
+    "mode-mixture"
+   ],
+   "prov": "OMT",
+   "c": "med",
+   "src": [
+    "OMT v2, Modal Schemas",
+    "OMT v2, Blues-Based Schemas"
+   ]
+  }
+ ]
+}

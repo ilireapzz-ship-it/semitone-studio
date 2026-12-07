@@ -211,3 +211,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
 - Nothing in the app changes.
 <!-- end D9 -->
+<!-- D6-exemplars -->
+**Teacher: the first two lessons.** "Endings: open, closed, and how songs close" and "Modal colours: shuttles and cadences", written fresh, six short steps each, about two minutes. They are the pattern for the rest. Not yet checked by the theory reviewer or heard by ear.
+<!-- end D6-exemplars -->
