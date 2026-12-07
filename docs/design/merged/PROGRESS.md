@@ -163,11 +163,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - Nothing about existing songs changes: every old chord code reads and plays as before.
 - To try: type G5 into a bar, or pick Minor blues on the Learn clock.
 <!-- end D1 -->
-<!-- D9 -->
-- A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
-- It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
-- Nothing in the app changes.
-<!-- end D9 -->
 <!-- C2 -->
 - **Teacher mode, the gate and the record.** In a Teacher song, a shortcut can change the song only through one gate, and each accepted shortcut is one Undo step with its own name ("Use 72 BPM", "Start with one block").
 - The song now keeps **a record of how it was made**: every step you take, in order, marked as your own edit, an accepted shortcut, an import or an undo. It is saved with the song (files, Kept songs, autosave; web projects keep it in this browser). It is a plain local list you could edit, so it is a record, not proof.
@@ -188,3 +183,8 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - The one jazz blues that needs two chords in a bar is kept out of the builder until half-bar chords exist.
 - Nothing in the app reads this shelf yet; it arrives with the chord palette.
 <!-- end D3 -->
+<!-- D9 -->
+- A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
+- It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
+- Nothing in the app changes.
+<!-- end D9 -->

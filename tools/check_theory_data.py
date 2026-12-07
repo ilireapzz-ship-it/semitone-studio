@@ -12,6 +12,7 @@ Options:
   --html FILE       the page whose QUAL, MODES and GROOVES are the truth for codes (default web/semitone-studio.html)
   --g1 FILE         G1 registry twin (default tools/g1_registry.json, then data/g1_registry.json, then the team plan folder)
   --omt FILE        the book's text (omt.txt) for the eight-word overlap check; skipped when the file is absent
+  --stage K|1|2     newest shipped stage (default K): lessons.json must hold a record for every registry lesson up to it, and no others are demanded
   --assume-d1       accept the qualities and scales D1 adds ('5'; melodic, bluesmin, bluesmaj) before the page has them
   --require-all     a missing file or a PENDING fix-list item is a failure (use at the end of the build)
   --selftest        inject known faults into the loaded data and show that each one is caught
@@ -166,6 +167,7 @@ def check_schemas(cx, d):
         elif i in cx.galant:
             if r.get('stage') != cx.G1['galantIds']['stage']: rep.fail(f, w, 'galant records are stage 2')
             if 'galant' not in (r.get('families') or []): rep.fail(f, w, "galant records carry family 'galant'")
+            if r.get('lesson') != cx.G1['galantIds'].get('lesson', 'galant-patterns'): rep.fail(f, w, f"galant records teach through {cx.G1['galantIds'].get('lesson', 'galant-patterns')!r}, not {r.get('lesson')!r}")
         L = cx.lessons.get(r.get('lesson'))
         if r.get('lesson') not in cx.lessons: rep.fail(f, w, f"lesson {r.get('lesson')!r} is not a G1 lesson id")
         elif cx.stage_rank[r['stage']] < cx.stage_rank[L['stage']]: rep.fail(f, w, f"ships (stage {r['stage']}) before its lesson {L['id']} (stage {L['stage']})")
@@ -294,9 +296,13 @@ def check_theory(cx, d):
         for p in r.get('props', []):
             if p.get('evid') not in cx.E['evid']: rep.fail(f, w, f"prop evid {p.get('evid')!r}")
             if p.get('rule') and p['rule'] not in cx.rule_ids: rep.fail(f, w, f"prop rule {p['rule']!r} not a G1 rule id")
+    ns = {x['id']: x for x in cx.G1['notSchemas'] if x.get('goesTo', '').endswith('chordFamilies')}
     for r in d.get('chordFamilies', []):
         w = r.get('id', '?'); cx.provcheck(f, r, w)
-        if w not in [x['id'] for x in cx.G1['notSchemas']]: rep.fail(f, w, 'chordFamilies id not in G1 notSchemas')
+        t = cx.G1.get('aliases', {}).get(w, w)
+        if w != t: rep.warn(f, w, f'old id: G1 renamed it to {t!r} (alias accepted); use the new id')
+        if t not in ns: rep.fail(f, w, 'chordFamilies id not in G1 notSchemas'); continue
+        if r.get('roots') != ns[t].get('roots'): rep.fail(f, w, f"roots {r.get('roots')} differ from G1 {ns[t].get('roots')}")
     cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
 
 def check_briefs(cx, d, schemas):
@@ -333,50 +339,164 @@ def check_briefs(cx, d, schemas):
             if blk in c: cx.provcheck(f, c[blk], f'{w}.{blk}', need_src=False)
     cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
 
-def check_lessons(cx, d):
+def hear_codes(cx, f, w, h):
+    """hear is {codes:[...], bars?} | {groove:id} | {ab:[{label,codes},{label,codes}]}: stock material, playback only"""
+    if not isinstance(h, dict): cx.rep.fail(f, w, 'hear must be an object'); return
+    if 'codes' in h:
+        if not set(h) <= {'codes', 'bars'}: cx.rep.fail(f, w, 'hear {codes} allows only codes and bars')
+        for c in h['codes']: cx.code(f, w + '.hear', c)
+        if 'bars' in h and not (isinstance(h['bars'], int) and h['bars'] > 0): cx.rep.fail(f, w, 'hear.bars must be a positive integer')
+    elif 'groove' in h:
+        if set(h) != {'groove'}: cx.rep.fail(f, w, 'hear {groove} allows only groove')
+        if cx.GROOVES and h['groove'] not in cx.GROOVES: cx.rep.fail(f, w, f"groove {h['groove']!r} is not a GROOVES id in the page")
+    elif 'ab' in h:
+        ab = h['ab']
+        if set(h) != {'ab'} or not isinstance(ab, list) or len(ab) != 2: cx.rep.fail(f, w, 'hear.ab must be exactly two {label, codes} options'); return
+        for k, o in enumerate(ab):
+            if not (isinstance(o, dict) and o.get('label') and isinstance(o.get('codes'), list) and o['codes']): cx.rep.fail(f, w, f'hear.ab[{k}] needs label and codes'); continue
+            for c in o['codes']: cx.code(f, w + f'.hear.ab[{k}]', c)
+    else: cx.rep.fail(f, w, 'hear must hold codes, groove or ab')
+
+def check_lessons(cx, d, stage):
     f, rep = 'lessons.json', cx.rep
-    ids = [x.get('id') for x in d.get('lessons', [])]
-    reg = [x['id'] for x in cx.G1['lessons']]
-    for i in reg:
-        if i not in ids: rep.fail(f, i, 'G1 lesson has no record')
-    for L in d.get('lessons', []):
+    items = d.get('lessons')
+    if not isinstance(items, list): rep.fail(f, 'top', 'lessons must be a list'); return
+    reg = {x['id']: x for x in cx.G1['lessons']}
+    ids = [x.get('id') for x in items]
+    if len(set(ids)) != len(ids): rep.fail(f, 'ids', 'duplicate lesson ids')
+    shipped = [i for i, x in reg.items() if cx.stage_rank[x['stage']] <= cx.stage_rank[stage]]
+    for i in shipped:
+        if i not in ids: rep.fail(f, i, f'lesson has stage {reg[i]["stage"]}, which has shipped (--stage {stage}), but the file has no record')
+    for L in items:
         w = L.get('id', '?')
         if w not in reg: rep.fail(f, w, 'id not in G1'); continue
+        g = reg[w]
+        for k in ('subject', 'title', 'stage'):
+            if L.get(k) != g[k]: rep.fail(f, w, f'{k} {L.get(k)!r} differs from G1 {g[k]!r}')
         if L.get('subject') not in cx.E['subject']: rep.fail(f, w, 'subject')
+        for k in ('needs', 'rules', 'steps', 'sandbox', 'glossary'):
+            if k not in L: rep.fail(f, w, f'missing key {k}')
         for n in L.get('needs', []):
             if n not in reg: rep.fail(f, w, f'needs {n!r} not a lesson id')
-            elif cx.stage_rank[cx.lessons[n]['stage']] > cx.stage_rank[cx.lessons[w]['stage']]: rep.fail(f, w, f'needs {n} which ships later')
+            elif cx.stage_rank[reg[n]['stage']] > cx.stage_rank[g['stage']]: rep.fail(f, w, f'needs {n} which ships later')
+            elif n not in ids and cx.stage_rank[reg[n]['stage']] <= cx.stage_rank[stage]: rep.fail(f, w, f'needs {n}, which has no record')
         for r in L.get('rules', []):
             if r not in cx.rule_ids: rep.fail(f, w, f'rule {r!r} not a G1 rule id')
-        for k, s in enumerate(L.get('steps', [])):
-            if s.get('show') and s['show'] not in cx.E['show']: rep.fail(f, w, f"step {k + 1}: show {s['show']!r}")
-            if s.get('try') and s['try'] not in cx.E['try'] and s['try'] != 'label-your-blocks': rep.fail(f, w, f"step {k + 1}: try {s['try']!r}")
+        sb = L.get('sandbox')
+        if sb is not None:
+            if not (isinstance(sb, dict) and isinstance(sb.get('key'), int) and 0 <= sb['key'] < 12 and sb.get('mode') in cx.MODES and isinstance(sb.get('codes'), list) and sb['codes']):
+                rep.fail(f, w, 'sandbox must be {key 0-11, mode a MODES id, codes:[...]} or null')
+            else:
+                for c in sb['codes']: cx.code(f, w + '.sandbox', c)
+        steps = L.get('steps') or []
+        if not 3 <= len(steps) <= 6: rep.fail(f, w, f'{len(steps)} steps; a lesson has 3 to 6')
+        need_sb = False
+        for k, s in enumerate(steps):
+            ww = f'{w} step {k + 1}'
+            if not isinstance(s.get('say'), str) or not s['say'].strip(): rep.fail(f, ww, 'say is required'); continue
+            n = len(re.findall(r"[A-Za-z0-9\u2019'\u266d{}?\u25b6]+", s['say']))
+            if n > 60: rep.fail(f, ww, f'say is {n} words; at most 60')
+            if not set(s) <= {'say', 'show', 'hear', 'try'}: rep.fail(f, ww, f'unexpected keys {sorted(set(s) - {"say", "show", "hear", "try"})}')
+            if s.get('show') and s['show'] not in cx.E['show']: rep.fail(f, ww, f"show {s['show']!r} not in {cx.E['show']}")
+            if 'hear' in s: hear_codes(cx, f, ww, s['hear'])
+            if 'try' in s:
+                t = s['try']
+                if not isinstance(t, dict): rep.fail(f, ww, 'try must be an object {type, on, prompt}, never a bare string'); continue
+                if set(t) != {'type', 'on', 'prompt'}: rep.fail(f, ww, f'try keys must be type, on, prompt (got {sorted(t)})')
+                if t.get('type') not in cx.E['try']: rep.fail(f, ww, f"try.type {t.get('type')!r} not in {cx.E['try']}")
+                if t.get('on') not in ('section', 'sandbox'): rep.fail(f, ww, f"try.on {t.get('on')!r} must be section or sandbox")
+                if not isinstance(t.get('prompt'), str) or not t['prompt'].strip(): rep.fail(f, ww, 'try.prompt is required')
+                if t.get('on') == 'section': need_sb = True
+                if t.get('on') == 'sandbox' and sb is None: rep.fail(f, ww, 'try on the sandbox but the lesson has no sandbox')
+        if steps and 'try' not in steps[-1]: rep.fail(f, w, 'the last step needs a try')
+        if need_sb and sb is None: rep.fail(f, w, "try.on 'section' falls back to the sandbox, so the lesson needs one")
         cx.provcheck(f, L, w)
     cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
 
 def check_glossary(cx, d):
     f, rep = 'glossary.json', cx.rep
+    items = next((d[k] for k in ('terms', 'glossary', 'entries') if isinstance(d.get(k), list)), None)
+    if items is None: rep.fail(f, 'top', 'no list of terms (expected terms, glossary or entries)'); return
     anchors = {a['id']: a['lesson'] for a in cx.G1['glossaryAnchors']}
-    items = d.get('terms') or d.get('glossary') or []
     ids = [x.get('id') for x in items]
+    if len(set(ids)) != len(ids): rep.fail(f, 'ids', 'duplicate ids')
     for a in anchors:
         if a not in ids: rep.fail(f, a, 'G1 glossary anchor has no entry')
     for x in items:
         w = x.get('id', '?')
+        if not KEBAB.match(str(w)): rep.fail(f, w, 'id is not kebab-case')
+        for k in ('term', 'short', 'aka', 'lesson', 'stage'):
+            if k not in x: rep.fail(f, w, f'missing key {k}')
+        if not isinstance(x.get('aka', []), list): rep.fail(f, w, 'aka must be a list')
+        if isinstance(x.get('short'), str) and len(re.findall(r'[.?!](\s|$)', x['short'])) > 1: rep.fail(f, w, 'short is one sentence')
         if w in anchors and x.get('lesson') != anchors[w]: rep.fail(f, w, f"lesson {x.get('lesson')!r} differs from G1 anchor {anchors[w]!r}")
-        if x.get('lesson') and x['lesson'] not in cx.lessons: rep.fail(f, w, 'lesson not in G1')
+        if x.get('lesson') is not None and x.get('lesson') not in cx.lessons: rep.fail(f, w, 'lesson not in G1')
+        if x.get('stage') not in cx.E['stage']: rep.fail(f, w, f"stage {x.get('stage')!r}")
         cx.provcheck(f, x, w, need_src=False)
     cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
 
-def check_flow(cx, d):
-    f, rep = 'teach-flow.json', cx.rep
+STEP_REQ = {'id', 'playerStep', 'title', 'enter', 'done', 'whatNext', 'next', 'tools', 'lessons', 'ask', 'stage', 'prov'}
+STEP_OPT = {'enterTitle', 'variants', 'chatty', 'doneSay', 'buttons'}
+
+def check_flow(cx, d, stage):
+    f, rep, G = 'teach-flow.json', cx.rep, cx.G1
+    for k in ('firstRun', 'steps', 'labels', 'jobs', 'askMenu', 'topics', 'small'):
+        if k not in d: rep.fail(f, 'top', f'missing table {k}')
+    tools = {t['key'] for t in G['toolKeys']}
+    def tool_ok(t, w):
+        if t in tools: return
+        m = re.match(r'^lesson:(.+)$', t or '')
+        if m and m.group(1) in cx.lessons: return
+        rep.fail(f, w, f'tool {t!r} is not a G1 tool key')
+    acts = {a['id'] for a in G['teachActs']}
+    conds = set(cx.E['doneTest']) | set(cx.E['state'])
+    def cond_ok(c, w):
+        if c.lstrip('!') not in conds: rep.fail(f, w, f'condition {c!r} is not a done-test or state id')
+    fr = d.get('firstRun') or {}
+    if fr.get('where') not in G['flowSteps']: rep.fail(f, 'firstRun', f"where {fr.get('where')!r} is not a flow step")
     steps = d.get('steps') or []
+    ids = [s.get('id') for s in steps]
+    order = [x for x in G['flowSteps'] if x in ids]
+    if ids != order: rep.fail(f, 'steps', f'step ids must follow the registry order {G["flowSteps"]}; got {ids}')
     for s in steps:
-        i = s.get('id') if isinstance(s, dict) else s
-        if i not in cx.G1['flowSteps']: rep.fail(f, str(i), 'flow step not in G1 flowSteps')
-        if isinstance(s, dict):
-            if s.get('tool') and s['tool'] not in [t['key'] for t in cx.G1['toolKeys']]: rep.fail(f, str(i), f"tool {s['tool']!r} not a G1 tool key")
-            if s.get('lesson') and s['lesson'] not in cx.lessons: rep.fail(f, str(i), 'lesson not in G1')
+        w = s.get('id', '?')
+        if w not in G['flowSteps']: rep.fail(f, w, 'step id not in G1 flowSteps'); continue
+        for k in STEP_REQ - set(s): rep.fail(f, w, f'missing key {k}')
+        for k in set(s) - STEP_REQ - STEP_OPT: rep.fail(f, w, f'unexpected key {k}')
+        if s.get('stage') not in cx.E['stage']: rep.fail(f, w, f"stage {s.get('stage')!r}")
+        if s.get('playerStep') is not None and s.get('playerStep') not in range(1, 7): rep.fail(f, w, 'playerStep must be 1-6 or null')
+        dn = s.get('done') or {}
+        if dn.get('test') not in cx.E['doneTest']: rep.fail(f, w, f"done.test {dn.get('test')!r} not in the doneTest enum")
+        nxt = s.get('next')
+        if nxt is None:
+            if w != 'package': rep.fail(f, w, 'next may be null on package only')
+        elif nxt not in G['flowSteps']: rep.fail(f, w, f'next {nxt!r} is not a flow step')
+        for t in s.get('tools') or []: tool_ok(t, w)
+        for l in s.get('lessons') or []:
+            if l not in cx.lessons: rep.fail(f, w, f'lesson {l!r} not in G1')
+        for b in s.get('buttons') or []:
+            if b.get('act') not in acts: rep.fail(f, w, f"button act {b.get('act')!r} is not a G1 teach action")
+        for k in ('job', 'style', 'notices'):
+            if not isinstance((s.get('ask') or {}).get(k), bool): rep.fail(f, w, f'ask.{k} must be a boolean')
+        for v in s.get('variants') or []:
+            for c in v.get('when', []): cond_ok(c, w + ' variant')
+        wn = s.get('whatNext') or []
+        if not wn: rep.fail(f, w, 'whatNext is empty')
+        else:
+            if wn[-1].get('when') != []: rep.fail(f, w, 'the last whatNext entry needs when: [] so there is always an answer')
+            for e in wn:
+                for c in e.get('when', []): cond_ok(c, w + ' whatNext')
+                if e.get('tool'): tool_ok(e['tool'], w + ' whatNext')
+                if e.get('alt') and e['alt'].get('tool'): tool_ok(e['alt']['tool'], w + ' whatNext.alt')
+    for k in (d.get('jobs') or {}):
+        if k not in SECTION_TYPES and k not in [r['id'] for r in G['sectionRoles']]: rep.fail(f, 'jobs', f'key {k!r} is not a section type or role id')
+    for k in (d.get('topics') or {}):
+        if k not in cx.rule_ids: rep.fail(f, 'topics', f'key {k!r} is not a G1 rule id')
+    for e in d.get('askMenu') or []: tool_ok(e.get('tool'), 'askMenu')
+    if stage == 'K':
+        kset = [x for x in G['flowSteps'] if x in ('switch', 'brief', 'planner', 'write.chords')]
+        have = [x for x in ids if x in kset]
+        if have != kset: rep.fail(f, 'steps', f'stage K needs the steps {kset}; has {ids}')
     cx.text_scan(f, {k: v for k, v in d.items() if k != 'about'})
 
 # ---------------------------------------------------------------- fix list 5.5
@@ -424,10 +544,11 @@ def fixlist(cx, files, page_text, assume_d1):
     cf = {x.get('id'): x for x in T.get('chordFamilies', [])} if T else {}
     pent_in_schemas = [i for i in S if 'pentatonic' in i]
     if pent_in_schemas: add(7, 'FAIL', f'pentatonic records must stay out of schemas.json: {pent_in_schemas}')
-    elif not cf: add(7, 'PENDING' if T else 'PENDING', 'pentatonic chord families not in schemas.json (PASS part); theory.json chordFamilies not present yet: second set must read [0,3,5,8,10] (ledger P-PENTA)')
+    elif not cf: add(7, 'PENDING' if T else 'PENDING', 'pentatonic chord families not in schemas.json (PASS part); theory.json chordFamilies not present yet: pentatonic-flat6-roots must read [0,3,5,8,10] (ledger P-PENTA)')
     else:
-        a, b = cf.get('pentatonic-minor-roots'), cf.get('pentatonic-major-roots')
-        need(7, bool(a and b and a.get('roots') == [0, 3, 5, 7, 10] and b.get('roots') == [0, 3, 5, 8, 10]), 'chordFamilies roots [0,3,5,7,10] and [0,3,5,8,10]')
+        al = cx.G1.get('aliases', {}); cf = {al.get(k, k): v for k, v in cf.items()}
+        a, b = cf.get('pentatonic-minor-roots'), cf.get('pentatonic-flat6-roots')
+        need(7, bool(a and b and a.get('roots') == [0, 3, 5, 7, 10] and b.get('roots') == [0, 3, 5, 8, 10]), 'chordFamilies roots [0,3,5,7,10] and [0,3,5,8,10] (ids pentatonic-minor-roots, pentatonic-flat6-roots)')
     # 8 devices / role tag
     sp = {x.get('id'): x for x in T.get('sectionProps', [])} if T else {}
     need(8, None if not sp else any(x.get('role') == 'post-chorus' for x in sp.values()), 'post-chorus carried as a role tag on a chorus section')
@@ -541,7 +662,7 @@ FILE_NAMES = {'theory': 'theory.json', 'schemas': 'schemas.json', 'styleBriefs':
 def song_titles(data_dir):
     t = set()
     for fn, pick in (('progressions.json', lambda d: [s.get('song') for v in d.get('profiles', {}).values() for s in v]),
-                     ('style-library.json', lambda d: [s.get('song') for p in d.get('profiles', []) for s in p.get('songsAnalysed', [])])):
+                     ('style-library.json', lambda d: [y for p in d.get('profiles', []) for s in p.get('songsAnalysed', []) for y in (s.get('song'), s.get('album'))])):
         p = os.path.join(data_dir, fn)
         if os.path.exists(p):
             try:
@@ -571,9 +692,9 @@ def run(args, quiet=False):
     if 'galant' in files: check_galant_side(cx, files['galant'], schemas)
     if 'theory' in files: check_theory(cx, files['theory'])
     if 'styleBriefs' in files: check_briefs(cx, files['styleBriefs'], schemas)
-    if 'lessons' in files: check_lessons(cx, files['lessons'])
+    if 'lessons' in files: check_lessons(cx, files['lessons'], args.stage)
     if 'glossary' in files: check_glossary(cx, files['glossary'])
-    if 'teachFlow' in files: check_flow(cx, files['teachFlow'])
+    if 'teachFlow' in files: check_flow(cx, files['teachFlow'], args.stage)
     for k in ('theory', 'styleBriefs', 'lessons', 'glossary', 'teachFlow'):
         if k in files and (not isinstance(files[k].get('about'), str) or not files[k]['about'].strip()): rep.fail(FILE_NAMES[k], 'top', 'about (credit line) missing')
         if k in files and files[k].get('version') != 1: rep.fail(FILE_NAMES[k], 'top', 'version must be 1')
@@ -639,18 +760,93 @@ def selftest(args):
         rr = R(); overlap({'schemas': d}, g8, g5, rr)
         hit = [x for x in rr.rows if x[0] == 'FAIL' and 'eight-word' in x[3]]
         lines.append(f"  {'caught' if hit else 'MISSED':8} twelve words copied from the book into a note   -> {hit[0][3][:80] if hit else ''}")
-        ok = ok and bool(hit); faults.append(None)
+        ok = ok and bool(hit)
     rep = R(); check_schemas(Ctx(G1, QUAL, MODES, GROOVES, rep, titles), copy.deepcopy(base))
     clean = rep.n('FAIL') == 0
     lines.append(f"  {'clean' if clean else 'NOT CLEAN'}    unmodified schemas.json gives {rep.n('FAIL')} FAIL")
-    print('SELFTEST (faults injected into a copy of schemas.json)'); print('\n'.join(lines))
-    print(f"selftest: {sum(1 for l in lines if l.strip().startswith('caught'))}/{len(faults)} faults caught; {'OK' if ok and clean else 'FAILED'}")
+    # lessons.json and teach-flow.json: valid fixtures built from G1's own example and flow step list, then faults
+    L0, F0 = fixtures(G1)
+    def run_l(d, stage='K'):
+        rr = R(); check_lessons(Ctx(G1, QUAL, MODES, GROOVES, rr, titles), d, stage); return rr
+    def run_f(d):
+        rr = R(); check_flow(Ctx(G1, QUAL, MODES, GROOVES, rr, titles), d, 'K'); return rr
+    for nm, rr in (('lessons fixture', run_l(L0)), ('flow fixture', run_f(F0))):
+        c = rr.n('FAIL') == 0; clean = clean and c
+        lines.append(f"  {'clean' if c else 'NOT CLEAN'}    unmodified {nm} gives {rr.n('FAIL')} FAIL" + ('' if c else ' ' + str([x[2:] for x in rr.rows if x[0] == 'FAIL'][:2])))
+    def ls(fn): d = copy.deepcopy(L0); fn(d, d['lessons'][0]); return d
+    lfaults = [
+        ('try is a bare string', lambda d, L: L['steps'][-1].__setitem__('try', 'spot-it'), 'must be an object'),
+        ('try type not in the enum', lambda d, L: L['steps'][-1]['try'].__setitem__('type', 'quiz'), 'try.type'),
+        ('try.on neither section nor sandbox', lambda d, L: L['steps'][-1]['try'].__setitem__('on', 'song'), 'try.on'),
+        ('last step has no try', lambda d, L: L['steps'][-1].pop('try'), 'last step needs a try'),
+        ('try on section, no sandbox', lambda d, L: L.__setitem__('sandbox', None), 'sandbox'),
+        ('seven steps', lambda d, L: L['steps'].extend([copy.deepcopy(L['steps'][0])] * 4), 'steps; a lesson has 3 to 6'),
+        ('step over 60 words', lambda d, L: L['steps'][0].__setitem__('say', ' '.join(['word'] * 61)), 'at most 60'),
+        ('chord code in hear does not parse', lambda d, L: L['steps'][0]['hear']['ab'][0]['codes'].__setitem__(0, 'IV'), 'does not parse'),
+        ('unknown quality inside hear', lambda d, L: L['steps'][0]['hear']['ab'][1]['codes'].__setitem__(1, '7:wobble'), 'QUAL key'),
+        ('hear.ab with one option', lambda d, L: L['steps'][0]['hear']['ab'].pop(), 'exactly two'),
+        ('hear groove not in GROOVES', lambda d, L: L['steps'][0].__setitem__('hear', {'groove': 'no-such-groove'}), 'GROOVES'),
+        ('sandbox code bad', lambda d, L: L['sandbox']['codes'].__setitem__(0, '0:zzz'), 'QUAL key'),
+        ('sandbox mode not in MODES', lambda d, L: L['sandbox'].__setitem__('mode', 'wobbly'), 'sandbox must be'),
+        ('show not in enum', lambda d, L: L['steps'][0].__setitem__('show', 'hologram'), 'show'),
+        ('banned word in say', lambda d, L: L['steps'][1].__setitem__('say', 'You should end on home.'), 'banned word'),
+        ('lesson id not in G1', lambda d, L: L.__setitem__('id', 'no-such-lesson'), 'not in G1'),
+        ('title differs from G1', lambda d, L: L.__setitem__('title', 'Something else'), 'title'),
+        ('rule id not in G1', lambda d, L: L['rules'].append('no-such-rule'), 'rule'),
+        ('shipped lesson missing', lambda d, L: d['lessons'].pop(1), 'has shipped'),
+    ]
+    for name, fn, expect in lfaults:
+        rr = run_l(ls(fn)); hit = [r for r in rr.rows if r[0] == 'FAIL' and expect.lower() in r[3].lower()]
+        if not hit: ok = False
+        lines.append(f"  {'caught' if hit else 'MISSED':8} lessons: {name}" + (f'   -> {hit[0][3][:80]}' if hit else ''))
+    def fs(fn): d = copy.deepcopy(F0); fn(d, d['steps']); return d
+    ffaults = [
+        ('next null on a step other than package', lambda d, S: S[0].__setitem__('next', None), 'package only'),
+        ('next is not a step', lambda d, S: S[0].__setitem__('next', 'nowhere'), 'not a flow step'),
+        ('done test not in the enum', lambda d, S: S[1]['done'].__setitem__('test', 'has-vibes'), 'doneTest'),
+        ('condition unknown', lambda d, S: S[1]['whatNext'].insert(0, {'when': ['!no-such-state'], 'say': 'Hi.', 'tool': 'brief'}), 'condition'),
+        ('last whatNext has a condition', lambda d, S: S[1]['whatNext'][-1].__setitem__('when', ['brief-seen']), 'when: []'),
+        ('tool not a G1 key', lambda d, S: S[1]['tools'].append('hammer'), 'tool'),
+        ('lesson not in G1', lambda d, S: S[1]['lessons'].append('no-such-lesson'), 'not in G1'),
+        ('steps out of order', lambda d, S: S.reverse(), 'registry order'),
+        ('missing key', lambda d, S: S[2].pop('ask'), 'missing key'),
+        ('button act not a teach action', lambda d, S: S[0].__setitem__('buttons', [{'label': 'Go', 'act': 'no.such.act'}]), 'teach action'),
+        ('banned word in an enter line', lambda d, S: S[2]['enter'].append('That chord is a mistake.'), 'banned word'),
+        ('topic key not a rule id', lambda d, S: d.__setitem__('topics', {'no-such-rule': 'x'}) if isinstance(d, dict) else None, None),
+    ]
+    for name, fn, expect in ffaults[:-1]:
+        d = fs(fn); rr = run_f(d); hit = [r for r in rr.rows if r[0] == 'FAIL' and expect.lower() in r[3].lower()]
+        if not hit: ok = False
+        lines.append(f"  {'caught' if hit else 'MISSED':8} flow: {name}" + (f'   -> {hit[0][3][:80]}' if hit else ''))
+    d = copy.deepcopy(F0); d['topics'] = {'no-such-rule': 'x'}; rr = run_f(d); hit = [r for r in rr.rows if r[0] == 'FAIL' and 'G1 rule id' in r[3]]
+    if not hit: ok = False
+    lines.append(f"  {'caught' if hit else 'MISSED':8} flow: topics key not a rule id" + (f'   -> {hit[0][3][:80]}' if hit else ''))
+    d = copy.deepcopy(F0); d['firstRun']['where'] = 'nowhere'; rr = run_f(d); hit = [r for r in rr.rows if r[0] == 'FAIL' and 'firstRun' in r[2]]
+    if not hit: ok = False
+    lines.append(f"  {'caught' if hit else 'MISSED':8} flow: firstRun.where not a step" + (f'   -> {hit[0][3][:80]}' if hit else ''))
+    print('SELFTEST (faults injected into schemas.json, and into lessons and flow fixtures built from the registry)'); print('\n'.join(lines))
+    total = sum(1 for l in lines if l.strip().startswith(('caught', 'MISSED')))
+    print(f"selftest: {sum(1 for l in lines if l.strip().startswith('caught'))}/{total} faults caught; {'OK' if ok and clean else 'FAILED'}")
     return ok and clean
+
+def fixtures(G1):
+    ex = copy.deepcopy(G1['shapes']['D6 lessons.json']['example'])
+    reg = {x['id']: x for x in G1['lessons']}
+    second = copy.deepcopy(ex); k = next(i for i, x in reg.items() if x['stage'] == 'K' and i != ex['id'])
+    second.update(id=k, subject=reg[k]['subject'], title=reg[k]['title'], stage='K')
+    L = {'version': 1, 'about': 'fixture', 'lessons': [ex, second]}
+    steps = []
+    fs = G1['flowSteps']
+    for n, i in enumerate(fs):
+        steps.append({'id': i, 'playerStep': None, 'title': 'Step', 'enter': ['A line.'], 'done': {'test': 'always'}, 'whatNext': [{'when': [], 'say': 'Go on.', 'tool': 'brief'}],
+                      'next': fs[n + 1] if n + 1 < len(fs) else None, 'tools': ['brief'], 'lessons': [], 'ask': {'job': False, 'style': False, 'notices': False}, 'stage': 'K', 'prov': 'PRACTICE'})
+    F = {'version': 1, 'about': 'fixture', 'firstRun': {'title': 'Hello.', 'say': ['Hi.'], 'where': 'brief'}, 'steps': steps, 'labels': {}, 'jobs': {}, 'askMenu': [{'label': 'Brief', 'tool': 'brief'}], 'topics': {}, 'small': {}}
+    return L, F
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--data', default='data'); ap.add_argument('--html', default='web/semitone-studio.html'); ap.add_argument('--g1')
-    ap.add_argument('--omt', default='/home/claude/omt/omt.txt'); ap.add_argument('--assume-d1', action='store_true'); ap.add_argument('--require-all', action='store_true'); ap.add_argument('--selftest', action='store_true')
+    ap.add_argument('--stage', default='K', choices=['K', '1', '2'], help='the newest stage that has shipped: lessons.json must hold every lesson up to it'); ap.add_argument('--omt', default='/home/claude/omt/omt.txt'); ap.add_argument('--assume-d1', action='store_true'); ap.add_argument('--require-all', action='store_true'); ap.add_argument('--selftest', action='store_true')
     a = ap.parse_args()
     if a.selftest: sys.exit(0 if selftest(a) else 1)
     rep, cx, status, fx, files = run(a)
