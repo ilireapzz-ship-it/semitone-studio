@@ -24,10 +24,12 @@ const {chromium}=require('playwright'); const url='file://'+(process.env.SEMITON
  await p.evaluate(P=>{ TL.pick=P.slice(); tagRender(); },PICK);
  // Start, then the planner
  const n0=await p.evaluate(()=>{ histCheck(true); return H.past.length; }); await p.click('#tchStart'); await p.waitForTimeout(400);
- const a=await p.evaluate(n0=>({on:teachOn(), cls:document.body.classList.contains('teach-on'), tagClosed:$('#tagView').hidden, plan:!$('#tchPlan').hidden, steps:H.past.length-n0, top:H.past[H.past.length-1].label, teach:S.teach, secs:S.song.sections.map(s=>s.type+':'+s.bars).join(), tags:S.tags, fill:!!($('#drFill')&&$('#drFill').offsetParent)}),n0);
+ const a=await p.evaluate(n0=>({on:teachOn(), cls:document.body.classList.contains('teach-on'), tagClosed:$('#tagView').hidden, plan:!$('#tchPlan').hidden, brief:!!($('#tfBrief')&&!$('#tfBrief').hidden), steps:H.past.length-n0, top:H.past[H.past.length-1].label, teach:S.teach, secs:S.song.sections.map(s=>s.type+':'+s.bars).join(), tags:S.tags, fill:!!($('#drFill')&&$('#drFill').offsetParent)}),n0);
  ok(a.on&&a.cls&&a.tagClosed,'Start opens a Teacher song and closes the Style screen'); ok(a.steps===1&&a.top==='Start with the teacher','it is one undo step, labelled: '+a.top);
  ok(a.secs==='verse:8'&&a.teach.layout===false&&a.teach.cards[0]==='hazy-slow'&&JSON.stringify(a.tags)===JSON.stringify(PICK),'one empty 8-bar block, the tags kept as references, layout not chosen yet: '+JSON.stringify(a.teach));
- ok(a.plan&&!a.fill,'the planner opens, and Fill in is not on screen');
+ ok((a.brief||a.plan)&&!(a.brief&&a.plan)&&!a.fill,'one first screen opens (the Style Brief where it is installed, by the lead\'s ruling styles come first; else the planner), and Fill in is not on screen');
+ // the planner is the next step after the Brief: open it the way the teacher does when the Brief was first
+ await p.evaluate(()=>{ if($('#tchPlan').hidden){ if(typeof tfBriefClose==='function') tfBriefClose(); teachPlanOpen(); } }); await p.waitForTimeout(150);
  await p.click('#tchPlanOne'); await p.waitForTimeout(300);
  const pl=await p.evaluate(n0=>({closed:$('#tchPlan').hidden, layout:S.teach.layout, steps:H.past.length-n0, top:H.past[H.past.length-1].label, secs:S.song.sections.length}),n0);
  ok(pl.closed&&pl.layout===true&&pl.steps===2&&pl.top==='Start with one block'&&pl.secs===1,'"Start with one block" keeps the one block, marks the layout chosen, and is one more labelled undo step');

@@ -15900,7 +15900,7 @@ const TEACH_TXT={switchRender:'Semitone writes it',switchTeach:'I write it, with
   startSong1:'One empty 8-bar block. You lay out the rest after the Brief',startSong2:'A plain starting key and tempo, shown as not chosen yet',startYours1:'Key, mode and tempo',startYours2:'The layout of the song',startYours3:'Every chord, note, word and beat',
   startSilent1:'Bass, drums and fills',startSilent2:'Any change to how your chords are played',startFoot:'Nothing is written for you. The song you have open is kept, and Undo brings it back.',noCard:'none yet for these tags; the teacher still works',
   plannerTitle:'Lay out your song',plannerSay:'Start with one empty block. You can add, remove, rename and move blocks at any time.',plannerHeadHint:'Every block starts empty.',plannerAcceptOne:'Start with one block',panelTitle:'Teacher',plannerBack:'← Back',plannerKept:'One empty block. Add more whenever you like.',useTempo:'Use {bpm} BPM',useMode:'Use {mode}',
-  started:'A blank song and a teacher. Nothing is written for you.',off:'That would write music for you, so it is switched off while you write with the teacher.',offWhy:'Off while you write with the teacher: it writes music for you',needTag:'Pick a style tag first.',noOrch:'The teacher works on songs for now, not on orchestral cues.',busy:'Stop playing or recording first, then try again.',later:'That choice arrives in a later version.'};
+  started:'A blank song and a teacher. Nothing is written for you.',off:'That would write music for you, so it is switched off while you write with the teacher.',offWhy:'Off while you write with the teacher: it writes music for you',needTag:'Pick a style tag first.',noOrch:'The teacher works on songs for now, not on orchestral cues.',busy:'Stop playing or recording first, then try again.',later:'That choice arrives in a later version.',reviewFirst:'One thing worth a look first',reviewNote:'Scores compare your song with its style and length. A low score means it’s worth a look, and no more than that.',reviewTags:'Your producer tag',reviewTagsSay:'what the producer tag you picked leans towards',reviewTagsNone:'none picked'};
 function teachTxt(k,vals){ let s=TEACH_TXT[k]||''; try{ const F=document.getElementById('teachFlow')?libJSON('teachFlow'):null; if(F){ const v=(F.labels||{})[k]!=null?F.labels[k]:(F.small||{})[k]; if(typeof v==='string') s=v; } }catch(e){} Object.entries(vals||{}).forEach(([a,b])=>{ s=s.split('{'+a+'}').join(String(b)); }); return s; }
 
 /* ---- is this a Teacher song? Not on the new-song page: there the song is still Semitone's to write (lead's ruling R1) ---- */
@@ -15968,7 +15968,28 @@ teachWrap('energyMul',f=>function(){ if(!TEACH.play) return f.apply(this,argumen
 ['scheduleBar','buildMidi','drumPerf'].forEach(n=>teachWrap(n,f=>function(){ if(!teachSong()) return f.apply(this,arguments); TEACH.play++; try{ return f.apply(this,arguments); } finally{ TEACH.play--; } }));
 
 /* ---- the Session feed and the A&R check describe; they do not offer to write (plan 4.6) ---- */
-function teachSessFilter(L){ return (L||[]).filter(x=>x&&!['pro','emo','ref'].includes(x.kind)&&(x.kind==='teach'||!/^(Try|Write|Fix|Apply|Copy)$/i.test(x.act||''))); }
+function teachSessFilter(L){ return (L||[]).filter(x=>x&&!(x.act==='Review'&&!teachReviewReady())&&!['pro','emo','ref'].includes(x.kind)&&(x.kind==='teach'||!/^(Try|Write|Fix|Apply|Copy)$/i.test(x.act||''))); }
+/* ---- the coach's own pages in a Teacher song (role 8's return, 7 Dec 2026; rulings 13 and 14) ----
+   An artist, an album or a producer is only ever the player's own tag: it is never named as the authority behind advice. The
+   tags still weigh the rules exactly as before; in a Teacher song only the words change. Advice is credited to one of the four
+   layers ("Common in <card> (hint)" for the style), the Review page has no producer voice, no "change the producer" panel and no
+   line about catalogue norms, and its heading and footnote use the teacher's words. The "Review the whole song" card stays out
+   of the feed until the flow reaches the review step (not in stage K). An ordinary song is untouched: every wrap passes through. */
+function teachReviewReady(){ if(TEACH.stage==='K') return false; try{ const st=typeof tfFlowCurrent==='function'?tfFlowCurrent():null; return !!st&&(st.id==='review'||st.id==='package'); }catch(e){ return false; } }
+function teachLayerText(layer){ const c=S.teach&&S.teach.cards&&S.teach.cards[0], D=typeof CO!=='undefined'&&CO.d&&CO.d.teach&&CO.d.teach.layerLabels||{}, base={classical:'Classical habit',style:'Common in {card} (hint)',craft:'Songwriting habit',you:'You usually...'};
+  return String(D[layer]||base[layer]||base.craft).replace('{card}',String(TEACH_CARD_NAMES[c]||'this style').toLowerCase()); }
+teachWrap('coachLead',f=>function(id){ if(!teachSong()) return f.apply(this,arguments); const r=coachRule(id); if(!r) return teachLayerText('craft');
+  const st=Math.abs(coachStyleMul(r)-1), yo=Math.abs(coachYouMul(id)-1); if(yo>st&&yo>=.15) return teachLayerText('you'); if(st>0) return teachLayerText('style'); return teachLayerText(r.layer||'craft'); });
+function teachReviewWords(){ const v=document.getElementById('reviewView'); if(!v) return; let P=null; try{ P=coachProducer(); }catch(e){}
+  v.querySelectorAll('[data-rvv="producer"]').forEach(b=>b.remove());
+  const h=v.querySelector('.rv-top .label'); if(h) h.textContent=teachTxt('reviewFirst');
+  v.querySelectorAll('.rv-pr').forEach(x=>{ const sec=x.closest('section'); if(sec) sec.remove(); });
+  v.querySelectorAll('.rv-w').forEach(row=>{ const k=row.querySelector('span'), sm=row.querySelector('small'); if(!k||!sm) return; const key=k.textContent.trim().toLowerCase();
+    if(key==='style') sm.textContent=teachLayerText('style'); if(key==='producer'){ k.textContent=teachTxt('reviewTags'); sm.textContent=teachTxt(P&&P.id!=='none'&&P.name?'reviewTagsSay':'reviewTagsNone'); } });
+  const n=v.querySelector('.rv-note'); if(n) n.textContent=teachTxt('reviewNote'); }
+teachWrap('reviewShow',f=>function(voice){ if(!teachSong()) return f.apply(this,arguments);
+  if(voice==='producer') voice='teacher'; try{ if(CO.voice==='producer') CO.voice='teacher'; }catch(e){}
+  const r=f.call(this,voice); try{ teachReviewWords(); }catch(e){ console.warn('teacher review',e); } return r; });
 function teachSessAdd(fn){ if(typeof fn==='function') TEACH.sess.push(fn); }
 function teachSessPanel(o){ TEACH.sessPanel=o||null; }
 /* teacher cards get their own tab, number and colour in the Session panel while a Teacher song is open; the panel's owner (C10) can
@@ -16003,7 +16024,7 @@ function teachStart(p){ p=p||{}; const pick=(Array.isArray(p.pick)?p.pick:(TL.pi
   H.restoring=true; HOSTS.fresh=true; try{ applyProject(d); } finally{ H.restoring=false; H.reset=false; }
   TEACH.commit={act:'start.begin',label,choice:{tags:pick.slice(),cards:cards.slice()}}; try{ H.quietUntil=0; H.nextLabel=label; if(!histCheck(true)) H.nextLabel=null; } finally{ TEACH.commit=null; }
   TEACH.mode='render'; teachSync(); try{ invalidateViews(); S.piece=sectionView(S.sel); renderAll(); nativeRefresh(); tagSummary(); recipeRender(); arrRender(); sessRender(); partBarRender(); }catch(e){ console.warn('teacher start',e); }
-  toast(teachTxt('started')); let took=false; TEACH.onStart.forEach(fn=>{ try{ if(fn()===true) took=true; }catch(e){ console.warn('teacher start',e); } }); if(!took&&!p.quiet) teachPlanOpen(); return true; }
+  toast(teachTxt('started')); let took=false; TEACH.onStart.forEach(fn=>{ try{ if(fn(p)===true) took=true; }catch(e){ console.warn('teacher start',e); } }); if(!took&&!p.quiet) teachPlanOpen(); return true; }
 function teachOnStart(fn){ if(typeof fn==='function') TEACH.onStart.push(fn); }
 function teachOnLoad(fn){ if(typeof fn==='function') TEACH.onLoad.push(fn); }
 /* leaving: a Render start from inside a Teacher song keeps the Teacher song first (Kept for you, and Undo) */
