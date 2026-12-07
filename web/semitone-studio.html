@@ -2589,6 +2589,12 @@ body:not(.teach-on) #tfBrief{display:none} /* leaving Teacher mode by any road h
 .c5-needkey{flex:1 1 170px;align-self:center}
 .c5-ask-key .c5-mode .btn[data-teach-accept]{min-width:34px}
 /* end teach:C5 */
+/* teach:C7 */
+/* teach:C7 bass from roots: its section under the builder in the chord tools. Theme tokens only. */
+.c7-bass{box-shadow:inset 3px 0 0 var(--st-bass)}
+.c7-b{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
+.c7-state{margin:0}
+/* end teach:C7 */
 </style>
 
 <div id="boot" role="status" aria-live="polite"><div class="boot-in"><i class="boot-logo"></i><b>Semitone</b><div class="boot-bar"><i id="bootFill"></i></div><span id="bootMsg">Opening your song…</span><button id="bootSkip" hidden>Open now, plug-ins will catch up</button></div></div>
@@ -16908,6 +16914,61 @@ TEACH_INIT.push(function c5Init(){ const pane=document.querySelector('#ss_dock .
   box.addEventListener('keydown',e=>{ if(e.target.id==='c5Type') e.stopPropagation(); });   /* typing a chord name must not trigger the app's single-key shortcuts */
   c5Render(); });
 /* TEACH:END C5 */
+/* TEACH:BEGIN C7 */
+/* ---------- teach:C7 stamps: bass from roots (Jamie, Dec 2026: Teacher mode "is NOT AI generation ... the player has complete control";
+   ruling 8 allows "bass from roots" because it is common stock, mechanical and chosen by the player; plan asset C7, stage K) ----------
+   In a Teacher song a block has no bass until the player draws one or presses this stamp. The stamp follows one rule and invents
+   nothing: one long note per bar, on the root of that bar's chord (a slash chord gives the bass note the player wrote after the
+   slash), held for the whole bar and lifted a thirty-second note before the next. Empty bars stay empty. The notes are written into
+   S.bassOwn as ordinary bass notes, so they sound exactly as stored, show in the bass roll and can be moved, deleted or redrawn like any
+   others. Same chords in, same notes out: no chance is involved. It writes only through the commit gate (action stamp.bass-roots), as one
+   labelled undo step and one record line, from a control marked accept. "Hear it first" only plays.
+   The octave: each bass note sits exactly one octave under the root of the chord above it (C5 places chord roots within a fourth
+   below to a tritone above the home note), so the bass is always under the chords, never crosses them, and a line that steps down in
+   the chords steps down in the bass. That puts the bass home note between D2 and C♯3 and the lowest note it can write at A1, the
+   open A string of a bass guitar. C7.under (12 semitones) is the one number to change after Jamie's listening pass. ---------- */
+const C7={under:12,gap:.125,vel:.9,cap:8};
+const C7_TXT={c7Lab:'Bass from roots',c7Say:'One long note in each bar, on the root of that bar’s chord. Nothing plays in the bass until you add it.',c7SaySlash:'A slash chord gives its written bass note.',
+  c7None:'Put some chords in {block} first. The bass takes its notes from them.',c7Has:'{block} has a bass line already. Adding this one replaces it.',c7Is:'The bass in {block} is these root notes now. Change any of them in the bass roll.',
+  c7Hear:'▶ Hear it first',c7Add:'Add bass from roots to {block}',c7Replace:'Replace the bass in {block} with roots',c7AddTitle:'Writes {n} bass notes into {block}: {notes}. Undo takes them out.',c7AddTitleNoKey:'Writes {n} bass notes into {block}, one on each chord’s root. Undo takes them out.',c7Open:'Open the bass roll',
+  c7LblAdd:'Added bass from roots to {block}',c7LblReplace:'Replaced the bass in {block} with roots',c7Same:'The bass in {block} is already those root notes.',c7Muted:'The bass part is switched off, so you’ll hear the chords alone.',c7Cmd:'Bass from roots'};
+function c7T(k,v){ let s=''; try{ s=teachTxt(k,v); }catch(e){} if(s) return s; s=C7_TXT[k]||''; Object.entries(v||{}).forEach(([a,b])=>{ s=s.split('{'+a+'}').join(String(b)); }); return s; }
+/* the notes the stamp would write for a block, read from the chords that sound there. Reads only. */
+function c7Low(key){ if(typeof TEACH.homeLow!=='number') return TEACH.rootLow-C7.under; const b=TEACH.homeLow-C7.under; return b+mod(key-b,12)-5; }   /* the lowest note a bass root may take in this key: the chord floor, one octave down */
+function c7Notes(si){ const sec=S.song&&S.song.sections[si]; if(!sec) return []; const B=METERS[S.meter].B, v=sectionView(si), m0=matOf(sec), key=mod(S.key+(m0&&m0.kIv?m0.kIv.iv:0),12), low=c7Low(key), out=[];
+  for(let b=0;b<sec.bars;b++){ const c=v.chords[b]; if(!c||c.rest||c.bass==null) continue; out.push({start:+(b*B).toFixed(4),dur:+(B-C7.gap).toFixed(4),m:low+mod(c.bass-low,12),vel:C7.vel}); }
+  return out; }
+function c7Own(si){ const k=secKey(si); return k&&S.bassOwn&&Array.isArray(S.bassOwn[k])?S.bassOwn[k]:[]; }
+function c7Same(a,b){ return a.length===b.length&&a.every((n,i)=>n.m===b[i].m&&Math.abs(n.start-b[i].start)<1e-6&&Math.abs(n.dur-b[i].dur)<1e-6&&(n.vel==null?C7.vel:n.vel)===b[i].vel); }
+function c7Stamp(p){ p=p||{}; if(!teachOn()||!S.song) return false; const si=p.si!=null&&S.song.sections[+p.si]?+p.si:S.sel, sc=S.song.sections[si], k=secKey(si), notes=c7Notes(si);
+  if(!k||!notes.length){ toast(c7T('c7None',{block:sc.name})); return false; }
+  const had=c7Own(si).length>0, label=c7T(had?'c7LblReplace':'c7LblAdd',{block:sc.name}), busy=teachBusy();
+  const made=teachCommit('stamp.bass-roots',label,()=>{ S.bassOwn={...(S.bassOwn||{}),[k]:notes.map(n=>({...n}))}; },{si,kind:'held-roots',notes:notes.length,replaced:had});
+  if(made){ const P=S.parts.bass; if(si===S.sel&&(partGone('bass')||(P&&P.on===false)||((S.secMute||{}).bass&&S.secMute.bass[si]))){ SHARE.si=null; SHARE.base=null; afterWrite('bass',label); }
+    else toast(label+'.',[{label:typeof c5T==='function'?c5T('c5Undo'):'Undo',fn:()=>histUndo()},{label:c7T('c7Open'),fn:()=>shellDock('bass')}]); }
+  else if(!busy) toast(c7T('c7Same',{block:sc.name}));
+  return made; }
+/* hear the block's chords with the bass the stamp would add under them. Playback only: the chords go through the shared audition and
+   the bass notes are played beside it on the same clock; nothing is stored and nothing is put back. */
+function c7Hear(si,p){ if(!teachOn()||!S.song) return false; const sec=S.song.sections[si], notes=c7Notes(si); if(!sec||!notes.length) return false;
+  if(typeof C5!=='undefined'&&C5.aud&&p&&p.aud&&C5.aud===p.aud){ teachAuditionStop(); c5AudMark(null); return true; }
+  const B=METERS[S.meter].B, bars=Math.min(C7.cap,sec.bars), v=sectionView(si), codes=v.chords.slice(0,bars).map(c=>c&&!c.rest?codeOf(c):'x'), what={codes,bars}, m0=matOf(sec), key=mod(S.key+(m0&&m0.kIv?m0.kIv.iv:0),12); if(key!==S.key) what.key=key;
+  teachAudition(what); const per=Math.max(.6,Math.min(2.4,B*60/S.bpm)), P=S.parts.bass;
+  if(partGone('bass')||!P||P.on===false) toast(c7T('c7Muted'));
+  else try{ const t0=ac.currentTime+.06; notes.forEach(n=>{ const b=Math.round(n.start/B); if(b<bars) playPart('bass',n.m,t0+b*per,per*.96,n.vel); }); }catch(e){ console.warn('bass audition',e); }
+  if(typeof c5AudMark==='function') c5AudMark(p&&p.aud,bars*per); return true; }
+function c7HTML(si){ const sc=S.song.sections[si], notes=c7Notes(si), own=c7Own(si), same=own.length>0&&c7Same(own,notes), slash=matOf(sc).chords.some(c=>c&&!c.rest&&/\/\d+$/.test(String(c.code||'')));
+  const names=[...new Set(notes.map(n=>pcName(n.m)))].join(' '), state=!notes.length?c7T('c7None',{block:sc.name}):same?c7T('c7Is',{block:sc.name}):own.length?c7T('c7Has',{block:sc.name}):'';
+  return `<section class="c5-sec c7-bass" id="c7Bass"><div class="c5-lab"><span class="label">${esc(c7T('c7Lab'))}</span><span class="qhint">${esc(c7T('c7Say'))}${slash?' '+esc(c7T('c7SaySlash')):''}</span></div>${state?`<p class="qhint c7-state">${esc(state)}</p>`:''}`
+    +`<div class="c7-b"><button type="button" class="btn xs" data-teach-act="builder.audition" data-c7="hear" data-aud="c7:bass"${notes.length?'':' disabled'}>${esc(c7T('c7Hear'))}</button>`
+    +`<button type="button" class="btn xs" data-teach-act="stamp.bass-roots" data-teach-accept data-c7="stamp"${notes.length&&!same?'':' disabled'} title="${esc(notes.length?c7T(S.teach.chosen.key?'c7AddTitle':'c7AddTitleNoKey',{n:notes.length,block:sc.name,notes:names}):c7T('c7None',{block:sc.name}))}">${esc(c7T(own.length&&!same?'c7Replace':'c7Add',{block:sc.name}))}</button>`
+    +(own.length?`<button type="button" class="btn xs" data-c7="open">${esc(c7T('c7Open'))}</button>`:'')+`</div></section>`; }
+teachReg('stamp.bass-roots',{run:p=>c7Stamp(p)});
+if(typeof c5Part==='function') c5Part(c7HTML);
+teachActs([{group:'Song',label:C7_TXT.c7Cmd,run:()=>{ if(typeof c5Open==='function'){ c5Open('chords'); const el=document.getElementById('c7Bass'); if(el){ try{ el.scrollIntoView({block:'nearest'}); }catch(e){} if(typeof tfRoutePulse==='function') tfRoutePulse(el); } } },words:'bass roots root notes stamp long notes teacher',teachOnly:true}],'Progression builder');
+TEACH_INIT.push(function c7Init(){ document.addEventListener('click',e=>{ const t=e.target.closest&&e.target.closest('[data-c7]'); if(!t||t.disabled||!teachOn()) return; const k=t.dataset.c7, si=S.sel;
+  if(k==='hear') teachAct('builder.audition',{si,bass:true,aud:t.dataset.aud}); else if(k==='stamp') teachAct('stamp.bass-roots',{si}); else if(k==='open') shellDock('bass'); }); });
+/* TEACH:END C7 */
 /* TEACH:BEGIN C9 */
 /* ---------- teach:C9 detectors: what the teacher notices in a block, and when it stays silent (Jamie, Dec 2026: "the teacher talks to
    the player through pop-ups"; plan 4.6, 4.7; G1 1.2, stage K: schema-recognised and section-ending) ----------

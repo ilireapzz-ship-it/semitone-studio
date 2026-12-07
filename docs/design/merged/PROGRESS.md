@@ -244,3 +244,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - Until you choose a home note, chords are shown by numeral (i, ♭VII) and the palette asks "Where is home?". After that they show by name.
 - Not yet: swap and voicing menus, and placing a progression once at a bar. Not heard by anyone yet: the octave is on your listening sheet.
 <!-- end C5 -->
+<!-- C7 -->
+**Teacher: bass from roots.** A Teacher song has no bass until you add one. Under the bars of your block, "Hear it first" plays your chords with a bass under them, and "Add bass from roots" writes it: one long note per bar on each chord's root, an octave under the chord. They are ordinary bass notes, so open the bass roll and move, delete or redraw any of them. One Undo takes the whole bass out. Try: drop a progression, hear the bass first, add it, then change one note in the bass roll. Not heard by anyone yet: the octave is on your listening sheet.
+<!-- end C7 -->
