@@ -323,7 +323,7 @@ juce::WebBrowserComponent::Options SemitoneEditor::makeOptions()
         .withResourceProvider ([this] (const juce::String& url) { return getResource (url); })
         // the interface is ready: tell it where it runs and hand back the song saved in the DAW project
         .withEventListener ("st_mark", [] (const juce::var& v) { bootMark ("page: " + v.getProperty ("t", "").toString()); })
-        .withEventListener ("st_ready", [this] (const juce::var&) { bootMark ("page ready"); pageReady = true; sendInit (false); midiSaid.clear(); midiKeyboardsOn(); })
+        .withEventListener ("st_ready", [this] (const juce::var&) { bootMark ("page ready"); pageReady = true; sendInit (false); midiTell = true; midiKeyboardsOn(); })
         .withEventListener ("st_pref", [this] (const juce::var& v) { setPref (v); })
         .withEventListener ("st_song_save", [this] (const juce::var& v) { saveSong (v); })
         .withEventListener ("st_song_open", [this] (const juce::var& v) {
@@ -558,8 +558,8 @@ void SemitoneEditor::midiKeyboardsOn()
         if (dm.isMidiInputDeviceEnabled (d.identifier)) on.add (d.name);
     }
     midiSeen = now;
-    if (on == midiSaid && added.isEmpty()) return;
-    midiSaid = on;
+    if (on == midiSaid && added.isEmpty() && ! midiTell) return;
+    midiSaid = on; midiTell = false;
     juce::Array<juce::var> a, b;
     for (auto& n : on) a.add (n);
     for (auto& n : added) b.add (n);

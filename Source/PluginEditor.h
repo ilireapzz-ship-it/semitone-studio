@@ -81,6 +81,7 @@ private:
     // the app plays any MIDI keyboard you plug in, as FL does (midiKeyboardsOn); declared last, so it stops first
     void midiKeyboardsOn();
     juce::StringArray midiSeen, midiSaid;   // inputs connected at the last look; the ones switched on, as last told to the page
+    bool midiTell = false;                  // the page has just loaded: tell it the list even when it is empty
     juce::MidiDeviceListConnection midiWatch;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SemitoneEditor)
