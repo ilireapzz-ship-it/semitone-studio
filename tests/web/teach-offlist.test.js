@@ -1,4 +1,4 @@
-// Off-list guard, invariant I2 (plan 4.8, 4.9; ruling 7): in Teacher mode the features that write material by themselves are
+// Off-list guard, invariant I2 (plan 4.8, 4.9; ruling 7; rulings R1 and R7): in Teacher mode the features that write material by themselves are
 // off THREE ways: the control is hidden, the command is filtered from ACTS and the command search, and the function refuses.
 // Also: nothing on the off list runs during a Teacher start or while the player works; the Session feed and the A&R check offer
 // no "write it" actions; and with Teacher mode off, the same features still work (Render is not broken by the guard).
@@ -13,6 +13,10 @@ const CONTROLS = [
 ];
 // (b) commands: labels in ACTS that must be filtered by `when` and absent from the command search.
 const OFF_LABEL = /^(Fill in a part|Producer pass|Rewrite the melody|Counter melody|Second bass|Harmony or backing vocal|Smart articulation|Auto-articulate new ideas)/i;
+// (b2) plan 4.8, last row (revision after ruling R7): nine commands nobody has classed yet stay HIDDEN in Teacher mode until
+//      role 8 and the lead class them. They write automation, mix settings or parts by themselves.
+const UNCLASSED = /^(Lift the chorus|Arpeggio from the chords|Pad or strings bed|Extra percussion|Smart pan|Fix what I hear|Calibrate the mix|Learn a style from a MIDI file)/i;
+const UNCLASSED_NAMES = ['Lift the chorus', 'Arpeggio from the chords', 'Pad or strings bed', 'Extra percussion', 'Smart pan', 'Fix what I hear', 'Calibrate the mix', 'Learn a style from a MIDI file…', 'emotion moves (feelApply)'];
 const SEARCHES = ['fill', 'fill in', 'new idea', 'surprise', 'producer', 'rewrite', 'write it', 'counter', 'harmony', 'articulat'];
 const OFF_WORDS = /fill in|new idea|surprise me|producer pass|rewrite the melody|write it for me|counter melody|backing vocal|second bass|smart articulation|auto-articulate/i;
 // (c) functions that must refuse. Each is called the way a stray control, shortcut or saved action would call it.
@@ -33,11 +37,21 @@ const DIRECT = [
   ['xAdd("bass2")  [Write it for me]', () => { xAdd('bass2'); }],
   ['pianoAdd  [Write it for me: piano]', () => { pianoAdd(); }],
   ['smartArtAll  [smart articulation]', () => { smartArtAll(); }],
+  ['xAdd("arp")  [Arpeggio from the chords: hidden until classed]', () => { xAdd('arp'); }],
+  ['xAdd("pad")  [Pad or strings bed: hidden until classed]', () => { xAdd('pad'); }],
+  ['xAdd("perc")  [Extra percussion: hidden until classed]', () => { xAdd('perc'); }],
+  ['melRedo  [rewrite the melody]', () => { melRedo(); }],
+  ['refRepick  [pick another real song for key and tempo]', () => { refRepick(); }],
+  ['rowRandom("hat")  [random drum row]', () => { rowRandom('hat'); }],
+  ['myStyleApply  [my style]', () => { myStyleApply(); }],
+  ['arrangeSongForOrchestra', () => { arrangeSongForOrchestra(); }],
+  ['feelApply  [emotion moves: hidden until classed]', () => { try { feelOpen(); } catch (e) {} feelApply(); try { document.querySelector('#feelView').hidden = true; } catch (e) {} }],
+  ['"Lift the chorus" command  [hidden until classed]', () => { const a = ACTS.find(x => /^Lift the chorus/.test(x.label)); if (a) actRun(a); }],
   ['#newBtn click', () => { const b = document.querySelector('#newBtn'); if (b) b.click(); }],
   ['#drFill then first row click', () => { const b = document.querySelector('#drFill'); if (b) b.click(); const r = document.querySelector('#recipePop [data-fill]'); if (r) r.click(); }],
   ['#stSurprise click', () => { try { startShow(); } catch (e) {} if (!teachOn()) return 'skip: teachOn() is false on this start page, so Surprise me is a Render control there'; const b = document.querySelector('#stSurprise'); if (b) b.click(); }],
 ];
-const TRIPS = ['fillWrite', 'fillGo', 'generate', 'styleRoll', 'groovePick', 'docFill', 'harmonize', 'sketchPlay', 'passOpen', 'passKeep', 'passTake', 'xAdd', 'pianoAdd', 'xGenSection', 'genMelody', 'smartArtAll', 'smartArtMat', 'smartMix', 'freshBand'];
+const TRIPS = ['melRedo', 'refStart', 'refRepick', 'rowRandom', 'myStyleApply', 'feelApply', 'wtApply', 'saNewSong', 'arrangeSongForOrchestra', 'fillWrite', 'fillGo', 'generate', 'styleRoll', 'groovePick', 'docFill', 'harmonize', 'sketchPlay', 'passOpen', 'passKeep', 'passTake', 'xAdd', 'pianoAdd', 'xGenSection', 'genMelody', 'smartArtAll', 'smartArtMat', 'smartMix', 'freshBand'];
 (async () => {
   const h = await T.open('teach-offlist'), { p, ok, note } = h;
   await T.need(h, ['teachStart', 'teachOn'], 'asset C1: mode shell, start path, blank state, guard');
@@ -71,6 +85,12 @@ const TRIPS = ['fillWrite', 'fillGo', 'generate', 'styleRoll', 'groovePick', 'do
   ok(Object.keys(acts.found).length === 0, 'and the command search does not list them' + (Object.keys(acts.found).length ? ': ' + JSON.stringify(acts.found).slice(0, 400) : ''));
   ok(acts.all.length === 0, 'no available command is labelled with an off-list feature' + (acts.all.length ? ': ' + acts.all.join('; ') : ''));
 
+  // ---- (b2) the nine unclassed commands are hidden until classed ----
+  const unc = await p.evaluate(({ src }) => { const re = new RegExp(src, 'i'); const live = ACTS.filter(a => re.test(a.label) && actOk(a)).map(a => a.group + ' › ' + a.label), known = ACTS.filter(a => re.test(a.label)).length; const found = []; ['lift', 'arpeggio', 'pad', 'percussion', 'smart pan', 'fix what', 'calibrate', 'midi file'].forEach(q => { try { cmdOpen(); document.querySelector('#cmdIn').value = q; cmdRender(); [...document.querySelectorAll('#cmdRows .hm-row, #cmdRows button')].forEach(b => { if (re.test(b.textContent.trim())) found.push(b.textContent.trim().slice(0, 40)); }); document.querySelector('#cmdModal').hidden = true; } catch (e) {} }); let feel = null; try { const b = document.querySelector('#feelApply, [data-feelapply], #feelGo'); feel = b ? (b.offsetParent !== null) : null; } catch (e) {} return { live, known, found: [...new Set(found)], feel }; }, { src: UNCLASSED.source });
+  ok(unc.known >= 8, 'the test knows the unclassed commands by their base labels (' + unc.known + ' of 8 found in ACTS)');
+  ok(unc.live.length === 0, 'the commands nobody has classed yet are off in Teacher mode (plan 4.8, last row)' + (unc.live.length ? ': still available: ' + unc.live.join('; ') : ''));
+  ok(unc.found.length === 0, 'and the command search does not list them' + (unc.found.length ? ': ' + unc.found.join('; ') : ''));
+
   // ---- (c) the functions refuse ----
   for (const [name, fn] of DIRECT) {
     const r = await p.evaluate(async ({ src }) => { __T1.settle(); try { stopPlay(); } catch (e) {} const s0 = __T1.song(), a0 = __T1.audible(), u0 = __T1.undo(); __T1.restoring = 0; let threw = null, ret = null; try { ret = (0, eval)('(' + src + ')')(); } catch (e) { threw = String(e && e.message || e).slice(0, 120); } await __T1.sleep(250); try { stopPlay(); } catch (e) {} try { if (typeof sketchStop === 'function') sketchStop(); } catch (e) {} __T1.settle(); const s1 = __T1.song(), a1 = __T1.audible(), u1 = __T1.undo(); const out = { threw, skip: typeof ret === 'string' && /^skip/.test(ret) ? ret : null, song: s0 === s1, diff: s0 === s1 ? [] : __T1.diff(s0, s1), aud: a0 === a1, past: u1.n - u0.n, restoring: __T1.restoring, on: __T1.on() }; if (!out.song) { try { __T1.restore(s0); await __T1.sleep(80); out.restored = __T1.song() === s0; } catch (e) { out.restored = false; } } try { ['#recipePop', '#passView', '#cmdModal', '#tagView'].forEach(s => { const e = document.querySelector(s); if (e) e.hidden = true; }); if (!document.querySelector('#startView').hidden) startClose(); } catch (e) {} return out; }, { src: fn.toString() });
@@ -88,6 +108,14 @@ const TRIPS = ['fillWrite', 'fillGo', 'generate', 'styleRoll', 'groovePick', 'do
   ok(!(feed.hidden || []).length, 'no producer, emotion or reference cards in the Session feed (plan 4.6)' + ((feed.hidden || []).length ? ': ' + feed.hidden.join('; ') : ''));
   ok(!(feed.tries || []).length, 'no Session card offers to write or change something for the player; card actions are Show me' + ((feed.tries || []).length ? ': ' + feed.tries.join('; ') : ''));
   ok(!(feed.ar || []).length, 'the A&R check describes only: no item carries a fix (plan 4.1 step 5, 4.8)' + ((feed.ar || []).length ? ': fixes on ' + feed.ar.join('; ') : ''));
+
+  // ---- ruling R1: the new-song page. teachOn() is false there; Back restores the Teacher song exactly; a Render start is not a Teacher song ----
+  const np = await p.evaluate(async () => { const out = {}; try { ['#recipePop', '#passView', '#cmdModal', '#tagView', '#feelView'].forEach(s => { const e = document.querySelector(s); if (e) e.hidden = true; }); if (!document.querySelector('#startView').hidden) startClose(); stopPlay(); __T1.settle(); const s0 = __T1.song(), a0 = __T1.audible(), l0 = JSON.stringify(__T1.log().log.map(l => [l.kind, l.label])); out.on0 = __T1.on(); actNewSong(); await __T1.sleep(250); out.page = !document.querySelector('#startView').hidden; out.onPage = __T1.on(); out.back = !!document.querySelector('#stBackSong'); if (out.back) document.querySelector('#stBackSong').click(); else if (typeof newBack === 'function') newBack(); await __T1.sleep(400); __T1.settle(); out.onBack = __T1.on(); out.song = __T1.song() === s0; out.diff = out.song ? [] : __T1.diff(s0, __T1.song()); out.aud = __T1.audible() === a0; out.rec = JSON.stringify(__T1.log().log.map(l => [l.kind, l.label])).startsWith(l0.slice(0, -1));
+      actNewSong(); await __T1.sleep(250); const b = document.querySelector('#stBlank'); out.blank = !!b; if (b) b.click(); await __T1.sleep(400); __T1.settle(); out.onRender = __T1.on(); out.teachKey = projectData().teach || null; out.recRender = __T1.log().present; } catch (e) { out.err = String(e.message).slice(0, 200); } return out; });
+  ok(!np.err && np.on0 === true && np.page && np.onPage === false, 'File › New song… from a Teacher song opens the new-song page, where teachOn() is false (ruling R1)' + (np.err ? ': ' + np.err : ''));
+  ok(np.onBack === true && np.song && np.aud, 'Back returns to the Teacher song exactly: same song, same sound, Teacher mode on' + (np.song ? '' : ': changed ' + (np.diff || []).join(', ')));
+  ok(np.rec, 'and the record still holds every earlier line');
+  ok(np.blank && np.onRender === false && !(np.teachKey && np.teachKey.on) && !np.recRender, 'Start blank on that page gives a Render song: Teacher mode cleared, no record: ' + JSON.stringify({ on: np.onRender, teach: np.teachKey, record: np.recRender }));
 
   // ---- with Teacher mode off, Render still has its tools (the guard must not break the other mode) ----
   const h2 = await T.open('teach-offlist (Render)', { keepErrs: true });

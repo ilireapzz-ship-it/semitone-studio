@@ -1,4 +1,4 @@
-// Teacher blank state (plan 4.2, 4.9 I6; G1 1.7 and section 3): after a Teacher start and one chord the player places, nothing plays
+// Teacher blank state (plan 4.2, 4.9 I6; rulings R2, R5, R7; G1 revision 3, 1.7 and section 3): after a Teacher start and one chord the player places, nothing plays
 // except what the player placed. No bass, no drums, no fills, no transitions, no articulation, no added octaves; chords are sustained
 // root-position blocks; the same holds after the player switches every part on, after time passes, and after playing and stopping.
 // Needs only teachStart and teachOn (asset C1). Every edit in this file is a DIRECT PLAYER EDIT made with functions of the base branch.
@@ -10,7 +10,12 @@ const T = require('./_teach-harness.js');
   const st = await T.startTeacher(h);
   ok(!st.err, 'a Teacher project starts from the tags ' + JSON.stringify(T.START_PICK) + (st.err ? ': ' + st.err : ' (' + st.via.join(', ') + ')'));
   ok(st.on === true, 'teachOn() is true in the new project');
-  ok(st.teach && st.teach.on === true && Array.isArray(st.teach.cards), 'S.teach is {on:true, v, cards:[...]} (G1 section 2): ' + JSON.stringify(st.teach));
+  ok(st.teach && st.teach.on === true && Array.isArray(st.teach.cards), 'S.teach is on and names its cards (G1 section 2): ' + JSON.stringify(st.teach));
+  { const t = st.teach || {}, miss = T.TEACH_KEYS.filter(k => !(k in t)), extra = Object.keys(t).filter(k => !T.TEACH_KEYS.includes(k)), ch = t.chosen || {};
+    ok(!miss.length && !extra.length, 'S.teach has exactly the keys G1 revision 3 freezes (ruling R5)' + (miss.length ? ': missing ' + miss.join(', ') : '') + (extra.length ? ': not in G1: ' + extra.join(', ') : ''));
+    ok(t.layout === true, 'the planner commit set S.teach.layout');
+    ok(['tempo', 'mode', 'key', 'metre'].every(k => ch[k] === false), 'nothing is marked as chosen yet: tempo, mode, key and metre all read "not chosen yet": ' + JSON.stringify(ch));
+    ok(JSON.stringify(t.endings) === '{}' && Array.isArray(t.noWords) && !t.noWords.length && Array.isArray(t.staysBare) && !t.staysBare.length && t.staysLevel === false && Array.isArray(t.jobSet), 'no ending answered, nothing marked as wordless, bare or level: ' + JSON.stringify({ endings: t.endings, noWords: t.noWords, staysBare: t.staysBare, staysLevel: t.staysLevel, jobSet: t.jobSet })); }
   ok(st.teach && Array.isArray(st.teach.cards) && st.teach.cards[0] === 'hazy-slow', 'the lana-uv tag maps to the Hazy and slow card first (G1 1.4 byProfile): ' + JSON.stringify(st.teach && st.teach.cards));
   ok(st.sections.length >= 1, 'there is at least one block (plan 4.2)');
   ok(st.sections.length === 1 && st.sections[0][0] === 'verse' && st.sections[0][1] === 8, 'stage K planner: one empty 8-bar verse (G1 section 3): ' + JSON.stringify(st.sections));
@@ -20,7 +25,8 @@ const T = require('./_teach-harness.js');
   ok(f.key === 0 && f.mode === 'ionian' && f.bpm === 100 && f.meter === '4/4', 'key, mode, tempo and metre are the neutral defaults C, ionian, 100, 4/4 (G1 1.7): ' + JSON.stringify([f.key, f.mode, f.bpm, f.meter]));
   ok(f.fill === false && f.smartArt === false && f.smart === false && f.transOn === false, 'auto fills, smart articulation, smart mix and auto transitions are off: ' + JSON.stringify({ fill: f.fill, smartArt: f.smartArt, smart: f.smart, transOn: f.transOn }));
   ok(!f.lift, 'lift is 0'); ok(f.comp === 'sustain', 'chords play as sustained blocks (comp: ' + f.comp + ')');
-  ok(!f.human, 'humanize is off (Jamie, decision 3): S.perf = ' + JSON.stringify(f.perf));
+  ok(!f.human, 'humanize is off (Jamie, decision 3; ruling R7): S.perf = ' + JSON.stringify(f.perf));
+  ok(!(f.perf || {}).vary, '"vary repeats" is off (plan 4.2)');
   ok(f.teach && f.teach.on === true, 'Teacher mode is saved with the song (projectData().teach)');
   ok(!f.refSong, 'no reference song was picked (ruling 14: never start from one track)');
   ok(JSON.stringify(f.tags) === JSON.stringify(T.START_PICK), "the player's tags are kept as reference tags: " + JSON.stringify(f.tags));

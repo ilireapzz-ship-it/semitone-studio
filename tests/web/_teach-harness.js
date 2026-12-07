@@ -12,8 +12,13 @@
 const path = require('path');
 const HTML = process.env.SEMITONE_HTML || path.resolve(__dirname, '../../web/semitone-studio.html');
 
-// G1 1.6, frozen 7 Dec 2026: id -> [accept, stage]. A registry entry that disagrees with this table fails teach-ownership.
-const G1_ACTS = {"start.begin":[1,"K"],"planner.commit":[1,"K"],"brief.use-tempo":[1,"K"],"brief.use-mode":[1,"K"],"brief.use-metre":[1,"1"],"brief.use-key":[1,"1"],"palette.drop-chord":[1,"K"],"builder.drop":[1,"K"],"stamp.bass-roots":[1,"K"],"swap.apply":[1,"1"],"structure.set-role":[1,"1"],"structure.own-section":[1,"1"],"voicing.apply":[1,"2"],"stamp.play-style":[1,"2"],"stamp.rhythm":[1,"2"],"motif.apply":[1,"2"],"fit.pick-chord":[1,"2"],"flow.first-run":[0,"K"],"flow.what-next":[0,"K"],"flow.ask-teacher":[0,"K"],"flow.enter-step":[0,"K"],"pop.show":[0,"K"],"pop.show-me":[0,"K"],"pop.why":[0,"K"],"pop.not-now":[0,"K"],"pop.stop-topic":[0,"1"],"route.go":[0,"K"],"route.back":[0,"K"],"brief.open":[0,"K"],"brief.audition":[0,"K"],"palette.audition":[0,"K"],"builder.slot-edit":[0,"K"],"builder.audition":[0,"K"],"lesson.open":[0,"K"],"lesson.hear":[0,"K"],"lesson.done":[0,"K"]};
+// G1 1.6, REVISION 3 (7 Dec 2026): id -> [accept, stage]. A registry entry that disagrees with this table fails teach-ownership.
+// Revision 3: write.answer-ending and flow.mark-skip are accepts (they change S.teach, which is in the saved song); planner.commit
+// sets S.teach.layout and is always one undo step and one record line.
+const G1_REV = 3;
+const G1_ACTS = {"start.begin":[1,"K"],"planner.commit":[1,"K"],"brief.use-tempo":[1,"K"],"brief.use-mode":[1,"K"],"brief.use-metre":[1,"1"],"brief.use-key":[1,"1"],"palette.drop-chord":[1,"K"],"builder.drop":[1,"K"],"stamp.bass-roots":[1,"K"],"swap.apply":[1,"1"],"structure.set-role":[1,"1"],"structure.own-section":[1,"1"],"voicing.apply":[1,"2"],"stamp.play-style":[1,"2"],"stamp.rhythm":[1,"2"],"motif.apply":[1,"2"],"fit.pick-chord":[1,"2"],"flow.first-run":[0,"K"],"flow.what-next":[0,"K"],"flow.ask-teacher":[0,"K"],"flow.enter-step":[0,"K"],"pop.show":[0,"K"],"pop.show-me":[0,"K"],"pop.why":[0,"K"],"pop.not-now":[0,"K"],"pop.stop-topic":[0,"1"],"route.go":[0,"K"],"route.back":[0,"K"],"brief.open":[0,"K"],"brief.audition":[0,"K"],"palette.audition":[0,"K"],"builder.slot-edit":[0,"K"],"builder.audition":[0,"K"],"write.answer-ending":[1,"1"],"flow.mark-skip":[1,"1"],"lesson.open":[0,"K"],"lesson.hear":[0,"K"],"lesson.done":[0,"K"]};
+// S.teach as G1 revision 3 freezes it (ruling R5): everything but the record and the snoozes lives in the saved song.
+const TEACH_KEYS = ['on', 'v', 'cards', 'layout', 'chosen', 'endings', 'noWords', 'jobSet', 'staysBare', 'staysLevel'];
 
 // Payloads the tests send when a registry entry has no demo() of its own. G1 freezes the ids, not the payloads, so these are
 // role 8's proposal (HOOKS_FOR_ROLE2.md, hook 3). They only use ids that G1 lists for stage K.
@@ -27,6 +32,8 @@ const PAYLOADS = {
   'palette.drop-chord': { si: 0, bar: 0, code: '0:min' },
   'builder.drop':       { si: 0, schema: 'aeolian-shuttle', scope: 'only-this' },
   'stamp.bass-roots':   { si: 0 },
+  'write.answer-ending': { si: 0, ending: 'open' },
+  'flow.mark-skip':     { si: 0, what: 'noWords' },
   'flow.first-run':     {}, 'flow.what-next': {}, 'flow.ask-teacher': { si: 0 }, 'flow.enter-step': { step: 'write.chords', si: 0 },
   'pop.show':           { rule: 'schema-recognised', si: 0 }, 'pop.show-me': { rule: 'schema-recognised', si: 0 },
   'pop.why':            { rule: 'schema-recognised', si: 0 }, 'pop.not-now': { rule: 'schema-recognised', si: 0 },
@@ -58,7 +65,7 @@ function kit(opt) {
   T.on = () => { try { return !!teachOn(); } catch (e) { return null; } };
   // --- the action registry, in whichever of the two shapes role 2 chose: an array of {id,...} or an object keyed by id
   T.entries = () => { const R = get('TEACH_ACTS'); if (!R) return []; const L = Array.isArray(R) ? R : Object.entries(R).map(([id, e]) => Object.assign({ id }, typeof e === 'object' && e ? e : { accept: !!e })); return L.filter(e => e && e.id); };
-  T.acts = () => T.entries().map(e => ({ id: e.id, accept: e.accept === true ? 1 : e.accept === false ? 0 : -1, stage: e.stage == null ? null : String(e.stage), runnable: typeof e.run === 'function' || typeof get('teachAct') === 'function', demo: typeof e.demo === 'function' }));
+  T.acts = () => T.entries().map(e => ({ id: e.id, accept: e.accept === true ? 1 : e.accept === false ? 0 : -1, stage: e.stage == null ? null : String(e.stage), runnable: typeof e.run === 'function' || (typeof get('teachAct') === 'function' && !get('TEACH_ACTS')), built: typeof e.run === 'function', demo: typeof e.demo === 'function' }));
   T.payload = (id, fallback) => { const e = T.entries().find(x => x.id === id); if (e && typeof e.demo === 'function') { try { const d = e.demo(); if (d !== undefined) return d; } catch (err) {} } return fallback; };
   T.run = async (id, payload) => { const e = T.entries().find(x => x.id === id); if (e && typeof e.run === 'function') return await e.run(payload); const f = get('teachAct'); if (typeof f === 'function') return await f(id, payload); throw new Error('T1: no way to run "' + id + '": the registry entry has no run(payload) and there is no teachAct(id, payload)'); };
   // --- the song (plan 4.9: projectData() plus orchData()). Left out: exactly the keys the app's own undo comparison leaves out
@@ -73,7 +80,7 @@ function kit(opt) {
   T.undo = () => ({ n: H.past.length, f: H.future.length, top: H.past.length ? H.past[H.past.length - 1].label : null });
   T.state = () => { try { return JSON.parse(songStateJSON()); } catch (e) { return null; } };
   T.log = () => { const st = T.state(), t = st && st.teach; return { present: !!t, log: (t && Array.isArray(t.log)) ? t.log : [], snooze: (t && t.snooze) || {} }; };
-  T.restore = snap => { const d = JSON.parse(snap); H.restoring = true; try { applyProject(Object.assign({}, d.song, { sel: S.sel })); } finally { H.restoring = false; H.reset = false; } try { H.cur = histCapture(); } catch (e) {} };
+  T.restore = snap => { const d = JSON.parse(snap); H.restoring = true; try { applyProject(Object.assign({}, d.song, { sel: S.sel })); if (JSON.stringify(orchData()) !== JSON.stringify(d.orch)) { Object.assign(O, JSON.parse(JSON.stringify(d.orch)), { selNote: null, selSet: new Set() }); try { renderOrch(); } catch (e) {} } } finally { H.restoring = false; H.reset = false; } try { H.cur = histCapture(); } catch (e) {} };
   // --- tripwires: wrap page functions (function declarations are window properties) and count calls; nothing is blocked.
   T.wrap = (name, test) => { const f = window[name]; if (typeof f !== 'function') return false; if (f.__t1) return true; const w = function () { const hit = !test || test.apply(this, arguments); if (hit) { T.calls[name] = (T.calls[name] || 0) + 1; if (T.trips.length < 80) T.trips.push(name + '(' + Array.from(arguments).slice(0, 3).map(a => typeof a === 'object' ? (a && a.id ? '{' + a.id + '}' : typeof a) : String(a).slice(0, 24)).join(',') + ')'); } return f.apply(this, arguments); }; w.__t1 = 1; w.__orig = f; window[name] = w; return true; };
   // The base loader applyProject() calls generate() and then overwrites the result with the saved material (applyMats). A Teacher
@@ -167,12 +174,18 @@ function kit(opt) {
   // --- small player gestures, done with functions that are already in the base branch (these are DIRECT PLAYER EDITS) ------------
   T.player = {
     addSection(at, type) { T.settle(); secInsert(at, type); T.settle(); const sec = S.song.sections[at], m = sec && matOf(sec); return sec ? { type: sec.type, name: sec.name, bars: sec.bars, chords: m.chords.filter(c => c && !c.rest).length, notes: (m.melody || []).length } : null; },
+    bass(si) { if (si != null) selectSection(si); T.settle(); const B = METERS[S.meter].B, v = sectionView(S.sel), k = secKey(S.sel); S.bassOwn = Object.assign({}, S.bassOwn || {}, { [k]: v.chords.map((c, b) => c && !c.rest ? { start: b * B, dur: B / 2, m: 36 + (((c.root % 12) + 12) % 12), vel: .9 } : null).filter(Boolean) }); invalidateViews(); T.settle(); return S.bassOwn[k].length; },
+    fullBeat(si) { if (si != null) selectSection(si); const t = S.song.sections[S.sel].type; T.settle(); const P = S.beats[t]; for (let i = 0; i < P.hat.length; i++) P.hat[i] = 1; P.kick[0] = 1; P.kick[8] = 1; P.snare[4] = 1; P.snare[12] = 1; if (P.open) P.open[14] = 1; if (P.crash) P.crash[0] = 1; if (P.rim) P.rim[6] = 1; if (S.parts.drums) S.parts.drums.on = true; invalidateViews(); T.settle(); return t; },
     partsOn() { T.settle(); ['lead', 'chords', 'bass', 'drums'].forEach(p => { if (S.parts[p]) S.parts[p].on = true; }); S.solo = null; S.secMute = {}; invalidateViews(); T.settle(); },
     chord(bar, code, si) { if (si != null) selectSection(si); const N = laneRegions().D.slice(); N[bar] = code; setBlockChords(N, 'T1: player typed a chord'); T.settle(); },
     chords(codes, si) { if (si != null) selectSection(si); const N = laneRegions().D.slice(); for (let i = 0; i < N.length; i++) N[i] = codes[i % codes.length]; setBlockChords(N, 'T1: player typed chords'); T.settle(); },
     melody(si) { if (si != null) selectSection(si); const m = matOfSel(), B = METERS[S.meter].B, k = 60 + S.key, sc = MODES[S.mode].steps.map(x => k + x), bars = Math.min(m.blockBars, 4); T.settle(); m.melody = []; for (let b = 0; b < bars; b++) { m.melody.push({ start: b * B, m: sc[(b * 2) % 7], dur: 1, vel: .9 }, { start: b * B + 1, m: sc[(b * 2 + 1) % 7], dur: 1, vel: .9 }, { start: b * B + 2, m: sc[(b * 2 + 2) % 7], dur: 2, vel: .9 }); } invalidateViews(); T.settle(); return m.melody.length; },
     beat(si) { if (si != null) selectSection(si); const t = S.song.sections[S.sel].type; T.settle(); const P = S.beats[t]; P.kick[0] = 1; P.kick[8] = 1; P.snare[4] = 1; P.snare[12] = 1; if (S.parts.drums) S.parts.drums.on = true; invalidateViews(); T.settle(); return t; },
   };
+  // loudness per part (mean strength of what the scheduler would play), for "the energy lane changes loudness only" (ruling R4)
+  T.loudness = () => { const A = T.audibleObj(), acc = {}; A.sc.ev.forEach(e => { if (e.v == null) return; const k = e.k === 'drum' ? 'drums' : e.p; (acc[k] = acc[k] || []).push(e.v); }); const out = {}; Object.keys(acc).forEach(k => { out[k] = +(acc[k].reduce((a, b) => a + b, 0) / acc[k].length).toFixed(4); }); return out; };
+  // the voicing a chord code gets, every way the page can build it (ruling R3: plain root-position blocks everywhere)
+  T.voicing = (code) => { const c = chordOf(code), pc = m => ((m % 12) + 12) % 12, pad = (c.pad || []).slice(), slash = /\/(\d+)$/.exec(String(code)); const bassPc = slash ? pc(S.key + (+slash[1])) : null, inChord = bassPc != null && (c.pcs || []).includes(bassPc); const want = inChord ? bassPc : pc(c.root), sorted = pad.slice().sort((a, b) => a - b); return { code, pad, pcs: (c.pcs || []).slice(), root: c.root, lowOk: pad.length > 0 && pc(Math.min(...pad)) === want, once: new Set(pad.map(pc)).size === pad.length, all: (c.pcs || []).every(q => pad.map(pc).includes(q)) && pad.length === (c.pcs || []).length, span: pad.length ? Math.max(...pad) - Math.min(...pad) : 0, ordered: JSON.stringify(pad) === JSON.stringify(sorted), slashOutside: bassPc != null && !inChord }; };
   T.sleep = ms => new Promise(f => setTimeout(f, ms));
 }
 
@@ -210,8 +223,8 @@ async function need(h, names, asset) {
 
 // Start a Teacher project the way the Start button would, then commit the planner with one empty block.
 // Tries the registry first (start.begin, planner.commit) and falls back to teachStart(payload). Returns what it did.
-async function startTeacher(h, pick) {
-  return await h.p.evaluate(async ({ pick, P }) => {
+async function startTeacher(h, pick, opt) {
+  return await h.p.evaluate(async ({ pick, P, planner }) => {
     const out = { via: [], err: null };
     try {
       S.demo = false; TL.pick = pick.slice(); TL.choices = {};          // what the tag screen would hold
@@ -219,14 +232,15 @@ async function startTeacher(h, pick) {
       if (__T1.entries().some(e => e.id === 'start.begin' && typeof e.run === 'function')) { await __T1.run('start.begin', pay); out.via.push('TEACH_ACTS start.begin'); }
       else { await teachStart(pay); out.via.push('teachStart(payload)'); }
       await __T1.sleep(150); __T1.settle();
-      if (__T1.entries().some(e => e.id === 'planner.commit')) { try { await __T1.run('planner.commit', __T1.payload('planner.commit', P['planner.commit'])); out.via.push('planner.commit'); } catch (e) { out.plannerErr = String(e.message).slice(0, 200); } }
+      if (planner && __T1.entries().some(e => e.id === 'planner.commit')) { try { await __T1.run('planner.commit', __T1.payload('planner.commit', P['planner.commit'])); out.via.push('planner.commit'); } catch (e) { out.plannerErr = String(e.message).slice(0, 200); } }
       await __T1.sleep(150); __T1.settle();
+      try { if (typeof teachPlanClose === 'function' && planner) teachPlanClose(); } catch (e) {}
       try { selectSection(0); } catch (e) {}
     } catch (e) { out.err = String(e && e.message || e).slice(0, 300); }
     out.on = __T1.on(); out.teach = (() => { try { return JSON.parse(JSON.stringify(S.teach || null)); } catch (e) { return null; } })();
     out.sections = S.song.sections.map(s => [s.type, s.bars, s.name]);
     return out;
-  }, { pick: pick || START_PICK, P: PAYLOADS });
+  }, { pick: pick || START_PICK, P: PAYLOADS, planner: !(opt && opt.planner === false) });
 }
 
-module.exports = { HTML, G1_ACTS, PAYLOADS, START_PICK, kit, open, need, startTeacher };
+module.exports = { HTML, G1_REV, G1_ACTS, TEACH_KEYS, PAYLOADS, START_PICK, kit, open, need, startTeacher };
