@@ -37,7 +37,7 @@ const patched = true;
     ok(pwSlash.sym === 'C5/G' && pwSlash.code === '0:5/7', 'power chord with a bass note: ' + JSON.stringify(pwSlash));
     const typed = await p.evaluate(() => ['C5', 'G5', 'F#5', 'Bb5', 'V5', 'bVII5', 'i5'].map(t => t + '=' + chordParse(t)));
     ok(typed.join() === 'C5=0:5,G5=7:5,F#5=6:5,Bb5=10:5,V5=7:5,bVII5=10:5,i5=0:min' || typed.join() === 'C5=0:5,G5=7:5,F#5=6:5,Bb5=10:5,V5=7:5,bVII5=10:5,i5=0:5', 'typing power chords: ' + typed.join(', '));
-    const nm = await p.evaluate(() => { const off = chordName([9, 4], 9); window.teachOn = () => true; const on = chordName([9, 4], 9); delete window.teachOn; return { off, on }; });
+    const nm = await p.evaluate(() => { const off = chordName([9, 4], 9); const was = S.teach; S.teach = { on: true, cards: [] }; const on = chordName([9, 4], 9); S.teach = was; /* role 2, with C1: the real switch, not a stand-in for teachOn */ return { off, on }; });
     ok(nm.off === null, 'Teacher mode off: two notes a fifth apart are still not named as a chord (Render unchanged): ' + JSON.stringify(nm.off));
     ok(nm.on && nm.on.q === '5' && nm.on.suf === '5', 'Teacher mode on: two notes a fifth apart are named as a power chord: ' + JSON.stringify(nm.on));
     // the places that assume three notes in a chord
