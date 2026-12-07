@@ -13,7 +13,7 @@ const {chromium}=require('playwright'); const url='file://'+(process.env.SEMITON
  ok(pre.r===true&&pre.open,'before a layout is chosen, the structure route opens the planner');
  await p.evaluate(()=>{ teachAct('planner.commit',{form:'one-block'}); selectSection(0); const N=laneRegions().D.slice(); ['0:min','10:maj','8:maj','10:maj'].forEach((c,i)=>N[i]=c); setBlockChords(N,'x'); H.quietUntil=0; histCheck(true); shellDock('roll'); setLayer('melody'); });
  const s0=await snap();
- const a=await p.evaluate(()=>{ const r=teachAct('route.go',{tool:'chords',si:0}); return {r,layer:S.editLayer,pulse:document.getElementById('cLane').classList.contains('tf-rt-pulse'),toast:!document.getElementById('toast').hidden&&!!document.querySelector('#toast .toast-act')}; });
+ const a=await p.evaluate(()=>{ const r=teachAct('route.go',{tool:'chords',si:0}); return {r,layer:S.editLayer,pulse:document.querySelectorAll('.tf-rt-pulse').length===1 /* the chord lane, or the chord tool's own landing once that module (C5) has registered it */,toast:!document.getElementById('toast').hidden&&!!document.querySelector('#toast .toast-act')}; });
  ok(a.r===true&&a.layer==='chords','Show me for chords opens the chord lane on the block');
  ok(a.pulse,'the place is ringed for a moment'); ok(a.toast,'"Back to where I was" is offered');
  ok(await snap()===s0,'the route changed nothing: same song, same undo list, same record');
