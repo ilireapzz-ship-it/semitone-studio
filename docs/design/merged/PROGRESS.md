@@ -197,3 +197,9 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
 - Nothing in the app changes.
 <!-- end D9 -->
+<!-- D5 -->
+- The Style Brief now has its first card, "Hazy and slow": a slow, close, echoing sound where texture counts for more than motion. It is named by genre, never by artist.
+- It lists the usual colours (modes), a chord pool, five named loops you can audition, a usual form, what each layer does, and six "ways to break the style" that you can try or ignore.
+- Every tempo, mode, chord and loop on it is a starting hint from research, marked "(hint)". No analysed song stands behind any of them yet.
+- Nothing in the app shows the card until the Brief screen lands. To help it get its answers, there is a listening sheet for you: about 25 minutes, each hint with what to listen for and a yes / no / adjust box.
+<!-- end D5 -->

@@ -1,0 +1,110 @@
+{
+  "version": 1,
+  "about": "Style Brief cards for Semitone Studio's Teacher mode. Each card describes the habits of a genre, in our own words, from the team's research notes and two public genre articles. It holds conventions only: no song title, melody, lyric or per-song chord row. A line marked INFERENCE or VERIFY, or graded low, is a starting hint to be heard before it is trusted. Statistics from analysed songs are worked out when the Brief opens and are never stored here. Theory terms follow Open Music Theory v2 (CC BY-SA 4.0), https://viva.pressbooks.pub/openmusictheory/ ; the wording is our own.",
+  "cards": [
+    {
+      "id": "hazy-slow",
+      "label": "Hazy and slow",
+      "kind": "card",
+      "stage": "K",
+      "records": ["dream_pop", "sadcore_slowcore"],
+      "profiles": ["lana-uv", "lana-honeymoon"],
+      "builtIn": ["sadcore"],
+      "tagline": "Slow and close, with more haze than motion.",
+      "feel": {
+        "felt": [48, 96],
+        "grid": null,
+        "say": "From very slow to a gentle walking pace. You feel the beat more than you hear it.",
+        "prov": "INFERENCE",
+        "c": "low"
+      },
+      "meters": ["4/4", "6/8"],
+      "modes": [
+        {"mode": "aeolian", "weight": "common", "colour": [8, 10], "prov": "INFERENCE", "c": "low"},
+        {"mode": "ionian", "weight": "common", "colour": [], "prov": "INFERENCE", "c": "low"},
+        {"mode": "dorian", "weight": "occasional", "colour": [9], "prov": "INFERENCE", "c": "low"},
+        {"mode": "mixolydian", "weight": "occasional", "colour": [10], "prov": "INFERENCE", "c": "low"},
+        {"mode": "lydian", "weight": "rare", "colour": [6], "prov": "VERIFY", "c": "low"}
+      ],
+      "pool": {
+        "core": ["0:min", "8:maj", "10:maj", "5:min", "3:maj", "0:maj", "5:maj", "9:min"],
+        "colour": ["0:madd9", "0:add9", "5:add9", "0:maj7", "5:maj7"],
+        "rare": ["7:maj", "7:7", "2:maj"],
+        "prov": "INFERENCE",
+        "c": "low"
+      },
+      "progressions": [
+        {"id": "aeolian-shuttle", "likelihood": "typical", "prov": "INFERENCE", "c": "low"},
+        {"id": "subtonic-shuttle", "likelihood": "typical", "prov": "INFERENCE", "c": "low"},
+        {"id": "plagal-vamp", "likelihood": "typical", "prov": "INFERENCE", "c": "low"},
+        {"id": "dorian-shuttle", "likelihood": "common", "prov": "INFERENCE", "c": "low"},
+        {"id": "lydian-shuttle", "likelihood": "optional", "prov": "VERIFY", "c": "low"},
+        {"id": "singer-songwriter", "likelihood": "optional", "prov": "INFERENCE", "c": "low"}
+      ],
+      "harmonicRhythm": {
+        "say": "Chords change slowly: one a bar, or the same chord held for a few bars.",
+        "prov": "INFERENCE",
+        "c": "low"
+      },
+      "forms": [
+        {
+          "name": "Long verses, short choruses, a steady sound",
+          "sections": [["intro", 8], ["verse", 16], ["chorus", 8], ["verse", 16], ["chorus", 8], ["outro", 8]],
+          "prov": "INFERENCE",
+          "c": "low"
+        },
+        {
+          "name": "Short blocks with a bridge",
+          "sections": [["intro", 8], ["verse", 8], ["chorus", 8], ["verse", 8], ["chorus", 8], ["bridge", 8], ["chorus", 8], ["outro", 8]],
+          "prov": "INFERENCE",
+          "c": "low"
+        }
+      ],
+      "grooves": ["halftime"],
+      "layers": {
+        "beat": "soft and spare, or no drums at all",
+        "bass": "long root notes, sometimes one note held under several chords",
+        "filler": "washed pads, tremolo guitar, piano or clean guitar arpeggios, organ",
+        "melody": "a quiet, close lead, sometimes doubled",
+        "novelty": "echoing guitar lines, a single bell-like tone, reversed echoes",
+        "prov": "INFERENCE",
+        "c": "low"
+      },
+      "melodyHabits": {
+        "say": "Often a narrow range, with repeated notes and long held tones, in phrases of two or four bars. This describes habits. It never writes a tune for you.",
+        "prov": "INFERENCE",
+        "c": "low"
+      },
+      "production": [
+        {"say": "Reverb and echo are part of the sound, not an afterthought.", "prov": "STD", "c": "med", "src": ["W-DREAM"]},
+        {"say": "Tremolo or chorus on the guitars is common.", "prov": "STD", "c": "med", "src": ["W-DREAM"]},
+        {"say": "Vocals tend to be soft and breathy, close to the listener rather than projected.", "prov": "STD", "c": "med", "src": ["W-DREAM", "W-SLOW"]},
+        {"say": "The mix is often sparse, with room around each part.", "prov": "STD", "c": "med", "src": ["W-SLOW"]}
+      ],
+      "mood": ["hazy", "dreamy", "hushed", "melancholic"],
+      "breakIt": [
+        {"id": "hazy-slow.break-dry", "change": "A dry, close vocal with no echo", "effect": "The haze lifts and the song leans toward confessional folk."},
+        {"id": "hazy-slow.break-backbeat", "change": "A firm, steady backbeat with bright hats", "effect": "The pulse stops floating and the song leans toward indie pop or rock."},
+        {"id": "hazy-slow.break-arrival", "change": "One strong ending: the fifth chord with its seventh, then home", "effect": "The song gains a sense of direction that this style often holds back."},
+        {"id": "hazy-slow.break-big-chorus", "change": "A big, loud chorus with the full band", "effect": "The song stops staying put and leans toward a power ballad."},
+        {"id": "hazy-slow.break-double-tempo", "change": "Twice the tempo, with the same sparse sound", "effect": "The slowness goes and the song leans toward indie pop."},
+        {"id": "hazy-slow.break-travelling-bridge", "change": "A long bridge that travels through other colours", "effect": "It adds a destination to a style that usually stays in one place."}
+      ],
+      "checks": ["section-contrast"],
+      "evidence": [
+        {"say": "Dream pop is described as giving atmosphere and sound texture as much weight as melody. Reverb and echo run throughout, and the vocals are breathy and murmured.", "prov": "STD", "c": "med", "src": ["W-DREAM"]},
+        {"say": "Slowcore is described as slow and sparse, with calm, sombre vocals and arrangements that often avoid big changes between sections.", "prov": "STD", "c": "med", "src": ["W-SLOW"]},
+        {"say": "Neither article gives tempo, mode or chord figures. The numbers, chords and progression labels on this card are our own starting hints.", "prov": "INFERENCE", "c": "low", "src": ["W-DREAM", "W-SLOW"]}
+      ]
+    }
+  ],
+  "byProfile": {
+    "lana-uv": ["hazy-slow"],
+    "lana-honeymoon": ["hazy-slow"],
+    "sadcore": ["hazy-slow"]
+  },
+  "sources": {
+    "W-DREAM": {"title": "Wikipedia: Dream pop", "url": "https://en.wikipedia.org/wiki/Dream_pop", "note": "genre definition, secondary source"},
+    "W-SLOW": {"title": "Wikipedia: Sadcore / slowcore", "url": "https://en.wikipedia.org/wiki/Sadcore", "note": "genre definition, secondary source"}
+  }
+}
