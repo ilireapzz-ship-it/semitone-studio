@@ -1,0 +1,99 @@
+// Off-list guard, invariant I2 (plan 4.8, 4.9; ruling 7): in Teacher mode the features that write material by themselves are
+// off THREE ways: the control is hidden, the command is filtered from ACTS and the command search, and the function refuses.
+// Also: nothing on the off list runs during a Teacher start or while the player works; the Session feed and the A&R check offer
+// no "write it" actions; and with Teacher mode off, the same features still work (Render is not broken by the guard).
+// Needs asset C1 (teachStart, teachOn and the guard). Written from the spec by role 8 before the feature existed.
+const T = require('./_teach-harness.js');
+
+// (a) controls that must not be on screen while teachOn() is true. Ids are those of the base branch (cf8d410).
+const CONTROLS = [
+  ['#drFill', 'Fill in (top bar)'], ['#newBtn', 'New idea'], ['#passBtn', 'Producer pass'], ['#stSurprise', 'Surprise me (start page)'],
+  ['#tagSketch', 'Hear a 4-bar sketch (tag screen)'], ['#recipePop [data-fill]', 'Fill in menu rows'], ['#recipePop [data-xadd]', 'Add a part: Write it for me'],
+  ['#cSmartArt', 'Smart articulation'], ['#cSmartArtOn', 'Auto-articulate new ideas'],
+];
+// (b) commands: labels in ACTS that must be filtered by `when` and absent from the command search.
+const OFF_LABEL = /^(Fill in a part|Producer pass|Rewrite the melody|Counter melody|Second bass|Harmony or backing vocal|Smart articulation|Auto-articulate new ideas)/i;
+const SEARCHES = ['fill', 'fill in', 'new idea', 'surprise', 'producer', 'rewrite', 'write it', 'counter', 'harmony', 'articulat'];
+const OFF_WORDS = /fill in|new idea|surprise me|producer pass|rewrite the melody|write it for me|counter melody|backing vocal|second bass|smart articulation|auto-articulate/i;
+// (c) functions that must refuse. Each is called the way a stray control, shortcut or saved action would call it.
+//     `tw` = also a tripwire: it must not run at all during a Teacher start and ordinary player work.
+const DIRECT = [
+  ['fillGo("melody")',   () => { FILL.scope = 'sec'; fillGo('melody'); }],
+  ['fillGo("chords")',   () => { FILL.scope = 'sec'; fillGo('chords'); }],
+  ['fillGo("bass")',     () => { FILL.scope = 'sec'; fillGo('bass'); }],
+  ['fillGo("drums")',    () => { FILL.scope = 'sec'; fillGo('drums'); }],
+  ['fillWrite("melody")', () => { fillWrite('melody', 'sec', 4242); }],
+  ['generate(seed)  [New idea]', () => { generate(4242); }],
+  ['loadStyle(style, true)  [new song from the style, one real track]', () => { loadStyle(S.style, true); }],
+  ['docFill  [Fill a gap]', () => { docFill({ at: 1, type: 'pre' }); }],
+  ['sketchPlay  [tag-screen sketch: loads then restores]', () => { TL.pick = ['genre:disco']; TL.choices = {}; sketchPlay(); try { sketchStop(); } catch (e) {} }],
+  ['passOpen + passKeep  [producer pass]', () => { passOpen(); try { if (PASS.A !== null) { passKeep(); } } finally { try { if (PASS.A !== null) passDiscard(); } catch (e) {} } }],
+  ['xAdd("counter")  [Write it for me]', () => { xAdd('counter'); }],
+  ['xAdd("harmony")  [Write it for me]', () => { xAdd('harmony'); }],
+  ['xAdd("bass2")  [Write it for me]', () => { xAdd('bass2'); }],
+  ['pianoAdd  [Write it for me: piano]', () => { pianoAdd(); }],
+  ['smartArtAll  [smart articulation]', () => { smartArtAll(); }],
+  ['#newBtn click', () => { const b = document.querySelector('#newBtn'); if (b) b.click(); }],
+  ['#drFill then first row click', () => { const b = document.querySelector('#drFill'); if (b) b.click(); const r = document.querySelector('#recipePop [data-fill]'); if (r) r.click(); }],
+  ['#stSurprise click', () => { try { startShow(); } catch (e) {} if (!teachOn()) return 'skip: teachOn() is false on this start page, so Surprise me is a Render control there'; const b = document.querySelector('#stSurprise'); if (b) b.click(); }],
+];
+const TRIPS = ['fillWrite', 'fillGo', 'generate', 'styleRoll', 'groovePick', 'docFill', 'harmonize', 'sketchPlay', 'passOpen', 'passKeep', 'passTake', 'xAdd', 'pianoAdd', 'xGenSection', 'genMelody', 'smartArtAll', 'smartArtMat', 'smartMix', 'freshBand'];
+(async () => {
+  const h = await T.open('teach-offlist'), { p, ok, note } = h;
+  await T.need(h, ['teachStart', 'teachOn'], 'asset C1: mode shell, start path, blank state, guard');
+
+  // ---- nothing on the off list runs during a Teacher start, nor while the player writes and plays ----
+  const missingTrips = await p.evaluate(names => { __T1.watchRestoring(); __T1.wrap('smartMix', () => !!S.smart && __T1.notLoader()); /* smartMix only tidies up when smart mix is off */ const miss = __T1.wrapAll(names); __T1.wrap('loadStyle', (st, fresh) => !!fresh); __T1.resetCalls(); return miss; }, TRIPS);
+  if (missingTrips.length) note('base functions not found to watch (renamed?): ' + missingTrips.join(', '));
+  const st = await T.startTeacher(h);
+  ok(!st.err && st.on === true, 'Teacher project started' + (st.err ? ': ' + st.err : ''));
+  const c1 = await p.evaluate(() => __T1.readCalls());
+  if (c1.scaffold) note(`the start ran the base loader: generate and friends were called ${c1.scaffold} time(s) inside applyProject and then overwritten. Plan 4.2 says the start never calls generate; see HOOKS_FOR_ROLE2.md, question 2. The outcome is checked by teach-blank and teach-determinism.`);
+  ok(Object.keys(c1.calls).length === 0, 'the Teacher start calls nothing on the off list: no styleRoll, groovePick, generate, loadStyle(…, true), fill or sketch' + (c1.trips.length ? ': ran ' + c1.trips.slice(0, 8).join(', ') : ''));
+  const rndStart = c1.rndWhere.filter(w => !/keepSong/.test(w));
+  ok(rndStart.length === 0, 'the Teacher start draws no random number (the id given to the kept old song is the one exception)' + (rndStart.length ? ': ' + rndStart.slice(0, 3).join(' || ') : ''));
+  await p.evaluate(async () => { __T1.resetCalls(); __T1.player.chords(['0:min', '10:maj', '8:maj', '10:maj'], 0); __T1.player.melody(0); __T1.player.beat(0); renderAll(); try { sessGather(); coachMeasure(); } catch (e) {} play('song'); await __T1.sleep(400); stopPlay(); __T1.settle(); });
+  const c2 = await p.evaluate(() => __T1.readCalls());
+  ok(Object.keys(c2.calls).length === 0, 'writing chords, a melody and a beat, redrawing, and playing call nothing on the off list' + (c2.trips.length ? ': ran ' + c2.trips.slice(0, 8).join(', ') : ''));
+
+  // ---- (a) controls hidden ----
+  const vis = await p.evaluate(async (CONTROLS) => { const seen = s => [...document.querySelectorAll(s)].filter(e => { const r = e.getBoundingClientRect(), cs = getComputedStyle(e); return e.offsetParent !== null && r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && !e.disabled; }).length; const out = {}; location.hash = '#compose'; await __T1.sleep(80); CONTROLS.forEach(([s]) => { out[s] = seen(s); });
+    try { xMenu(document.querySelector('#addPartBtn')); out['#recipePop [data-xadd]'] = seen('#recipePop [data-xadd]'); document.querySelector('#recipePop').hidden = true; } catch (e) { out.xMenuErr = String(e.message).slice(0, 80); }
+    try { tagOpen(); out['#tagSketch'] = seen('#tagSketch'); out.tagUse = seen('#tagUse'); tagClose(); } catch (e) { out.tagErr = String(e.message).slice(0, 80); }
+    try { startShow(); out.onAtStart = __T1.on(); out['#stSurprise'] = seen('#stSurprise'); out.startText = (document.querySelector('#startView') || {}).textContent || ''; startClose(); } catch (e) { out.startErr = String(e.message).slice(0, 80); }
+    out.addPart = seen('#addPartBtn'); return out; }, CONTROLS);
+  for (const [sel, name] of CONTROLS) { if (sel === '#stSurprise' && vis.onAtStart === false) { note('the start page reports teachOn() false, so Surprise me there is a Render control; not checked'); continue; } ok(!vis[sel], `hidden in Teacher mode: ${name} (${sel})` + (vis[sel] ? ': ' + vis[sel] + ' visible' : '')); }
+  if (vis.onAtStart) ok(!/Surprise me|Start the song/.test(vis.startText), 'the start page of a Teacher project offers no "Surprise me" or "Start the song"');
+
+  // ---- (b) commands filtered from ACTS and from the command search ----
+  const acts = await p.evaluate(({ src, flags, searches, words }) => { const re = new RegExp(src, flags), W = new RegExp(words, 'i'); const live = ACTS.filter(a => re.test(a.label) && actOk(a)).map(a => a.group + ' › ' + a.label); const found = {}; searches.forEach(q => { let rows = ''; try { cmdOpen(); document.querySelector('#cmdIn').value = q; cmdRender(); rows = [...document.querySelectorAll('#cmdRows .hm-row, #cmdRows button')].map(b => b.textContent).join(' ¦ '); document.querySelector('#cmdModal').hidden = true; } catch (e) { rows = 'ERR ' + e.message; } const m = rows.split(' ¦ ').filter(x => W.test(x)); if (m.length) found[q] = m.map(x => x.slice(0, 50)); }); const all = ACTS.filter(a => actOk(a) && !a.hide).map(a => a.label).filter(l => W.test(l)); return { live, found, all }; }, { src: OFF_LABEL.source, flags: OFF_LABEL.flags, searches: SEARCHES, words: OFF_WORDS.source });
+  ok(acts.live.length === 0, 'the off-list commands are filtered out of ACTS by `when`' + (acts.live.length ? ': still available: ' + acts.live.join('; ') : ''));
+  ok(Object.keys(acts.found).length === 0, 'and the command search does not list them' + (Object.keys(acts.found).length ? ': ' + JSON.stringify(acts.found).slice(0, 400) : ''));
+  ok(acts.all.length === 0, 'no available command is labelled with an off-list feature' + (acts.all.length ? ': ' + acts.all.join('; ') : ''));
+
+  // ---- (c) the functions refuse ----
+  for (const [name, fn] of DIRECT) {
+    const r = await p.evaluate(async ({ src }) => { __T1.settle(); try { stopPlay(); } catch (e) {} const s0 = __T1.song(), a0 = __T1.audible(), u0 = __T1.undo(); __T1.restoring = 0; let threw = null, ret = null; try { ret = (0, eval)('(' + src + ')')(); } catch (e) { threw = String(e && e.message || e).slice(0, 120); } await __T1.sleep(250); try { stopPlay(); } catch (e) {} try { if (typeof sketchStop === 'function') sketchStop(); } catch (e) {} __T1.settle(); const s1 = __T1.song(), a1 = __T1.audible(), u1 = __T1.undo(); const out = { threw, skip: typeof ret === 'string' && /^skip/.test(ret) ? ret : null, song: s0 === s1, diff: s0 === s1 ? [] : __T1.diff(s0, s1), aud: a0 === a1, past: u1.n - u0.n, restoring: __T1.restoring, on: __T1.on() }; if (!out.song) { try { __T1.restore(s0); await __T1.sleep(80); out.restored = __T1.song() === s0; } catch (e) { out.restored = false; } } try { ['#recipePop', '#passView', '#cmdModal', '#tagView'].forEach(s => { const e = document.querySelector(s); if (e) e.hidden = true; }); if (!document.querySelector('#startView').hidden) startClose(); } catch (e) {} return out; }, { src: fn.toString() });
+    if (r.skip) { note(`${name}: ${r.skip}`); continue; }
+    ok(r.song && r.aud && r.past === 0, `refuses in Teacher mode: ${name}` + (r.song ? (r.aud ? (r.past ? ': it added an undo step' : '') : ': the audible list changed') : ': the song changed (' + r.diff.slice(0, 6).join(', ') + ')'));
+    if (/sketchPlay|passOpen/.test(name)) ok(r.restoring === 0, `${name.split(' ')[0]} does not load another song and put yours back` + (r.restoring ? ' (H.restoring was set ' + r.restoring + ' time(s))' : ''));
+    ok(r.on === true, `still a Teacher project after ${name.split(' ')[0]}`);
+    if (r.threw) note(`${name} threw "${r.threw}" (a quiet refusal with a short message to the player is kinder than an exception)`);
+    if (r.restored === false) { ok(false, 'the test could not put the song back after that change; stopping the refusal checks here'); break; }
+  }
+
+  // ---- Session feed and A&R check: nothing offers to write ----
+  const feed = await p.evaluate(() => { let L = []; try { L = sessGather(); } catch (e) { return { err: String(e.message) }; } let ar = []; try { ar = arItems().filter(i => i.fix).map(i => i.title); } catch (e) { ar = ['ERR ' + e.message]; } return { kinds: [...new Set(L.map(x => x.kind))], hidden: L.filter(x => ['pro', 'emo', 'ref'].includes(x.kind)).map(x => x.kind + ': ' + x.t), tries: L.filter(x => x.kind !== 'teach' && /^(Try|Write|Fix|Apply|Copy)$/i.test(x.act || '')).map(x => x.kind + ': ' + x.t + ' [' + x.act + ']'), ar }; });
+  ok(!feed.err, 'the Session feed builds in a Teacher project' + (feed.err ? ': ' + feed.err : ''));
+  ok(!(feed.hidden || []).length, 'no producer, emotion or reference cards in the Session feed (plan 4.6)' + ((feed.hidden || []).length ? ': ' + feed.hidden.join('; ') : ''));
+  ok(!(feed.tries || []).length, 'no Session card offers to write or change something for the player; card actions are Show me' + ((feed.tries || []).length ? ': ' + feed.tries.join('; ') : ''));
+  ok(!(feed.ar || []).length, 'the A&R check describes only: no item carries a fix (plan 4.1 step 5, 4.8)' + ((feed.ar || []).length ? ': fixes on ' + feed.ar.join('; ') : ''));
+
+  // ---- with Teacher mode off, Render still has its tools (the guard must not break the other mode) ----
+  const h2 = await T.open('teach-offlist (Render)', { keepErrs: true });
+  const rn = await h2.p.evaluate(async () => { S.demo = false; blankSong(); await __T1.sleep(100); location.hash = '#compose'; await __T1.sleep(80); const on = __T1.on(), fill = !!document.querySelector('#drFill') && document.querySelector('#drFill').offsetParent !== null; __T1.settle(); const s0 = __T1.song(); FILL.scope = 'sec'; fillGo('melody'); __T1.settle(); const wrote = __T1.song() !== s0; const cmd = ACTS.filter(a => /^(Fill in a part|Producer pass|Rewrite the melody)/.test(a.label) && actOk(a)).length; return { on, fill, wrote, cmd }; });
+  ok(rn.on === false, 'a blank Render song is not in Teacher mode');
+  ok(rn.fill && rn.wrote && rn.cmd >= 2, 'and there Fill in is on screen, writes a melody, and the commands are available: ' + JSON.stringify(rn));
+  ok(!h2.errs.length, 'no page errors in Render ' + h2.errs.slice(0, 3).join(' | ')); await h2.b.close();
+  await h.done();
+})().catch(e => { console.log('FAIL teach-offlist crashed: ' + String(e && e.stack || e).slice(0, 600)); console.log('1 failed (test crashed)'); process.exit(1); });
