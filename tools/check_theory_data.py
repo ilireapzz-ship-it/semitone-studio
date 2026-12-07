@@ -98,8 +98,8 @@ class Ctx:
         self.rule_ids = {x['id'] for x in G1['rules']}
         self.banned = re.compile(r'\b(' + '|'.join(self.E.get('bannedWords', BANNED_FALLBACK)) + r')\b', re.I)
         self.stage_rank = {'K': 0, '1': 1, '2': 2, 'held': 9}
-        self.glossary_ids = set()
-        norm = lambda t: re.sub(r'\s+', ' ', t.replace('\u2019', "'")).strip()
+        self.glossary_ids = set(); self.tails = {}
+        norm = lambda t: re.sub(r'[\s_-]+', ' ', t.replace('\u2019', "'")).strip()
         self.title_by = {norm(t).lower(): t for t in titles if norm(t)}
         alts = sorted(self.title_by, key=len, reverse=True)
         self.title_re = re.compile(r'(?<![A-Za-z])(' + '|'.join(re.escape(x).replace(r'\ ', r'\s+') for x in alts) + r')(?![A-Za-z])', re.I) if alts else None
@@ -153,14 +153,14 @@ class Ctx:
                 for k, p in enumerate(c.get('progressions') or []): ok(f'{b}.progressions[{k}].id', p.get('id'), sch, 'schema id')
                 for k, x in enumerate(c.get('breakIt') or []):
                     v = x.get('id')
-                    if isinstance(v, str) and re.fullmatch(re.escape(str(c.get('id'))) + r'\.[a-z0-9]+(-[a-z0-9]+)*', v): ex.add(f'{b}.breakIt[{k}].id')
+                    if isinstance(v, str) and re.fullmatch(re.escape(str(c.get('id'))) + r'\.[a-z0-9]+(-[a-z0-9]+)*', v): ex.add(f'{b}.breakIt[{k}].id'); self.tails[f'{b}.breakIt[{k}].id'] = str(c.get('id')) + '.'
                     else: rep.fail(f, f'{b}.breakIt[{k}].id', f'{v!r} must be "<card id>.<kebab-case name>"')
             for k, v in (doc.get('byProfile') or {}).items():
                 if k in G['byProfile']: ex.add(f'byProfile.{k}#key')
                 else: rep.fail(f, f'byProfile.{k}#key', f'profile id {k!r} is not in the registered list')
                 lst(f'byProfile.{k}', v, set(cards), 'card id')
             for k in (doc.get('sources') or {}):
-                if re.fullmatch(r'W-[A-Z0-9]+(-[A-Z0-9]+)*', k): ex.add(f'sources.{k}#key')
+                if re.fullmatch(r'W-[A-Z0-9]+(-[A-Z0-9]+)*', k): ex.add(f'sources.{k}#key'); self.tails[f'sources.{k}#key'] = 'W-'
                 else: rep.fail(f, f'sources.{k}#key', f'source key {k!r} must look like W-NAME')
         elif f == 'lessons.json':
             for i, L in enumerate(doc.get('lessons') or []):
@@ -209,7 +209,7 @@ class Ctx:
                 ok(b + '.id', r.get('id'), sch, 'schema id'); ok(b + '.lesson', r.get('lesson'), set(self.lessons), 'lesson id')
                 for k, v in enumerate(r.get('variants') or []):
                     vid = v.get('id')
-                    if isinstance(vid, str) and re.fullmatch(re.escape(str(r.get('id'))) + r'\.[a-z0-9]+(-[a-z0-9]+)*', vid): ex.add(f'{b}.variants[{k}].id')
+                    if isinstance(vid, str) and re.fullmatch(re.escape(str(r.get('id'))) + r'\.[a-z0-9]+(-[a-z0-9]+)*', vid): ex.add(f'{b}.variants[{k}].id'); self.tails[f'{b}.variants[{k}].id'] = str(r.get('id')) + '.'
         elif f == 'theory.json':
             for tbl in ('functions', 'nextChord', 'swaps', 'modeCues'):
                 for i, r in enumerate(doc.get(tbl) or []):
@@ -235,11 +235,12 @@ class Ctx:
                 m = self.banned.search(s)
                 if m and path not in ex and not re.fullmatch(r'(id|lesson|tool|layer|prov|c)', leaf):
                     self.rep.fail(f, where_prefix + path, f'banned word {m.group(0)!r} in "{s[:60]}"')
-            if path in ex: continue
-            flat = re.sub(r'\s+', ' ', s.replace('\u2019', "'"))
+            if path in ex and path not in self.tails: continue
+            if path in self.tails: s = s[len(self.tails[path]):]
+            flat = re.sub(r'[\s_-]+', ' ', s.replace('\u2019', "'"))
             m = self.title_re.search(flat) if self.title_re else None
             if m:
-                t = self.title_by.get(re.sub(r'\s+', ' ', m.group(1)).lower(), m.group(1))
+                t = self.title_by.get(re.sub(r'[\s_-]+', ' ', m.group(1)).lower(), m.group(1))
                 self.rep.fail(f, where_prefix + path, f'song title {t!r} appears; no record may come from one song')
 
 # ---------------------------------------------------------------- schemas.json
@@ -822,12 +823,16 @@ def run(args, quiet=False):
     return rep, cx, status, fx, files
 
 LINT_DEFAULT = '/home/claude/team/build/modules/T1/tools/text_checks/title_artist_lyric_lint.py'
+def find_lint(args):
+    if args.lint: return args.lint
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'title_artist_lyric_lint.py')
+    return here if os.path.exists(here) else LINT_DEFAULT
 
 def run_lint(args, rep, paths, quiet_sources=False):
     """Role 8's title, artist and lyric lint (T1) over the data files. Its FAIL results are failures here; its FLAGs are warnings for a human read."""
-    lint = args.lint if args.lint else LINT_DEFAULT
-    if args.lint == 'none': return 'SKIP (--lint none)'
-    if not os.path.exists(lint): return f'SKIP (lint not found at {lint}: pass --lint)'
+    if args.lint == 'none': rep.warn('(name lint)', '', 'skipped by --lint none: artist names, one-word titles and the about line were not checked'); return 'SKIPPED (--lint none)'
+    lint = find_lint(args)
+    if not os.path.exists(lint): rep.fail('(name lint)', '', f'role 8 lint not found at {lint}: ship tools/title_artist_lyric_lint.py or pass --lint FILE (or --lint none to skip on purpose)'); return 'FAILED (not found)'
     if not paths: return 'SKIP (no data files)'
     import subprocess, tempfile
     with tempfile.TemporaryDirectory() as td:
@@ -836,8 +841,9 @@ def run_lint(args, rep, paths, quiet_sources=False):
         r = subprocess.run(cmd, capture_output=True, text=True)
         try: d = json.load(open(js, encoding='utf-8'))
         except Exception: rep.fail('(name lint)', '', f'the lint did not produce a report (exit {r.returncode}): {(r.stderr or r.stdout)[-200:]}'); return 'FAILED TO RUN'
-    for x in d.get('fail', []): rep.fail(os.path.basename(x['file']), x.get('where', ''), f"name lint: {x['kind']} {x['name']!r} ({x.get('why') or 'distinct name'})")
-    for x in d.get('flag', []) + d.get('lyric', []): rep.warn(os.path.basename(x['file']), x.get('where', ''), f"name lint flag for a human read: {x['kind']} {x['name']!r}")
+    for x in d.get('fail', []): rep.fail(os.path.basename(x.get('file', '?')), x.get('where', ''), f"name lint: {x.get('kind', x.get('rule', '?'))} {x.get('name', x.get('text', ''))!r} ({x.get('why') or 'distinct name'})")
+    for x in d.get('flag', []): rep.warn(os.path.basename(x.get('file', '?')), x.get('where', ''), f"name lint flag for a human read: {x.get('kind', '?')} {x.get('name', '?')!r}")
+    for x in d.get('lyric', []): rep.warn(os.path.basename(x.get('file', '?')), x.get('where', x.get('line', '')), f"lyric-like text for a human read ({x.get('rule', '?')}): {str(x.get('text', ''))[:60]!r}")
     return f"checked ({len(d.get('fail', []))} fail, {len(d.get('flag', []))} flag)"
 
 def brief_fixture(G1, GROOVES):
@@ -1001,6 +1007,13 @@ def selftest(args):
         ('title in a label', lambda d: c(d).__setitem__('label', T)),
         ('title in a mood line', lambda d: c(d)['mood'].append(T)),
     ]
+    plants += [
+        ('hyphen-joined title in a tagline', lambda d: c(d).__setitem__('tagline', 'try summertime-sadness here')),
+        ('underscore-joined title in a tagline', lambda d: c(d).__setitem__('tagline', 'try summertime_sadness here')),
+        ('title as the tail of a breakIt id', lambda d: c(d)['breakIt'][0].__setitem__('id', c(d)['id'] + '.summertime-sadness')),
+        ('title as a sources key', lambda d: d['sources'].__setitem__('W-SUMMERTIME-SADNESS', {'title': 'x', 'url': '', 'note': ''})),
+        ('hyphen-joined title in a source url', lambda d: d['sources']['W-DREAM'].__setitem__('url', 'https://example.org/wiki/Summertime-Sadness')),
+    ]
     for nm, fn in plants:
         d = copy.deepcopy(BF); fn(d); new = scan_b(d) - b0
         good = bool(new)
@@ -1010,8 +1023,26 @@ def selftest(args):
     rr = R(); Ctx(G1, QUAL, MODES, GROOVES, rr, ['Honeymoon', 'Pink Pony Club']).text_scan('style-briefs.json', BF)
     good = not rr.n('FAIL'); ok = ok and good
     lines.append(f"  {'caught' if good else 'MISSED':8} planted title: registered ids with a title word in them (lana-honeymoon) are not flagged")
+    # the lint itself: missing is a failure, --lint none is only a warning, and a lyric-like entry is a finding, not a crash
+    import tempfile
+    class A: pass
+    a1 = A(); a1.lint = '/nonexistent/lint.py'; a1.data = args.data; a1.omt = args.omt
+    rr = R(); run_lint(a1, rr, ['x.json']); good = rr.n('FAIL') >= 1; ok = ok and good
+    lines.append(f"  {'caught' if good else 'MISSED':8} lint: a missing lint fails the run")
+    a2 = A(); a2.lint = 'none'; a2.data = args.data; a2.omt = args.omt
+    rr = R(); run_lint(a2, rr, ['x.json']); good = rr.n('FAIL') == 0 and rr.n('WARN') == 1; ok = ok and good
+    lines.append(f"  {'caught' if good else 'MISSED':8} lint: --lint none is allowed but leaves a warning")
+    with tempfile.TemporaryDirectory() as td:
+        stub = os.path.join(td, 'stub.py')
+        open(stub, 'w').write("import sys, json\nout = sys.argv[sys.argv.index('--json') + 1]\njson.dump({'fail': [], 'flag': [], 'lyric': [{'file': 'x.json', 'rule': 'a', 'text': 'I want you tonight baby', 'where': 'cards[0].tagline'}]}, open(out, 'w'))\n")
+        a3 = A(); a3.lint = stub; a3.data = args.data; a3.omt = None
+        rr = R()
+        try: run_lint(a3, rr, ['x.json']); good = rr.n('WARN') == 1 and rr.n('FAIL') == 0
+        except Exception: good = False
+        ok = ok and good
+        lines.append(f"  {'caught' if good else 'MISSED':8} lint: a lyric-like entry is reported as a warning, not a crash")
     # artist names, one-word titles and the about line belong to the lint
-    lint = args.lint if args.lint else LINT_DEFAULT
+    lint = find_lint(args)
     if args.lint != 'none' and os.path.exists(lint) and os.path.exists(os.path.join(args.data, 'progressions.json')):
         import tempfile
         for nm, fn in (('artist name in tagline', lambda d: c(d).__setitem__('tagline', 'In the manner of Lana Del Rey')), ('artist name in label', lambda d: c(d).__setitem__('label', 'Lana Del Rey')),

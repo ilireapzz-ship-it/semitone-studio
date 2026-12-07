@@ -178,11 +178,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- F1 -->
 **Teacher: a welcome, "What next?" and "Ask the teacher".** The first time you start a song with the teacher it says hello and what it will and won't do. On each new step it says one line. "What next?" (in the panel, and on the folded rail) names the next thing not yet started and offers Show me; it opens nothing by itself. "Ask the teacher" is a short fixed menu, not a chat box. Every word comes from one file, `data/teach-flow.json`, so wording can change without touching code. Try: start a Teacher song, press "What next?" before and after you add chords. Not yet: the welcome sits on the layout screen until the Style Brief screen exists, where it belongs; only the steps built so far take part. Chromium only.
 <!-- end F1 -->
-<!-- D9 -->
-- A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
-- It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
-- Nothing in the app changes.
-<!-- end D9 -->
 <!-- D5 -->
 - The Style Brief now has its first card, "Hazy and slow": a slow, close, echoing sound where texture counts for more than motion. It is named by genre, never by artist.
 - It lists the usual colours (modes), a chord pool, five named loops you can audition, a usual form, what each layer does, and six "ways to break the style" that you can try or ignore.
@@ -211,3 +206,8 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - A table lists every kind of Session card and whether a Teacher song keeps it. Cards that would write music for you are hidden.
 - An ordinary song's coach works exactly as before. Test: `tests/web/teach-coach-rules.test.js`.
 <!-- end D4 -->
+<!-- D9 -->
+- A new data checker, `tools/check_theory_data.py`, guards the Teacher-mode data files: chord codes must parse, ids must be in the registry, every record needs a source and a confidence, and no banned word, song title or copied book sentence may slip in.
+- It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
+- Nothing in the app changes.
+<!-- end D9 -->
