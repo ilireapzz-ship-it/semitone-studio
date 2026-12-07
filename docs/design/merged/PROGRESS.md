@@ -233,3 +233,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - Try: start a Teacher song, tap a tempo, press Use; play two modes and use one; open the Brief again from the Teacher panel.
 - Not yet: the key's Use button appears once the key accept (role 2) is in the build. Sound was not heard in testing. Chromium only.
 <!-- end C3 -->
+<!-- C13 -->
+**Teacher: one way to write Roman numerals.** In a song you write with the teacher, every chord's numeral is counted from the major scale on your home note, so a B♭ chord in C minor reads ♭VII everywhere: the chord lane, the chord cards, the chord picker, the palette, the builder and the lessons. Songs Semitone writes for you keep the numerals they always had. Try: start a Teacher song, choose Natural minor, put in Cm, B♭, A♭ and read "i ♭VII ♭VI" in each place. Checked in Chromium only.
+<!-- end C13 -->

@@ -16191,6 +16191,35 @@ teachReg('brief.use-key',{demo:()=>({key:mod(S.key+7,12)}),run(p){ const raw=(p|
     Object.entries(d.versions||{}).forEach(([k,V])=>{ if(own(k)) return; ((V&&V.list)||[]).forEach(v=>{ if(v){ v.ch=pin(v.ch); v.loop=pin(v.loop); } }); });
     d.key=key; d.teach.chosen.key=true; const was=H.restoring; H.restoring=true; try{ applyProject({...d,sel:S.sel}); } finally{ H.restoring=was; H.reset=false; } },{key}); }});
 /* TEACH:END C2 */
+/* TEACH:BEGIN C13 */
+/* ---------- teach:C13 numerals: one way to write a chord's Roman numeral everywhere in a Teacher song (Jamie, Dec 2026: the teacher
+   "teaches theory as a human teacher would"; plan 5.2, asset C13; ruling R9) ----------
+   The app writes a chord inside a minor scale as VII; a pop textbook writes the same chord as ♭VII, measured from the major scale on the
+   same home note. A learner who meets both on one screen has to guess whether they are the same chord. numShow(code, mode) gives the
+   second reading, always: every numeral is counted from the major scale, in minor modes too, so the Aeolian shuttle reads
+   i ♭VII ♭VI ♭VII on the Style Brief, in the builder, in a lesson and on the chord cards. numNote says whether the chord is in the
+   song's scale or comes from outside it. Both only read; nothing here changes a song.
+   In a Teacher song the numeral on every chord the app builds is replaced with this reading (one wrap on the voicing rule every Teacher
+   chord already passes through). With Teacher mode off nothing changes: the Render screens keep their own numerals. */
+const NUM_SUF={maj:'',min:'',dim:'°',aug:'+',sus2:'sus2',sus4:'sus4','7':'7',maj7:'maj7',m7:'7',m7b5:'ø7',dim7:'°7',add9:'add9',madd9:'add9','6':'6',m6:'6','9':'9',m9:'9',maj9:'maj9','7sus4':'7sus4','5':'5',mmaj7:'(maj7)',m11:'11','13':'13','69':'6/9','7b9':'7♭9','7s9':'7♯9',aug7:'+7'};
+const NUM_NOTE={in:'in the scale',minor:'borrowed from minor',major:'borrowed from major',out:'outside the scale'};
+/* the quality whose notes, counted from the root, are exactly these intervals (the first match in the app's own table) */
+function numQual(ivs){ const key=a=>[...new Set(a.map(x=>mod(x,12)))].sort((p,q)=>p-q).join(','), want=key(ivs); return Object.keys(QUAL).find(q=>key(QUAL[q][0])===want)||null; }
+/* a chord, however the app holds it, as {off, q, bass}: semitones from the home note, a quality from the app's table, and the slash
+   bass if there is one. code is an 'offset:quality[/bass]' string, a scale step (0 to 6, read in the given mode) or a chord object. */
+function numParts(code,mode){ if(code==null||code==='x') return null;
+  if(typeof code==='object'){ if(code.rest) return null; if(typeof code.code==='string') return numParts(code.code,mode); if(!Array.isArray(code.t)||!code.t.length) return null; const iv=code.t.map(x=>x-code.t[0]), q=numQual(iv); return {off:mod(code.t[0],12),q:q||(iv.includes(3)&&!iv.includes(4)?'min':'maj'),bass:null,loose:!q}; }
+  if(typeof code==='number'){ const M=MODES[mode]||MODES[S.mode]||MODES.ionian, n=M.steps.length; if(!(code>=0&&code<n)) return null; return numParts({t:chordPcs(M.steps,code,!!S.sevenths)},mode); }
+  const m=/^(-?\d+)(?::([A-Za-z0-9]+))?(?:\/(-?\d+))?$/.exec(String(code)); if(!m) return null; return {off:mod(+m[1],12),q:QUAL[m[2]]?m[2]:'maj',bass:m[3]!=null?mod(+m[3],12):null}; }
+function numShow(code,mode){ const p=numParts(code,mode); if(!p) return ''; const iv=QUAL[p.q][0].map(x=>mod(x,12)), low=iv.includes(3)&&!iv.includes(4); return (low?ROMAN12[p.off].toLowerCase():ROMAN12[p.off])+(NUM_SUF[p.q]!=null?NUM_SUF[p.q]:''); }
+/* where the chord's notes come from, for the small note beside a numeral: 'in' the scale of the mode, borrowed from the plain minor or
+   major scale on the same home note, or 'out'side all three. Returns '' for an empty bar. */
+function numFrom(code,mode){ const p=numParts(code,mode), M=MODES[mode]||MODES[S.mode]; if(!p||!M) return ''; const tones=QUAL[p.q][0].map(x=>mod(p.off+x,12)), fits=id=>tones.every(t=>MODES[id].steps.includes(t));
+  if(tones.every(t=>M.steps.includes(t))) return 'in'; const majorish=M.steps.includes(4), order=majorish?['aeolian','ionian']:['ionian','aeolian'], hit=order.find(id=>fits(id)); return hit?(hit==='aeolian'?'minor':'major'):'out'; }
+function numNote(code,mode){ return NUM_NOTE[numFrom(code,mode)]||''; }
+/* every chord a Teacher song builds carries this numeral, so the chord lane, the chord cards and the chord picker agree with the builder */
+teachWrap('teachPad',f=>function(c){ const r=f.apply(this,arguments); try{ if(r&&typeof r==='object'&&!r.rest&&teachSong()){ const n=numShow(r,S.mode); if(n) r.num=n; } }catch(e){} return r; });
+/* TEACH:END C13 */
 /* TEACH:BEGIN C11 */
 /* ---------- teach:C11 router: "Show me" opens the right tool on the right block, and changes nothing in the song (Jamie, Dec 2026:
    "the teacher talks to the player through pop-ups and by opening the relevant tabs and tools"; plan 4.5) ----------
