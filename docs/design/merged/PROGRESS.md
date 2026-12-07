@@ -203,3 +203,11 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - Auditions for the teacher's tools only play: nothing is written, not even for a moment.
 - A song made the usual way keeps no record and is unchanged.
 <!-- end C2 -->
+<!-- D4 -->
+**The coach learns its Teacher manners (D4, stage K).** Still one coach, one file (`data/coach.json`).
+- Two new rules that only describe: one names a stock chord progression when your block is one, one says whether a block ends at home or away from it. Neither gives a mark.
+- Each of the 33 existing rules now says how it behaves in a Teacher song: shown with a label, held until you reach arranging, kept for the Review page, or hidden.
+- Four rule texts were reworded so no rule says "wrong", "error" or "should". Their meaning and strength are unchanged.
+- A table lists every kind of Session card and whether a Teacher song keeps it. Cards that would write music for you are hidden.
+- An ordinary song's coach works exactly as before. Test: `tests/web/teach-coach-rules.test.js`.
+<!-- end D4 -->

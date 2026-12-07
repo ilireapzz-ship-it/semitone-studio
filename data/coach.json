@@ -218,7 +218,11 @@
         "lana-cocc": 0.5,
         "lana-ocean": 0.5
       },
-      "breakIt": "Conversational, drifting phrasing is part of some writers' character: then the rule is a hint, not an error."
+      "breakIt": "Conversational, drifting phrasing is part of some writers' character: then this is a hint to weigh, and no more than that.",
+      "teach": "extend",
+      "layer": "craft",
+      "lesson": "words-on-the-beat",
+      "tool": "lyrics"
     },
     {
       "id": "syllable-symmetry",
@@ -229,14 +233,20 @@
       "loose": {
         "lana-bb": 0.5,
         "tiersen": 0.3
-      }
+      },
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "lyrics"
     },
     {
       "id": "lyric-specific",
       "area": "lyric",
       "base": 0.7,
       "what": "Use concrete images (objects, places, times) over abstract statements.",
-      "why": "Specific details let the listener see the scene and believe it."
+      "why": "Specific details let the listener see the scene and believe it.",
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "lyrics"
     },
     {
       "id": "rhyme-scheme",
@@ -247,7 +257,10 @@
       "loose": {
         "rhcp-funk": 0.6,
         "psych": 0.6
-      }
+      },
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "rhyme"
     },
     {
       "id": "hook-early",
@@ -260,21 +273,31 @@
         "tiersen-postrock": 0.2,
         "cinematic": 0.2,
         "lana-honeymoon": 0.5
-      }
+      },
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "structure"
     },
     {
       "id": "hook-repeat",
       "area": "form",
       "base": 0.6,
       "what": "The hook returns enough to be remembered, with small changes.",
-      "why": "Repetition builds familiarity; variation keeps it alive."
+      "why": "Repetition builds familiarity; variation keeps it alive.",
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "structure"
     },
     {
       "id": "section-contrast",
       "area": "form",
       "base": 0.8,
       "what": "Each section differs from its neighbour in at least two of: range, rhythm, chord rhythm, density, lyric angle.",
-      "why": "Contrast is what makes the chorus feel like an arrival."
+      "why": "Contrast is what makes the chorus feel like an arrival.",
+      "teach": "extend",
+      "layer": "craft",
+      "lesson": "section-jobs",
+      "tool": "layers"
     },
     {
       "id": "range-arc",
@@ -285,14 +308,21 @@
       "loose": {
         "lana-uv": 0.6,
         "edm": 0.7
-      }
+      },
+      "teach": "extend",
+      "layer": "craft",
+      "lesson": "melody-shape",
+      "tool": "roll"
     },
     {
       "id": "motif",
       "area": "melody",
       "base": 0.6,
       "what": "A short melodic or rhythmic idea is stated, repeated and developed.",
-      "why": "Development gives a melody logic and makes it memorable."
+      "why": "Development gives a melody logic and makes it memorable.",
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "roll"
     },
     {
       "id": "leap-recovery",
@@ -302,7 +332,10 @@
       "why": "Balances tension; leaps feel intentional.",
       "loose": {
         "charli-pop2": 0.5
-      }
+      },
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "roll"
     },
     {
       "id": "voice-leading",
@@ -315,7 +348,10 @@
         "psych": 0.5,
         "edm": 0.5,
         "country": 0.6
-      }
+      },
+      "teach": "hold",
+      "layer": "craft",
+      "tool": "voicing"
     },
     {
       "id": "parallel-motion",
@@ -331,7 +367,9 @@
         "fleetwood": 0.3,
         "country": 0.2
       },
-      "breakIt": "In rock, power chords are parallel 5ths by design: the coach only mentions this when lines should feel independent (counter melody, choir)."
+      "breakIt": "In rock, power chords are parallel 5ths by design: the coach only mentions this when lines are meant to feel independent (counter melody, choir).",
+      "teach": "hide",
+      "layer": "classical"
     },
     {
       "id": "tension-release",
@@ -341,7 +379,11 @@
       "loose": {
         "rnb": 0.4
       },
-      "why": "Expectation and its fulfilment, or denial, is what moves listeners."
+      "why": "Expectation and its fulfilment, or denial, is what moves listeners.",
+      "teach": "keep",
+      "layer": "craft",
+      "lesson": "home-away-tension",
+      "tool": "chords"
     },
     {
       "id": "borrowed-colour",
@@ -353,14 +395,20 @@
         "lana-btd": 1.2,
         "lana-uv": 1.2,
         "chappell": 1.1
-      }
+      },
+      "teach": "keep",
+      "layer": "craft",
+      "tool": "swap"
     },
     {
       "id": "groove-pocket",
       "area": "rhythm",
       "base": 0.5,
       "what": "Parts agree on the feel: straight or swung, ahead of or behind the beat.",
-      "why": "A shared pocket makes the groove feel human and intentional."
+      "why": "A shared pocket makes the groove feel human and intentional.",
+      "teach": "hold",
+      "layer": "craft",
+      "tool": "beat"
     },
     {
       "id": "imperfect-timing",
@@ -372,56 +420,79 @@
         "lana-uv": 1.4,
         "fleetwood": 1.4,
         "jazz": 1.5
-      }
+      },
+      "teach": "hide",
+      "layer": "craft"
     },
     {
       "id": "build",
       "area": "arrangement",
       "base": 0.7,
       "what": "The arrangement grows across the song: parts enter gradually and the last chorus is fullest.",
-      "why": "A build gives the song a journey and makes the end feel earned."
+      "why": "A build gives the song a journey and makes the end feel earned.",
+      "teach": "hold",
+      "layer": "craft",
+      "tool": "layers"
     },
     {
       "id": "space",
       "area": "arrangement",
       "base": 0.5,
       "what": "Leave room: fewer parts while the lead sings, fills in the gaps.",
-      "why": "The vocal is the song; space keeps it clear."
+      "why": "The vocal is the song; space keeps it clear.",
+      "teach": "hold",
+      "layer": "craft",
+      "tool": "layers"
     },
     {
       "id": "crowd",
       "area": "arrangement",
       "base": 0.6,
       "what": "No more than three melodic ideas at once (part-roles doctor 'crowd').",
-      "why": "Listeners can follow about three things at a time."
+      "why": "Listeners can follow about three things at a time.",
+      "teach": "hold",
+      "layer": "craft",
+      "tool": "layers"
     },
     {
       "id": "one-sound-world",
       "area": "production",
       "base": 0.4,
       "what": "Sounds come from one family or era so the record feels like a world.",
-      "why": "A consistent palette makes a song or album feel coherent."
+      "why": "A consistent palette makes a song or album feel coherent.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "low-end",
       "area": "mix",
       "base": 0.6,
       "what": "Kick and bass have clear, separate space; nothing else lives below 120 Hz.",
-      "why": "A clean low end translates to every speaker."
+      "why": "A clean low end translates to every speaker.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "mix-translation",
       "area": "mix",
       "base": 0.6,
       "what": "The song works on phones, earbuds and car speakers (Listen on).",
-      "why": "Most listeners will never hear it on studio monitors."
+      "why": "Most listeners will never hear it on studio monitors.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "surprise",
       "area": "form",
       "base": 0.3,
       "what": "At least one unexpected moment: a chord, a drop-out, a key change, a production twist.",
-      "why": "Surprise keeps attention once the pattern is learned."
+      "why": "Surprise keeps attention once the pattern is learned.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "song-survives",
@@ -429,14 +500,20 @@
       "base": 0.7,
       "what": "The song still works stripped to its skeleton: melody and chords on a plain piano or guitar.",
       "why": "Songwriting and production are two crafts in dialogue; production can't rescue a song that doesn't survive without it.",
-      "test": "Skeleton A/B: play only melody + chords on a neutral sound."
+      "test": "Skeleton A/B: play only melody + chords on a neutral sound.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "element-role",
       "area": "arrangement",
       "base": 0.6,
       "what": "Every element has one clear job; fewer tools doing more beats many doing the same thing.",
-      "why": "High-contrast music comes from distinct roles, not from layers that blur together."
+      "why": "High-contrast music comes from distinct roles, not from layers that blur together.",
+      "teach": "hold",
+      "layer": "craft",
+      "tool": "layers"
     },
     {
       "id": "avoid-middle",
@@ -451,7 +528,10 @@
         "charli-mff": 1.3,
         "edm": 1.2,
         "psych": 1.2
-      }
+      },
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "paradox",
@@ -462,14 +542,20 @@
       "tight": {
         "charli-pop2": 1.4,
         "psych": 1.2
-      }
+      },
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "sound-hook",
       "area": "form",
       "base": 0.4,
       "what": "A hook can be a sound (a noise, a texture, a vocal chop), not only a melody or lyric.",
-      "why": "A memorable sound can carry a song's identity as strongly as a tune."
+      "why": "A memorable sound can carry a song's identity as strongly as a tune.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "concise",
@@ -481,15 +567,21 @@
         "charli": 1.3,
         "charli-pop2": 1.3,
         "chappell": 1.1
-      }
+      },
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "keep-the-demo",
       "area": "process",
       "base": 0.5,
-      "what": "Keep what made the rough demo exciting when polishing: a weird sound, a wrong-but-right chord, an odd structure.",
+      "what": "Keep what made the rough demo exciting when polishing: a weird sound, a chord that breaks the pattern and still feels right, an odd structure.",
       "why": "Polishing can sand off the thing that made the song special.",
-      "test": "Versions: compare the first demo with now and flag lost features (a sound, a chord, a moment)."
+      "test": "Versions: compare the first demo with now and flag lost features (a sound, a chord, a moment).",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "movement",
@@ -500,21 +592,71 @@
       "loose": {
         "lana-bb": 0.6,
         "tiersen-piano": 0.6
-      }
+      },
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "nervous",
       "area": "production",
       "base": 0.4,
       "what": "Not too many moves at once: no more than a few changes in a short time, and wobble on only one or two parts.",
-      "why": "Too much movement draws attention away from the song and sounds restless."
+      "why": "Too much movement draws attention away from the song and sounds restless.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
     },
     {
       "id": "vocal-space",
       "area": "mix",
       "base": 0.5,
       "what": "Moves on other parts don't mask the vocal: brightness, level and reverb rise around the vocal, not on top of it.",
-      "why": "The vocal carries the song; automation should make room for it."
+      "why": "The vocal carries the song, so automation is there to make room for it.",
+      "teach": "review",
+      "layer": "craft",
+      "tool": "review"
+    },
+    {
+      "id": "schema-recognised",
+      "area": "harmony",
+      "base": 0.6,
+      "what": "A chord loop that matches a stock progression is given its name.",
+      "why": "A name makes a loop easy to find again, compare and vary.",
+      "breakIt": "A loop with no name is every bit as usable: plenty of songs are built on one.",
+      "layer": "craft",
+      "evid": "B",
+      "lesson": "modal-colours",
+      "tool": "builder",
+      "teach": "keep",
+      "stage": "K",
+      "prov": "OMT",
+      "c": "high",
+      "src": [
+        "OMT v2, Introduction to Harmonic Schemas in Pop Music",
+        "OMT v2, Modal Schemas",
+        "OMT v2, Blues-Based Schemas"
+      ]
+    },
+    {
+      "id": "section-ending",
+      "area": "harmony",
+      "base": 0.6,
+      "what": "A block ends on the home chord (closed) or away from it (open).",
+      "why": "Closed sounds finished; open sounds like a question and pulls into what comes next.",
+      "breakIt": "Neither is the default: verses often stay open, and a last chorus often closes.",
+      "layer": "craft",
+      "evid": "B",
+      "lesson": "endings",
+      "tool": "chords",
+      "teach": "keep",
+      "stage": "K",
+      "prov": "OMT",
+      "c": "high",
+      "src": [
+        "OMT v2, Introduction to Form in Popular Music",
+        "OMT v2, Verse-Chorus Form"
+      ]
     }
   ],
   "jury": {
@@ -792,6 +934,354 @@
     "minimalMaximal": {
       "about": "A dial on the recipe (Start and header): minimal ←→ maximal. It sets arrangement density, how many extra parts Add a part suggests, the strength of 'space' vs 'build', and how far 'avoid-middle' pushes. Producers set its default (rubin 0.1, finneas 0.25, antonoff 0.6, agcook 'either end, never 0.5').",
       "default": 0.5
+    }
+  },
+  "teach": {
+    "about": "How the coach behaves in a Teacher song (plan 4.6, G1 1.2). Each rule carries its own class in `teach` and its layer in `layer`; this table says what the classes mean, when a held rule wakes up, which Session cards a Teacher song keeps, how sure a detector has to be before it speaks, and the words it uses. Nothing here changes an ordinary song. Thresholds are ours (PRACTICE), not the book's.",
+    "v": 1,
+    "classes": {
+      "keep": "Shown in a Teacher song, with its layer label.",
+      "extend": "Shown, and its detector grows in stage 1 (no twin rule is added beside it).",
+      "hold": "Silent until the step or the choice named in holdUntil.",
+      "review": "Never a pop-up or a Session card: read on the Review page only.",
+      "hide": "Not shown in a Teacher song at all."
+    },
+    "layerLabels": {
+      "classical": "Classical habit",
+      "style": "Common in {card} (hint)",
+      "craft": "Songwriting habit",
+      "you": "You usually..."
+    },
+    "legend": "Each tip says where it comes from: a classical habit, a habit of your chosen style, a habit songwriters share, or your own habits.",
+    "holdUntil": {
+      "voice-leading": {
+        "act": "voicing.apply",
+        "say": "after the player picks a voicing"
+      },
+      "groove-pocket": {
+        "step": "arrange"
+      },
+      "build": {
+        "step": "arrange"
+      },
+      "space": {
+        "step": "arrange"
+      },
+      "crowd": {
+        "step": "arrange"
+      },
+      "element-role": {
+        "step": "arrange"
+      }
+    },
+    "hideUntil": {
+      "parallel-motion": "chorale mode (deferred, asset X4)",
+      "imperfect-timing": "seeded humanize (asset X2, Jamie's decision 3)"
+    },
+    "reworded": [
+      {
+        "id": "stress-on-beat",
+        "field": "breakIt"
+      },
+      {
+        "id": "parallel-motion",
+        "field": "breakIt"
+      },
+      {
+        "id": "vocal-space",
+        "field": "why"
+      },
+      {
+        "id": "keep-the-demo",
+        "field": "what"
+      }
+    ],
+    "sessionKinds": [
+      {
+        "kind": "teach",
+        "family": "teacher-note",
+        "from": "teachSessAdd (C1); notices from tfNoticeReg (C10)",
+        "act": "Show me",
+        "match": {},
+        "teach": "keep",
+        "say": "The teacher's own notes: Show me, Why? and Not now."
+      },
+      {
+        "kind": "doc",
+        "family": "game",
+        "from": "gameItems",
+        "act": "",
+        "match": {
+          "sub": "^Game"
+        },
+        "teach": "hide",
+        "say": "Games are a Render feature. Roll the dice sets tempo and key by chance, so game cards stay out of a Teacher song until the lead classes the games."
+      },
+      {
+        "kind": "doc",
+        "family": "review-link",
+        "from": "sessGather: Review the whole song",
+        "act": "Review",
+        "match": {
+          "act": "Review"
+        },
+        "teach": "review",
+        "until": {
+          "step": "review"
+        },
+        "action": "show-me",
+        "tool": "review",
+        "say": "A way into the Review page, offered from the Review step."
+      },
+      {
+        "kind": "doc",
+        "family": "part-silent",
+        "from": "outItems: a part is left out of every section",
+        "act": "Put in",
+        "match": {
+          "act": "Put in"
+        },
+        "teach": "hold",
+        "until": {
+          "step": "arrange"
+        },
+        "action": "show-me",
+        "tool": "layers",
+        "say": "Describes; the action becomes Show me (the part list), never Put in."
+      },
+      {
+        "kind": "doc",
+        "family": "doctor-writes",
+        "from": "sideRender: flat-section moves, Write a pre-chorus or bridge (docFill); xIdeas: Add a part; lenSession: needs another shape",
+        "act": "Try",
+        "match": {
+          "act": "Try"
+        },
+        "teach": "hide",
+        "say": "Offers to write or reshape the song for the player."
+      },
+      {
+        "kind": "doc",
+        "family": "doctor-repairs",
+        "from": "xChecks: rubs against the melody, hides the melody",
+        "act": "Fix",
+        "match": {
+          "act": "Fix"
+        },
+        "teach": "hide",
+        "say": "The finding is useful but the action rewrites notes. Stage 2 may bring the finding back as a described note with Show me."
+      },
+      {
+        "kind": "doc",
+        "family": "doctor-describes",
+        "from": "sideRender: Hook strength; xChecks: This section is crowded; lenSession: The first chorus lands at...",
+        "act": "",
+        "match": {
+          "act": ""
+        },
+        "teach": "keep",
+        "label": "craft",
+        "say": "Describes what is there and offers nothing. Shown with the layer label; a card tied to a held rule waits with that rule."
+      },
+      {
+        "kind": "mix",
+        "family": "mix-check",
+        "from": "mixChecks",
+        "act": "Fix",
+        "match": {},
+        "teach": "hold",
+        "until": {
+          "step": "arrange"
+        },
+        "action": "show-me",
+        "tool": "review",
+        "say": "From step 4. The finding is kept; Fix becomes Show me."
+      },
+      {
+        "kind": "snd",
+        "family": "loop-ideas",
+        "from": "loopSession: Loop ideas",
+        "act": "Copy",
+        "match": {
+          "act": "Copy"
+        },
+        "teach": "hide",
+        "say": "Points to ready-made loops from outside the song."
+      },
+      {
+        "kind": "snd",
+        "family": "find-a-sound",
+        "from": "sndIds: Find a real instrument",
+        "act": "Try",
+        "match": {
+          "act": "Try"
+        },
+        "teach": "hold",
+        "until": {
+          "step": "arrange"
+        },
+        "action": "show-me",
+        "say": "From step 4. It opens the sound browser and writes nothing; the label becomes Show me."
+      },
+      {
+        "kind": "pro",
+        "family": "producer-pass",
+        "from": "sessGather: Hear a producer pass",
+        "act": "Try",
+        "match": {},
+        "teach": "hide",
+        "say": "A producer pass writes parts and moves."
+      },
+      {
+        "kind": "emo",
+        "family": "emotion-move",
+        "from": "feelMoves",
+        "act": "Try",
+        "match": {},
+        "teach": "hide",
+        "say": "Emotion moves write automation; hidden until the lead classes them (plan 4.8, last row)."
+      },
+      {
+        "kind": "ref",
+        "family": "reference-advice",
+        "from": "refAdvice",
+        "act": "",
+        "match": {},
+        "teach": "hide",
+        "say": "Compares the mix with one reference track. Teacher mode never works from a single song."
+      },
+      {
+        "kind": "part",
+        "family": "new-part",
+        "from": "xSession: New part, with Keep and Another take",
+        "act": "Keep",
+        "match": {
+          "act": "Keep"
+        },
+        "teach": "hide",
+        "say": "Cards for parts the app wrote. A Teacher song has none."
+      },
+      {
+        "kind": "part",
+        "family": "lane-ideas",
+        "from": "autSession: automation ideas",
+        "act": "Try",
+        "match": {
+          "act": "Try"
+        },
+        "teach": "hide",
+        "say": "Each one writes an automation shape."
+      },
+      {
+        "kind": "part",
+        "family": "lane-describes",
+        "from": "autSession: Selected lane",
+        "act": "",
+        "match": {
+          "act": ""
+        },
+        "teach": "hold",
+        "until": {
+          "step": "arrange"
+        },
+        "say": "Says what the selected automation lane does. Describes only."
+      }
+    ],
+    "sessionMatch": "A card belongs to the first row with its kind whose match fits: act is the card's button label at baseline, sub is a pattern for its small heading. A card that fits no row takes sessionDefault.",
+    "sessionDefault": "hide",
+    "detectors": {
+      "schema-recognised": {
+        "stages": {
+          "K": [
+            "K"
+          ],
+          "1": [
+            "K",
+            "1"
+          ],
+          "2": [
+            "K",
+            "1",
+            "2"
+          ]
+        },
+        "shapes": [
+          "loop"
+        ],
+        "minStatements": 2,
+        "oneStatementFromBars": 4,
+        "wholeBlockOnly": true,
+        "skipTonicAmbiguous": true,
+        "looseQualities": {
+          "maj": [
+            "maj7",
+            "6",
+            "add9",
+            "maj9",
+            "69",
+            "7",
+            "9",
+            "13"
+          ],
+          "min": [
+            "m7",
+            "madd9",
+            "m9",
+            "m11",
+            "m6"
+          ],
+          "7": [
+            "9",
+            "13"
+          ],
+          "m7": [
+            "m9",
+            "m11"
+          ],
+          "maj7": [
+            "maj9"
+          ]
+        },
+        "needsKey": true,
+        "say": "Silent until the player has chosen the key. Speaks only when every bar of the block is filled and the chords are the named progression from the first bar to the last, starting on its first chord. A two-chord loop has to come round twice; a longer one may be stated once. Extra notes on a chord (a seventh, a sixth, a ninth) are accepted only when every note in the block still fits one seven-note scale. Rotations, slash chords and blocks with an empty bar stay silent.",
+        "prov": "PRACTICE",
+        "c": "med"
+      },
+      "section-ending": {
+        "minDistinctChords": 2,
+        "popOnlyWhenAnswered": true,
+        "needsKey": true,
+        "say": "Silent until the player has chosen the key. Then it reads the chord in the last bar: closed means the home chord with home in the bass. Silent when the block is empty or its last bar is empty, when the block has only one chord, when the home chord sits on another bass note, when another chord sits over a home bass, and when the home chord carries a dominant seventh (it leans on to the next chord). It is a note in the panel; it becomes a pop-up only when it differs from the ending the player said they wanted.",
+        "prov": "PRACTICE",
+        "c": "med"
+      }
+    },
+    "notices": {
+      "schema-recognised": {
+        "title": "Your loop has a name: the {name}.",
+        "titleOnce": "Your chords have a name: the {name}.",
+        "titleShort": "Your loop has a name.",
+        "is": "{chords} is {numerals}.",
+        "isShort": "It's the {name}: {numerals}.",
+        "why": "A name makes it easy to find again, compare and vary.",
+        "whyBrief": "A name makes it easy to find again, and it's on your Style Brief too.",
+        "try": "You could keep it, or open the lesson to hear its relatives.",
+        "tryNoLesson": "You could keep it, or change one chord and hear what that does."
+      },
+      "section-ending": {
+        "titleOpen": "Your {block} ends away from home.",
+        "titleClosed": "Your {block} ends at home.",
+        "titleOpenPlain": "This block ends away from home.",
+        "titleClosedPlain": "This block ends at home.",
+        "titleOpenWantedClosed": "Your {block} ends open; you chose closed.",
+        "titleClosedWantedOpen": "Your {block} ends closed; you chose open.",
+        "titleOpenWantedClosedPlain": "This block ends open; you chose closed.",
+        "titleClosedWantedOpenPlain": "This block ends closed; you chose open.",
+        "open": "The last chord is {chord} ({numeral}), not the home chord {home}. An open ending sounds like a question, so the next block feels wanted. You could keep it open, or try ending on {home}.",
+        "closed": "The last chord is {chord}, the home chord. A closed ending sounds finished, so the block feels complete. You could keep it, or end away from home to pull into the next block.",
+        "openWantedClosed": "You chose a closed ending here, and the last chord is {chord} ({numeral}), not the home chord {home}. You could end on {home}, or keep it open and change your answer.",
+        "closedWantedOpen": "You chose an open ending here, and the last chord is {chord}, the home chord. You could end on another chord, or keep it closed and change your answer."
+      }
     }
   }
 }
