@@ -216,7 +216,7 @@
      }
     }
    ],
-   "next": "write.ending",
+   "next": "write.chords",
    "tools": [
     "structure"
    ],
@@ -224,62 +224,6 @@
     "section-jobs",
     "phrases",
     "bars-in-fours"
-   ],
-   "ask": {
-    "job": true,
-    "style": true,
-    "notices": false
-   },
-   "stage": "1",
-   "prov": "PRACTICE"
-  },
-  {
-   "id": "write.ending",
-   "playerStep": 3,
-   "title": "How will this block end?",
-   "enter": [
-    "Open, so it leans into the next block. Or closed, so it comes to rest.",
-    "Hear both first. You can skip this."
-   ],
-   "done": {
-    "test": "ending-answered"
-   },
-   "doneSay": "You've answered, or skipped.",
-   "whatNext": [
-    {
-     "when": [],
-     "say": "How do you want {block} to end: open, or closed? Hear both, or skip it.",
-     "tool": "chords"
-    }
-   ],
-   "next": "write.chords",
-   "tools": [
-    "chords"
-   ],
-   "lessons": [
-    "endings"
-   ],
-   "buttons": [
-    {
-     "label": "▶ Hear an open ending",
-     "act": "lesson.hear"
-    },
-    {
-     "label": "▶ Hear a closed ending",
-     "act": "lesson.hear"
-    },
-    {
-     "label": "I want it open",
-     "act": "write.answer-ending"
-    },
-    {
-     "label": "I want it closed",
-     "act": "write.answer-ending"
-    },
-    {
-     "label": "Skip for now",
-     "act": "flow.mark-skip"
-    }
    ],
    "ask": {
     "job": true,
@@ -346,7 +290,7 @@
      "tool": "chords"
     }
    ],
-   "next": "write.melody",
+   "next": "write.ending",
    "tools": [
     "chords",
     "builder"
@@ -379,6 +323,63 @@
    },
    "stage": "K",
    "prov": "PRACTICE"
+  },
+  {
+   "id": "write.ending",
+   "playerStep": 3,
+   "title": "How will this block end?",
+   "enter": [
+    "Open, so it leans into the next block. Or closed, so it comes to rest. The last chord decides most of it.",
+    "Hear both first. You can skip this."
+   ],
+   "done": {
+    "test": "ending-answered"
+   },
+   "doneSay": "You've answered, or skipped.",
+   "whatNext": [
+    {
+     "when": [],
+     "say": "How do you want {block} to end: open, or closed? Hear both, or skip it.",
+     "tool": "chords"
+    }
+   ],
+   "next": "write.melody",
+   "tools": [
+    "chords"
+   ],
+   "lessons": [
+    "endings"
+   ],
+   "buttons": [
+    {
+     "label": "▶ Hear an open ending",
+     "act": "lesson.hear"
+    },
+    {
+     "label": "▶ Hear a closed ending",
+     "act": "lesson.hear"
+    },
+    {
+     "label": "I want it open",
+     "act": "write.answer-ending"
+    },
+    {
+     "label": "I want it closed",
+     "act": "write.answer-ending"
+    },
+    {
+     "label": "Skip for now",
+     "act": "flow.mark-skip"
+    }
+   ],
+   "ask": {
+    "job": true,
+    "style": true,
+    "notices": false
+   },
+   "stage": "1",
+   "prov": "PRACTICE",
+   "enterTitle": "Now, how will this block end?"
   },
   {
    "id": "write.melody",
