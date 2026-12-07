@@ -58,7 +58,7 @@
    "done": {
     "test": "brief-chosen"
    },
-   "doneSay": "You've chosen a tempo and a mode. A key can wait.",
+   "doneSay": "You've chosen a tempo, a mode and a key.",
    "whatNext": [
     {
      "when": [
@@ -89,12 +89,12 @@
      "when": [
       "!key-chosen"
      ],
-     "say": "You can find a key now, or later, when you know how high the melody goes. Next up: your layout.",
-     "tool": "structure",
+     "say": "Pick a home note: the key. Until you do, I can't tell which chord is home. Press a few to hear them, then press Use.",
+     "tool": "brief",
+     "focus": "key",
      "alt": {
-      "label": "Find a key for my voice",
-      "tool": "brief",
-      "focus": "key"
+      "label": "Lay out my song first",
+      "tool": "structure"
      }
     },
     {
@@ -122,7 +122,7 @@
      "act": "brief.use-mode"
     },
     {
-     "label": "Use {key}",
+     "label": "Use {key} as home",
      "act": "brief.use-key"
     },
     {
@@ -325,6 +325,19 @@
      "alt": {
       "label": "Back to the tune",
       "tool": "roll"
+     }
+    },
+    {
+     "when": [
+      "block-has-chords",
+      "!key-chosen"
+     ],
+     "say": "{block} has chords. Pick a home note on the Style Brief, and then I can tell which chord is home.",
+     "tool": "brief",
+     "focus": "key",
+     "alt": {
+      "label": "Keep writing chords",
+      "tool": "chords"
      }
     },
     {
@@ -721,7 +734,39 @@
   "toolEnergy": "Energy",
   "toolReview": "Review",
   "toolExplain": "Explain my song",
-  "toolPack": "Pitch pack"
+  "toolPack": "Pitch pack",
+  "briefTempoHead": "Tempo",
+  "briefModeHead": "Colour (mode)",
+  "briefModeWord": "Mode",
+  "briefKeyWord": "Key",
+  "briefLayoutWord": "Layout",
+  "briefTap": "Tap",
+  "briefBpmLabel": "Beats a minute",
+  "briefHearSpeed": "▶ Hear this speed",
+  "briefHearIt": "Hear {what}",
+  "briefOften": "Often",
+  "briefSometimes": "Sometimes",
+  "briefRarely": "Rarely",
+  "briefPoolColour": "For colour",
+  "briefInUse": "in use",
+  "briefPoolHead": "Chords this style reaches for",
+  "briefProgHead": "Progressions with a name",
+  "briefFormHead": "Layouts",
+  "briefLayerHead": "Layers",
+  "briefSoundHead": "Sound",
+  "briefBreakHead": "Break the style",
+  "briefWhereHead": "Where this comes from",
+  "briefChoices": "Your choices so far",
+  "briefOpen": "Open the Style Brief",
+  "briefBlocks": "{n} blocks",
+  "briefLBeat": "Beat",
+  "briefLBass": "Bass",
+  "briefLFill": "Chords and fill",
+  "briefLMel": "Melody",
+  "briefLNov": "Ear-catchers",
+  "briefKeyHead": "Key (home note)",
+  "useKey": "Use {key} as home",
+  "useKeyUnset": "Pick a home note first"
  },
  "jobs": {
   "intro": "Set the scene.",
@@ -839,6 +884,18 @@
   "routeAt": "Here, in {block}.",
   "routeBack": "Back to where I was",
   "jobUnset": "This block starts out as a {type}. You can change what it is at any time.",
-  "topicsNone": "Nothing is turned off."
+  "topicsNone": "Nothing is turned off.",
+  "briefLegend": "A hint is our unchecked guess. Hear it before you trust it.",
+  "briefBand": "Songs in this style often feel between {lo} and {hi} beats a minute.",
+  "briefTapHow": "Tap along at the speed your song feels, or type a number. Nothing is set until you press Use.",
+  "briefOutside": "{bpm} sits outside the band above. That is a choice you can make.",
+  "briefModeSay": "Listen first. Use the one that sounds like your song. You can change it later.",
+  "briefColour": "colour notes: {notes}",
+  "briefPoolSay": "Press a chord to hear it. Nothing is added to your song.",
+  "briefFormSay": "These are for looking. You lay out your own song in the next step.",
+  "briefMeters": "Counted in {list}.",
+  "briefBreakSay": "Each line is a way out of the style, and what it tends to do.",
+  "briefNoCard": "There is no Style Brief for these tags yet. You can still choose a tempo and a colour here.",
+  "briefKeySay": "The key is the note your song calls home. Press one to hear home there, and sing over it. Nothing is set until you press Use."
  }
 }

@@ -169,9 +169,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - The one jazz blues that needs two chords in a bar is kept out of the builder until half-bar chords exist.
 - Nothing in the app reads this shelf yet; it arrives with the chord palette.
 <!-- end D3 -->
-<!-- F1 -->
-**Teacher: a welcome, "What next?" and "Ask the teacher".** The first time you start a song with the teacher it says hello and what it will and won't do. On each new step it says one line. "What next?" (in the panel, and on the folded rail) names the next thing not yet started and offers Show me; it opens nothing by itself. "Ask the teacher" is a short fixed menu, not a chat box. Every word comes from one file, `data/teach-flow.json`, so wording can change without touching code. Try: start a Teacher song, press "What next?" before and after you add chords. Not yet: the welcome sits on the layout screen until the Style Brief screen exists, where it belongs; only the steps built so far take part. Chromium only.
-<!-- end F1 -->
 <!-- D5 -->
 - The Style Brief now has its first card, "Hazy and slow": a slow, close, echoing sound where texture counts for more than motion. It is named by genre, never by artist.
 - It lists the usual colours (modes), a chord pool, five named loops you can audition, a usual form, what each layer does, and six "ways to break the style" that you can try or ignore.
@@ -224,3 +221,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - It stays silent until you have chosen a key, and when it is not sure: an empty or half-filled block, or a near-miss. It never says a choice is bad, and it never changes your song.
 - Checked against 55 hand-built blocks and every song in the style catalogue: no wrong name. Test: `tests/web/teach-detectors.test.js`.
 <!-- end C9 -->
+<!-- F1 -->
+**Teacher: a welcome, "What next?" and "Ask the teacher".** The first time you start a song with the teacher it says hello and what it will and won't do. On each new step it says one line. "What next?" (in the panel, and on the folded rail) names the next thing not yet started and offers Show me; it opens nothing by itself. "Ask the teacher" is a short fixed menu, not a chat box. Every word comes from one file, `data/teach-flow.json`, so wording can change without touching code. Try: start a Teacher song, press "What next?" before and after you add chords. Not yet: the welcome sits on the layout screen until the Style Brief screen exists, where it belongs; only the steps built so far take part. Chromium only.
+<!-- end F1 -->
