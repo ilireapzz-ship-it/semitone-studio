@@ -191,3 +191,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 <!-- C11 -->
 **Teacher: "Show me" takes you to the right place.** When the teacher points at something, one press selects the block, opens the tool and rings the spot for a moment. A small "Back to where I was" appears if it moved you. It never changes your song. Try: in a Teacher song, press a tool under "Tools for this block" in the Teacher panel, then "Back to where I was". Not yet: tools that are not built say so and stay put. Checked in Chromium only; not in the Mac app.
 <!-- end C11 -->
+<!-- C10 -->
+**Teacher: one small pop-up at a time, and the Teacher panel.** In a Teacher song the Session panel becomes the Teacher: what the selected block is for, tools to open, short lessons, and Quiet / Normal / Chatty. When the teacher notices something, one pop-up appears in the corner with Show me, Why? and Not now, and a switch to stop that topic for good. It waits while you record, drag or type, never takes the keyboard, and tidies itself away if you leave it. It never changes your song. Try: turn it to Quiet and back; press Not now three times on one topic and use "Keep telling me". Not yet: the tips themselves come from the detectors, which are a separate piece. Chromium only.
+<!-- end C10 -->
