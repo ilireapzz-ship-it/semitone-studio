@@ -2381,6 +2381,12 @@ body.teach-on #docSay,body.teach-on #docSayBtn,body.teach-on [data-rh="fill"],bo
 .tch-plan{width:min(520px,100%)}.tch-plan p{margin:0}.tch-plan-go{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
 @media (max-width:760px){#startView .st-go{flex-wrap:wrap;justify-content:center}}
 /* end teach:C1 */
+/* teach:C11 */
+/* teach:C11 router: the place "Show me" lands on is ringed for a moment. Theme tokens only. */
+.tf-rt-pulse{outline:2px solid var(--st-accent);outline-offset:2px;animation:tf-rt-pulse 1.2s ease-in-out 2}
+@keyframes tf-rt-pulse{0%,100%{outline-color:var(--st-accent)}50%{outline-color:transparent}}
+@media (prefers-reduced-motion:reduce){.tf-rt-pulse{animation:none}}
+/* end teach:C11 */
 </style>
 
 <div id="boot" role="status" aria-live="polite"><div class="boot-in"><i class="boot-logo"></i><b>Semitone</b><div class="boot-bar"><i id="bootFill"></i></div><span id="bootMsg">Opening your song…</span><button id="bootSkip" hidden>Open now, plug-ins will catch up</button></div></div>
@@ -16008,6 +16014,42 @@ teachReg('brief.use-mode',{demo:()=>({mode:S.mode==='aeolian'?'dorian':'aeolian'
     Object.entries(d.mats).forEach(([k,m])=>{ const M=S.song.mats[k]; if(!M||m.kIv) return; m.prog=m.prog.map((c,i)=>{ if(typeof c!=='number') return c; const o=M.chords[i]; if(!o||o.rest||!Array.isArray(o.t)) return c; const iv=o.t.map(x=>mod(x-o.t[0],12)).join(), q=Object.keys(QUAL).find(z=>QUAL[z][0].map(y=>mod(y,12)).join()===iv); return q?mod(o.root-S.key,12)+':'+q:c; }); });
     d.mode=mode; d.teach.chosen.mode=true; if(st.mMajor&&st.mMinor) d.matrix=toArr(MINORISH.includes(mode)?st.mMinor:st.mMajor); const was=H.restoring; H.restoring=true; try{ applyProject({...d,sel:S.sel}); } finally{ H.restoring=was; H.reset=false; } },{mode}); }});
 /* TEACH:END C2 */
+/* TEACH:BEGIN C11 */
+/* ---------- teach:C11 router: "Show me" opens the right tool on the right block, and changes nothing in the song (Jamie, Dec 2026:
+   "the teacher talks to the player through pop-ups and by opening the relevant tabs and tools"; plan 4.5) ----------
+   tfRoute(tool, si, focus) selects the block, opens the pane, pulses the place and offers "Back to where I was". It never calls
+   teachCommit and never touches song data: the section it selects and the pane it opens are view state. Tool keys are the registry's
+   (G1 1.5). A tool's owner registers its own landing with tfRouteReg(key, fn); fn(si, focus, rest) opens the tool and returns the
+   element to pulse (or null). Keys nobody has registered yet fall back to the plain landings below, or say the tool comes later. */
+const TF_ROUTE={map:{},from:null,pulseT:0};
+function tfRouteReg(tool,fn){ if(tool&&typeof fn==='function') TF_ROUTE.map[String(tool)]=fn; }
+function tfRouteWhere(){ const p=document.querySelector('#dock .dock-pane:not([hidden])'); return {si:S.sel,lens:HEAD.lens,pane:p?p.dataset.pane:'roll',layer:S.editLayer}; }
+function tfRoutePulse(el){ if(!el||el.nodeType!==1) return; document.querySelectorAll('.tf-rt-pulse').forEach(x=>x.classList.remove('tf-rt-pulse')); el.classList.add('tf-rt-pulse'); try{ el.scrollIntoView({block:'nearest',inline:'nearest'}); }catch(e){} clearTimeout(TF_ROUTE.pulseT); TF_ROUTE.pulseT=setTimeout(()=>el.classList.remove('tf-rt-pulse'),2400); }
+/* the plain landings: what already exists in the page. A later module replaces any of these by registering the same key. */
+const TF_ROUTE_BASE={
+  chords(){ if(HEAD.lens!=='write') lensShow('write'); shellDock('roll'); if(S.editLayer!=='chords') setLayer('chords'); return document.getElementById('cLane'); },
+  builder(){ return TF_ROUTE_BASE.chords(); },
+  roll(){ if(HEAD.lens!=='write') lensShow('write'); shellDock('roll'); if(S.editLayer!=='melody') setLayer('melody'); return document.getElementById('roll'); },
+  structure(){ if(S.teach&&!S.teach.layout){ teachPlanOpen(); return null; } return document.querySelector('#timeline .sec.sel')||document.getElementById('timeline'); },
+  beat(){ if(HEAD.lens!=='write') lensShow('write'); shellDock('beat'); return document.querySelector('#dock .dock-pane[data-pane="beat"]'); },
+  lyrics(){ if(HEAD.lens!=='write') lensShow('write'); shellDock('lyrics'); return document.querySelector('#dock .dock-pane[data-pane="lyrics"]'); }
+};
+function tfRoute(tool,si,focus){ if(!teachOn()||!tool) return false; if(teachBusy()){ toast(teachTxt('busy')); return false; }
+  const id=String(tool), cut=id.indexOf(':'), key=cut>0?id.slice(0,cut):id, rest=cut>0?id.slice(cut+1):'', fn=TF_ROUTE.map[key]||TF_ROUTE_BASE[key];
+  if(!fn){ toast(teachTxt('routeLater')||teachTxt('later')); return false; }
+  const here=tfRouteWhere(), n=S.song.sections.length; si=(si!=null&&si>=0&&si<n)?+si:S.sel;
+  if(key!=='lesson'&&typeof tfLessonClose==='function') tfLessonClose();
+  if(si!==S.sel) selectSection(si);
+  let el=null; try{ el=fn(si,focus,rest); }catch(e){ console.warn('teacher route',id,e); return false; }
+  if(el===false) return false;
+  const now=tfRouteWhere(), moved=now.si!==here.si||now.pane!==here.pane||now.lens!==here.lens||now.layer!==here.layer;
+  if(el&&el.nodeType===1) tfRoutePulse(el);
+  if(moved){ TF_ROUTE.from=here; toast(teachTxt('routeAt',{block:S.song.sections[S.sel].name})||S.song.sections[S.sel].name,{label:teachTxt('routeBack')||'Back to where I was',fn:()=>teachAct('route.back',{})}); }
+  return true; }
+function tfRouteBack(){ const w=TF_ROUTE.from; if(!w||!teachOn()) return false; TF_ROUTE.from=null; if(w.si<S.song.sections.length&&w.si!==S.sel) selectSection(w.si); if(HEAD.lens!==w.lens) lensShow(w.lens); shellDock(w.pane); if(w.pane==='roll'&&(w.layer==='melody'||w.layer==='chords')&&w.layer!==S.editLayer) setLayer(w.layer); return true; }
+teachReg('route.go',{run:p=>tfRoute((p||{}).tool,(p||{}).si,(p||{}).focus),demo:()=>({tool:'chords',si:S.sel})});
+teachReg('route.back',{run:()=>tfRouteBack(),demo:()=>({})});
+/* TEACH:END C11 */
 /* ---------- routing + boot ---------- */
 function route(){
   if(location.hash==='#classroom'){ let last='learn'; try{ last=localStorage.getItem('ss_lesson')||'learn'; }catch(e){} if(!['learn','time','read','play','ear'].includes(last)) last='learn'; history.replaceState(null,'','#'+last); }

@@ -188,3 +188,6 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - It also asserts the plan's fix list one item at a time; items whose data has not arrived yet show as pending rather than passing.
 - Nothing in the app changes.
 <!-- end D9 -->
+<!-- C11 -->
+**Teacher: "Show me" takes you to the right place.** When the teacher points at something, one press selects the block, opens the tool and rings the spot for a moment. A small "Back to where I was" appears if it moved you. It never changes your song. Try: in a Teacher song, press a tool under "Tools for this block" in the Teacher panel, then "Back to where I was". Not yet: tools that are not built say so and stay put. Checked in Chromium only; not in the Mac app.
+<!-- end C11 -->
