@@ -225,3 +225,11 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - A song made the usual way is unchanged.
 - In a Teacher song the coach never names an artist, an album or a producer as the reason for its advice: each tip is credited to a layer ("Common in hazy and slow (hint)", "Songwriting habit", "Classical habit", "You usually..."). The Review page there has no producer voice, and its heading reads "One thing worth a look first". The "Review the whole song" card waits for the review step. An ordinary song's Review is unchanged.
 <!-- end C1 -->
+<!-- C3 -->
+**Teacher: the Style Brief (C3, stage K, one card: Hazy and slow).**
+- A song you start with the teacher now opens on the Style Brief, before the planner. It shows what many songs in the style do: a tempo band, modes, chords, named progressions, layouts, layers, sound, and ways to break the style.
+- Nothing is chosen for you. Tempo, mode, key and layout show a dash until you press a Use button. Each Use is one step you can undo. Every ▶ only plays.
+- Lines marked "hint" are our unchecked guesses, and the page says so.
+- Try: start a Teacher song, tap a tempo, press Use; play two modes and use one; open the Brief again from the Teacher panel.
+- Not yet: the key's Use button appears once the key accept (role 2) is in the build. Sound was not heard in testing. Chromium only.
+<!-- end C3 -->
