@@ -181,3 +181,10 @@ and the style-data check (ISSUES 0) pass after these fixes.
 - To try: Style, pick a tag, switch to "I write it, with a teacher", Start. Press play (silence), type a chord, press play again.
 - A song made the usual way is unchanged.
 <!-- end C1 -->
+<!-- C2 -->
+- **Teacher mode, the gate and the record.** In a Teacher song, a shortcut can change the song only through one gate, and each accepted shortcut is one Undo step with its own name ("Use 72 BPM", "Start with one block").
+- The song now keeps **a record of how it was made**: every step you take, in order, marked as your own edit, an accepted shortcut, an import or an undo. It is saved with the song (files, Kept songs, autosave; web projects keep it in this browser). It is a plain local list you could edit, so it is a record, not proof.
+- "Use this tempo" and "Use this mode" are ready behind the gate (the buttons arrive with the Style Brief). Choosing a mode names the scale and never changes notes or chords you already wrote. Undo takes a choice and its "chosen" mark back together.
+- Auditions for the teacher's tools only play: nothing is written, not even for a moment.
+- A song made the usual way keeps no record and is unchanged.
+<!-- end C2 -->

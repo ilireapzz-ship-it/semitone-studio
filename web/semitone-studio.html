@@ -15927,6 +15927,79 @@ teachHide(l=>/^(Fill in a part|Producer pass|Rewrite the melody|Smart articulati
 teachActs([{group:'File',label:'Start a song with the teacher',run:()=>teachTagOpen('teach'),words:'teacher teach learn guide write it myself blank lesson'}],'Start a blank song');
 setTimeout(teachInit,0);   /* after the page's own start-up, which runs to the end of this script first */
 /* TEACH:END C1 */
+/* TEACH:BEGIN C2 */
+/* ---------- teach:C2 Teacher mode gate: teachCommit, the record of how the song was made, and the audition (plan 4.9, 4.10; rulings R5, R6).
+   In a Teacher song a shortcut changes the song only through teachCommit(actId, label, fn, choice): one registered accept action, one
+   labelled undo step, one line in the record. The record lists every settled step (your own edits, accepted shortcuts, imports, undos)
+   and is saved beside the song; it is local and editable, so it is a record, not proof. An audition (teachAudition) only plays.
+   Like C1, this block changes the rest of the app by wrapping functions that pass straight through outside a Teacher song. ---------- */
+TEACH.rec={log:[],snooze:{}}; TEACH.recCap=1500; TEACH.pendRec=null; TEACH.onSettle=[]; TEACH.aud={timers:[],on:false}; TEACH.autoSig=null; TEACH.schemas=null;
+function teachRecClean(r){ const ok=l=>l&&typeof l==='object'&&typeof l.label==='string'&&['edit','shortcut','import','undo'].includes(l.kind); return {log:(Array.isArray(r&&r.log)?r.log.filter(ok):[]).slice(-TEACH.recCap).map(l=>({...l})),snooze:r&&r.snooze&&typeof r.snooze==='object'?{...r.snooze}:{}}; }
+function teachRecGet(){ return JSON.parse(JSON.stringify(TEACH.rec)); }
+function teachRecPut(r){ TEACH.rec=teachRecClean(r); }
+/* one line: {t, kind, label, si, act?, choice?}. A run of the same edit in the same section within a minute is one line with a count (n). */
+function teachRecNote(line){ if(!line||!line.label) return; const L=TEACH.rec.log, now=Date.now(), last=L[L.length-1], si=line.si===undefined?(S.sel==null?null:S.sel):line.si;
+  if(line.kind==='edit'&&last&&last.kind==='edit'&&last.label===line.label&&last.si===si&&now-last.t<60000){ last.n=(last.n||1)+1; last.t=now; return; }
+  const o={t:now,kind:line.kind||'edit',label:String(line.label),si}; if(line.act){ o.act=line.act; o.choice=line.choice===undefined?null:line.choice; } L.push(o); if(L.length>TEACH.recCap) L.splice(0,L.length-TEACH.recCap); }
+function teachSnooze(rule){ if(!rule) return 0; const z=TEACH.rec.snooze; z[rule]=(z[rule]||0)+1; return z[rule]; }   /* "Not now": this song only; not a record line, not an undo step */
+function teachSnoozeGet(rule){ return TEACH.rec.snooze[rule]||0; }
+function teachOnSettle(fn){ if(typeof fn==='function') TEACH.onSettle.push(fn); }
+function teachSettled(info){ try{ teachAuditionStop(); }catch(e){} if(!(S.teach&&S.teach.on)) return; TEACH.onSettle.forEach(fn=>{ try{ fn(info); }catch(e){ console.warn('teacher settle',e); } }); }
+TEACH.recPut=teachRecPut;
+TEACH.recNew=TEACH.recLeave=function(){ TEACH.pendRec=TEACH.rec; TEACH.rec={log:[],snooze:{}}; };   /* the song is being replaced: its record travels with the undo step that replaces it */
+
+/* ---- the gate ---- */
+function teachCommit(actId,label,fn,choice){ const e=TEACH_ACTS.find(x=>x.id===actId);
+  if(!e||!e.accept||typeof fn!=='function'||!label){ console.warn('Teacher mode: a commit needs a registered accept action, a label and a function. Refused:',actId); return false; }
+  if(!teachOn()) return false; if(teachBusy()){ toast(teachTxt('busy')); return false; }
+  let err=null; const made=teachStep(actId,String(label),()=>{ try{ fn(); }catch(x){ err=x; } },choice); if(err) console.warn('teacher commit',actId,err);
+  try{ invalidateViews(); S.piece=sectionView(S.sel); renderAll(); nativeRefresh(); if(typeof recipeRender==='function') recipeRender(); teachSync(); }catch(x){ console.warn('teacher commit',x); }
+  return made; }
+/* every settled step becomes a record line: a shortcut when it came through the gate, an edit otherwise */
+teachWrap('histCheck',f=>function(){ const n0=H.past.length, top0=H.past[n0-1], r=f.apply(this,arguments); if(!r) return r;
+  try{ const n=H.past.length, top=H.past[n-1], fresh=!!top&&(n>n0||(n===n0&&top!==top0));
+    if(fresh){ if(TEACH.pendRec){ top.trec=TEACH.pendRec; TEACH.pendRec=null; }
+      if(S.teach&&S.teach.on){ const c=TEACH.commit&&TEACH.commit.label===top.label?TEACH.commit:null; teachRecNote(c?{kind:'shortcut',label:top.label,act:c.act,choice:c.choice,si:c.act==='start.begin'?null:(c.choice&&c.choice.si!=null?c.choice.si:undefined)}:{kind:TEACH.importing?'import':'edit',label:top.label}); teachSettled({kind:c?'shortcut':'edit',act:c?c.act:null,si:S.sel}); } }
+    else if(top&&top===top0&&S.teach&&S.teach.on){ const L=TEACH.rec.log, last=L[L.length-1]; if(last&&last.kind==='edit') last.label=top.label; }   /* merged into the step before it */
+  }catch(e){ console.warn('teacher record',e); } return r; });
+teachWrap('histMove',f=>function(fromList,toList,word){ try{ histCheck(true); }catch(e){} const e=fromList&&fromList[fromList.length-1], n=toList?toList.length:0, was=TEACH.rec, r=f.apply(this,arguments);
+  try{ if(e&&toList&&toList.length>n){ const put=toList[toList.length-1]; if(e.trec){ put.trec=was; TEACH.rec=teachRecClean(e.trec); } if(S.teach&&S.teach.on){ teachRecNote({kind:'undo',label:`${word||'Undone'}: ${e.label}`}); teachSettled({kind:'undo',act:null,si:S.sel}); } } }catch(x){ console.warn('teacher record',x); } return r; });
+['midiApply','takeImport'].forEach(n=>teachWrap(n,f=>function(){ TEACH.importing=(TEACH.importing||0)+1; try{ return f.apply(this,arguments); } finally{ try{ histCheck(true); }catch(e){} TEACH.importing--; } }));
+
+/* ---- the record is saved beside the song on every path a song is saved by ---- */
+teachWrap('songStateJSON',f=>function(){ const s=f.apply(this,arguments); return S.teach&&S.teach.on&&typeof s==='string'&&s.slice(-1)==='}'?s.slice(0,-1)+',"teach":'+JSON.stringify(TEACH.rec)+'}':s; });   /* app state, .semitone files, Kept songs, New song and Back */
+teachWrap('nativeRestore',f=>function(json){ let t=null; try{ t=JSON.parse(json).teach||null; }catch(e){} TEACH.recIn=t; try{ return f.apply(this,arguments); } finally{ TEACH.recIn=undefined; } });
+teachWrap('autosave',f=>function(){ const r=f.apply(this,arguments); try{ const s=S.teach&&S.teach.on&&S.song&&!S.rendering?JSON.stringify(TEACH.rec):''; if(s!==TEACH.autoSig){ TEACH.autoSig=s; if(s) localStorage.setItem('ss_teach_autosave',s); else localStorage.removeItem('ss_teach_autosave'); } }catch(e){} return r; });   /* the web autosave */
+teachWrap('checkAutosave',f=>function(){ const r=f.apply(this,arguments); try{ const b=$('#restoreYes'), go=b&&b.onclick; if(go&&!go.__teach){ const w=function(){ try{ TEACH.recIn=JSON.parse(localStorage.getItem('ss_teach_autosave')||'null'); }catch(e){ TEACH.recIn=null; } try{ return go.apply(this,arguments); } finally{ TEACH.recIn=undefined; } }; w.__teach=1; b.onclick=w; } }catch(e){} return r; });
+function teachProjRecs(){ try{ return JSON.parse(localStorage.getItem('ss_teach_projects')||'{}')||{}; }catch(e){ return {}; } }
+teachWrap('saveProject',f=>function(){ const p=f.apply(this,arguments); Promise.resolve(p).then(()=>{ try{ const id=S.project&&S.project.id; if(!id) return; const M=teachProjRecs(); if(S.teach&&S.teach.on) M[id]=TEACH.rec; else delete M[id]; localStorage.setItem('ss_teach_projects',JSON.stringify(M)); }catch(e){} }).catch(()=>{}); return p; });   /* web projects: the record is kept in this browser, by project */
+teachWrap('openProject',f=>function(id){ TEACH.recIn=id?(teachProjRecs()[id]||null):undefined; const p=f.apply(this,arguments); Promise.resolve(p).then(()=>{ TEACH.recIn=undefined; },()=>{ TEACH.recIn=undefined; }); return p; });
+teachWrap('verCopy',f=>function(){ const r=f.apply(this,arguments); try{ if(S.teach&&S.teach.on){ TEACH.rec={log:[],snooze:{}}; teachRecNote({kind:'import',label:'Opened a version as a copy',si:null}); } }catch(e){} return r; });
+
+/* ---- the audition: playback only (ruling R6). It reads the song's key, tempo and chord sound and writes nothing. ---- */
+function teachSchemas(){ if(!TEACH.schemas){ TEACH.schemas={}; try{ const D=document.getElementById('schemas')?libJSON('schemas'):null; Object.values(D||{}).forEach(v=>{ if(Array.isArray(v)) v.forEach(r=>{ if(r&&r.id) TEACH.schemas[r.id]=r; }); }); }catch(e){} } return TEACH.schemas; }
+function teachAudCodes(what){ if(Array.isArray(what.codes)) return what.codes.slice(); if(what.schema){ const r=teachSchemas()[what.schema]; if(!r) return []; if(what.variant){ const v=(r.variants||[]).find(x=>x.id===what.variant||x.id===what.schema+'.'+what.variant); if(v&&Array.isArray(v.prog)) return v.prog.slice(); } return Array.isArray(r.prog)?r.prog.slice():[]; } return []; }
+function teachAuditionStop(){ const A=TEACH.aud; A.timers.forEach(clearTimeout); A.timers=[]; if(A.on){ A.on=false; try{ if(!S.playing) stopAll(); }catch(e){} } }
+function teachAudNote(m,at,dur){ const P=S.parts.chords||{}; if(P.on!==false&&!/^h:/.test(P.sound||'')) playPart('chords',m,at,dur,1,{attack:.02}); else withBus('song','chords',()=>playInstr('epiano',m,at,dur,ROLEVOL.pad||.15)); }
+function teachAudition(what){ what=what||{}; teachAuditionStop(); const handle={stop:teachAuditionStop}; let rows=[];   /* rows: one entry per bar, a chord code or null for a rest */
+  if(Array.isArray(what.ab)) what.ab.forEach((x,i)=>{ if(i) rows.push(null); rows=rows.concat(teachAudCodes(x||{})); }); else if(!what.groove){ const c=teachAudCodes(what), bars=what.bars>0?Math.min(32,what.bars):c.length; for(let i=0;i<bars&&c.length;i++) rows.push(c[i%c.length]); }
+  if(!rows.length&&!what.groove) return handle;
+  try{ if(S.playing) stopPlay(); ensureAudio(); stopAll(); master=newMaster('song'); }catch(e){ return handle; }
+  const A=TEACH.aud, B=METERS[S.meter].B, spb=60/(what.bpm>0?what.bpm:S.bpm), t0=ac.currentTime+.06; let len=0; A.on=true;
+  if(what.groove){ const g=(GROOVES[S.meter]||{})[what.groove]; if(g){ const n=stepsFor(S.meter), bars=what.bars>0?Math.min(8,what.bars):2; for(let b=0;b<bars;b++) Object.keys(g).forEach(r=>{ if(!BASE_ROWS.includes(r)) return; const s=String(g[r]); for(let i=0;i<n;i++){ const ch=s[i]; if(ch==='x'||ch==='o') withBus('song','drums',()=>drumHit(r,t0+(b*B+i*.25)*spb,ch==='x'?1:.65)); } }); len=bars*B*spb; } }
+  else { const per=Math.max(.6,Math.min(2.4,B*spb)), sh=what.key!=null?mod(what.key-S.key+6,12)-6:0; rows.forEach((code,i)=>{ if(code==null) return; let c=null; try{ c=chordOf(code); }catch(e){} if(!c||c.rest||!c.pad) return; if(!c.custom) c=teachPad({...c}); if(sh) c=shiftChord(c,sh); c.pad.forEach(m=>teachAudNote(m,t0+i*per,per*.96)); }); len=rows.length*per; }
+  A.timers.push(setTimeout(teachAuditionStop,(len+.5)*1000)); return handle; }
+
+/* ---- the two Brief choices that are plain settings: the buttons live on the Style Brief (C3), the change goes through the gate here ---- */
+teachReg('brief.use-tempo',{demo:()=>({bpm:S.bpm===72?76:72}),run(p){ const bpm=Math.round(+(p||{}).bpm); if(!(bpm>=40&&bpm<=220)) return false;
+  return teachCommit('brief.use-tempo',teachTxt('useTempo',{bpm})||`Use ${bpm} BPM`,()=>{ S.bpm=bpm; S.teach.chosen.tempo=true; syncControls(); },{bpm}); }});
+/* choosing a mode names the scale; it never re-pitches what the player already wrote. Chords stored as scale steps are pinned to the
+   chords they are now, then the song is reloaded so every chord reads in the new mode. */
+teachReg('brief.use-mode',{demo:()=>({mode:S.mode==='aeolian'?'dorian':'aeolian'}),run(p){ const mode=(p||{}).mode; if(!MODES[mode]||!teachOn()) return false; const name=String(MODES[mode].label||mode).split(' (')[0];
+  return teachCommit('brief.use-mode',teachTxt('useMode',{mode:name})||`Use ${name}`,()=>{ const d=JSON.parse(JSON.stringify(projectData())), st=S.style||{};
+    Object.entries(d.mats).forEach(([k,m])=>{ const M=S.song.mats[k]; if(!M||m.kIv) return; m.prog=m.prog.map((c,i)=>{ if(typeof c!=='number') return c; const o=M.chords[i]; if(!o||o.rest||!Array.isArray(o.t)) return c; const iv=o.t.map(x=>mod(x-o.t[0],12)).join(), q=Object.keys(QUAL).find(z=>QUAL[z][0].map(y=>mod(y,12)).join()===iv); return q?mod(o.root-S.key,12)+':'+q:c; }); });
+    d.mode=mode; d.teach.chosen.mode=true; if(st.mMajor&&st.mMinor) d.matrix=toArr(MINORISH.includes(mode)?st.mMinor:st.mMajor); const was=H.restoring; H.restoring=true; try{ applyProject({...d,sel:S.sel}); } finally{ H.restoring=was; H.reset=false; } },{mode}); }});
+/* TEACH:END C2 */
 /* ---------- routing + boot ---------- */
 function route(){
   if(location.hash==='#classroom'){ let last='learn'; try{ last=localStorage.getItem('ss_lesson')||'learn'; }catch(e){} if(!['learn','time','read','play','ear'].includes(last)) last='learn'; history.replaceState(null,'','#'+last); }
