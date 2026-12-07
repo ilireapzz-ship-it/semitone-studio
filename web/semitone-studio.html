@@ -16044,7 +16044,7 @@ function teachActOk(a){ if(teachOn()) return false; const o=TEACH.offWas.get(a);
 function teachActWhy(a){ if(teachOn()) return teachTxt('offWhy'); const o=TEACH.offWas.get(a), y=o&&o.why; return typeof y==='function'?y():(y||'Not available here'); }
 
 /* ---- the guard: functions that write music by themselves refuse in a Teacher song (plan 4.8; ruling 7 and R7) ---- */
-const TEACH_REFUSE=['fillGo','fillWrite','fillPop','loadStyle','sketchPlay','passOpen','xAdd','smartArtAll','takeFollow','melRedo','refStart','refRepick','wtApply','wtNext','saNewSong','rowRandom','myStyleApply','arrangeSongForOrchestra','feelApply','smartPanApply','calRun','fixRun'];
+const TEACH_REFUSE=['fillGo','fillWrite','fillPop','loadStyle','sketchPlay','passOpen','xAdd','smartArtAll','takeFollow','melRedo','refStart','refRepick','wtApply','wtNext','saNewSong','rowRandom','myStyleApply','arrangeSongForOrchestra','feelApply','smartPanApply','calRun','fixRun','gamePick','gameStart'];   /* the last two: "Roll the dice" sets the tempo and moves the whole song to another key by chance (seen in a Teacher song, 7 Dec); all games stay off until the lead classes them, as their cards already are (D4) */
 TEACH_REFUSE.forEach(n=>teachWrap(n,f=>function(){ if(teachOn()&&!TEACH.skel) return teachNo(n); return f.apply(this,arguments); }));
 teachWrap('pianoAdd',f=>function(variant,notes){ if(teachOn()&&notes==null) return teachNo('pianoAdd'); /* a piano from the player's own MIDI file is an import, not writing */ return f.apply(this,arguments); });
 teachWrap('xGenSection',f=>function(){ return teachSong()?[]:f.apply(this,arguments); });
@@ -16189,7 +16189,7 @@ function teachInit(){ if(TEACH.ready) return; TEACH.ready=true;
   }catch(e){ console.warn('teacher init',e); }
   teachSync(); TEACH_INIT.forEach(fn=>{ try{ fn(); }catch(e){ console.warn('teacher init',e); } }); }
 /* commands: the ones that write music are off in a Teacher song (greyed in the menus with the reason, gone from the command search) */
-teachHide(l=>/^(Fill in a part|Producer pass|Rewrite the melody|Smart articulation|Auto-articulate new ideas|Lift the chorus|Arrange for orchestra|Counter melody|Second bass|Harmony or backing vocal|Arpeggio from the chords|Pad or strings bed|Extra percussion|Piano, two hands|Smart pan|Fix what I hear|Calibrate the mix|Learn a style from a MIDI file)/.test(l));   /* the last four and the emotion moves: hidden until the lead classes them (plan 4.8, last row) */
+teachHide(l=>/^(Fill in a part|Producer pass|Rewrite the melody|Smart articulation|Auto-articulate new ideas|Lift the chorus|Arrange for orchestra|Counter melody|Second bass|Harmony or backing vocal|Arpeggio from the chords|Pad or strings bed|Extra percussion|Piano, two hands|Smart pan|Fix what I hear|Calibrate the mix|Learn a style from a MIDI file|Play a game)/.test(l));   /* the last four and the emotion moves: hidden until the lead classes them (plan 4.8, last row) */
 teachActs([{group:'File',label:'Start a song with the teacher',run:()=>teachTagOpen('teach'),words:'teacher teach learn guide write it myself blank lesson'}],'Start a blank song');
 setTimeout(teachInit,0);   /* after the page's own start-up, which runs to the end of this script first */
 /* TEACH:END C1 */
