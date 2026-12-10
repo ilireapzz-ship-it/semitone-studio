@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "about": "DRAFT for the Teacher's guide (embed id teachGuide): \"Where is…? How do I…?\" answers, the skills the teacher counts, and the few tips it may show by itself. Every line was written fresh for Semitone Studio; nothing is copied from a manual or a book. Each answer points at the app's own controls: a menu path is read from the app's one list of actions (ACTS), so a renamed menu item only needs its label changed here. {lab} is the timeline's label beside ＋ (Song or Sections). Ring tokens: a CSS selector, @block (the selected block on the timeline), @part (the first part's sound line), @ctx (the open right-click menu) or @ctx:<words> (the item in it that starts with those words). {kb:mod+z} becomes the shortcut for this computer. No song title and no artist name.",
+  "knownAt": 2,
+  "skills": {
+    "section.add": {"label": "Adding a section", "stage": "K", "prov": "PRACTICE"},
+    "section.dup": {"label": "Copying a section", "stage": "K", "prov": "PRACTICE"},
+    "section.rename": {"label": "Renaming a section", "stage": "K", "prov": "PRACTICE"},
+    "section.delete": {"label": "Deleting a section", "stage": "K", "prov": "PRACTICE"},
+    "section.length": {"label": "Changing a section's length", "stage": "K", "prov": "PRACTICE"},
+    "part.add": {"label": "Adding a part", "stage": "K", "prov": "PRACTICE"},
+    "chords": {"label": "Writing chords", "stage": "K", "prov": "PRACTICE"},
+    "roll": {"label": "Drawing notes in the piano roll", "stage": "K", "prov": "PRACTICE"},
+    "rec.notes": {"label": "Recording from a MIDI keyboard", "stage": "K", "prov": "PRACTICE"},
+    "rec.audio": {"label": "Recording audio", "stage": "K", "prov": "PRACTICE"},
+    "sound": {"label": "Changing a part's sound", "stage": "K", "prov": "PRACTICE"},
+    "mutesolo": {"label": "Mute and solo", "stage": "K", "prov": "PRACTICE"},
+    "mixer": {"label": "Opening the mixer", "stage": "K", "prov": "PRACTICE"},
+    "undo": {"label": "Undo", "stage": "K", "prov": "PRACTICE"},
+    "save": {"label": "Saving", "stage": "K", "prov": "PRACTICE"},
+    "export": {"label": "Exporting audio or MIDI", "stage": "K", "prov": "PRACTICE"},
+    "mdg": {"label": "Dragging MIDI into another DAW", "stage": "K", "prov": "PRACTICE"},
+    "loop": {"label": "Looping a section", "stage": "K", "prov": "PRACTICE"},
+    "tempo": {"label": "Changing the tempo", "stage": "K", "prov": "PRACTICE"},
+    "key": {"label": "Changing the key", "stage": "K", "prov": "PRACTICE"},
+    "settings": {"label": "Opening Settings", "stage": "K", "prov": "PRACTICE"}
+  },
+  "flowSkill": {"planner": "section.add", "structure": "section.add", "write.chords": "chords", "write.melody": "roll"},
+  "groups": [
+    {"label": "Sections", "tasks": ["section.add", "section.dup", "section.rename", "section.delete", "section.length", "loop"]},
+    {"label": "Writing", "tasks": ["part.add", "chords", "roll", "tempo", "key"]},
+    {"label": "Recording", "tasks": ["rec.notes", "rec.audio"]},
+    {"label": "Sound and mix", "tasks": ["sound", "mutesolo", "mixer"]},
+    {"label": "Files and the app", "tasks": ["undo", "save", "export.audio", "export.midi", "mdg", "settings"]}
+  ],
+  "tasks": [
+    {"id": "section.add", "q": "How do I add a section?", "skill": "section.add",
+     "say": "Press ＋ next to {lab}, at the top left of the timeline, and pick the kind: verse, chorus, bridge and so on. The new block arrives empty, right after the one you have selected.",
+     "teach": "Give it a job when it's in: what is this block for?",
+     "words": "add new insert section block part of the song verse chorus bridge intro outro pre-chorus another more longer song structure layout",
+     "ways": [
+       [{"ring": "#addSecBtn", "say": "Press ＋ next to {lab}."}, {"ring": "@ctx", "say": "Pick the kind of block. It goes in right after the selected one."}],
+       [{"ring": "@block", "right": true, "say": "Or right-click a block."}, {"ring": "@ctx:Insert a section after", "say": "Pick Insert a section after… (or before…), then the kind."}],
+       [{"act": "Insert a section after this one…"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "section.dup", "q": "How do I copy a section?", "skill": "section.dup",
+     "say": "Right-click a block and pick Duplicate. The copy goes in right after it and shares its chords and melody until you give it its own.",
+     "words": "duplicate copy repeat again section block twice second chorus verse",
+     "ways": [
+       [{"ring": "@block", "right": true, "say": "Right-click the block you want to copy."}, {"ring": "@ctx:Duplicate", "say": "Pick Duplicate."}],
+       [{"act": "Duplicate this section"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "section.rename", "q": "How do I rename a section?", "skill": "section.rename",
+     "say": "Song menu › Rename this section…, or right-click the block and pick Rename. Type the new name and press Enter.",
+     "words": "rename name call title section block label",
+     "ways": [
+       [{"act": "Rename this section…"}],
+       [{"ring": "@block", "right": true, "say": "Or right-click the block."}, {"ring": "@ctx:Rename", "say": "Pick Rename…, type the name, press Enter."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "section.delete", "q": "How do I delete a section?", "skill": "section.delete",
+     "say": "Right-click the block and pick Delete at the bottom of the list. Undo brings it back.",
+     "words": "delete remove take out cut section block get rid shorter",
+     "ways": [
+       [{"ring": "@block", "right": true, "say": "Right-click the block you want to take out."}, {"ring": "@ctx:Delete", "say": "Pick Delete. Undo brings it back."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "section.length", "q": "How do I make a section longer or shorter?", "skill": "section.length",
+     "say": "Click {lab} at the top left of the timeline: it lists every block with its number of bars, and you can change each one.",
+     "words": "longer shorter length bars how many bars section block chorus verse size extend stretch",
+     "ways": [
+       [{"ring": "#tlLabel", "say": "Click {lab} to set how many bars each block lasts."}],
+       [{"act": "Length and structure…"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "loop", "q": "How do I loop a section?", "skill": "loop",
+     "say": "Right-click the bar numbers above your blocks and pick Set loop. Space then plays it round and round. {kb:shift+space} plays the selected block once.",
+     "words": "loop repeat cycle round and round play section again practise",
+     "ways": [
+       [{"ring": "#tlRuler", "right": true, "say": "Right-click the bar numbers, over the block you want."}, {"ring": "@ctx:Set loop", "say": "Pick Set loop for that block."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "part.add", "q": "How do I add a part?", "skill": "part.add",
+     "say": "Press ＋ Part at the top left of the timeline and pick what to add. An empty instrument track is a blank part you fill yourself.",
+     "words": "add part track instrument new layer channel",
+     "ways": [
+       [{"ring": "#addPartBtn", "say": "Press ＋ Part."}, {"ring": "#recipePop", "say": "Pick the kind of part."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "chords", "q": "How do I write chords?", "skill": "chords",
+     "say": "Open the chord tools for your block, then pick or type a chord for each bar, like Am or F. Press a chord to hear it first.",
+     "words": "chords write type pick harmony chord progression palette",
+     "ways": [
+       [{"route": "chords", "say": "Here are the chord tools for this block."}],
+       [{"act": "Write chords"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "roll", "q": "How do I draw notes?", "skill": "roll",
+     "say": "Open the piano roll and click to put a note in. Drag a note to move it, drag its end to make it longer, right-click it to remove it.",
+     "words": "draw notes piano roll melody tune write notes edit move delete note",
+     "ways": [
+       [{"route": "roll", "say": "This is the piano roll. Click in it to draw a note."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "tempo", "q": "How do I change the tempo?", "skill": "tempo",
+     "say": "Drag the BPM number in the display above the timeline up or down, or double-click it and type.",
+     "teach": "The Style Brief can help: tap along at the speed your song feels, then press Use.",
+     "words": "tempo speed bpm faster slower beats per minute",
+     "ways": [
+       [{"ring": "#trBpm", "say": "Drag this number up or down, or double-click to type."}],
+       [{"act": "Key, tempo, metre and style…"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "key", "q": "How do I change the key?", "skill": "key",
+     "say": "Click the key in the display above the timeline. Your notes and chords move with it.",
+     "teach": "The Style Brief can help: press a home note to hear it, then press Use.",
+     "words": "key home note transpose higher lower scale",
+     "ways": [
+       [{"ring": "#trKey", "say": "Click the key."}],
+       [{"act": "Key, tempo, metre and style…"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "rec.notes", "q": "How do I record from a MIDI keyboard?", "skill": "rec.notes",
+     "say": "Plug the keyboard in (the app finds it), select the part, then press Record and play. Press Stop when you're done; Undo takes the whole take back.",
+     "words": "record midi keyboard play in keys notes controller capture",
+     "ways": [
+       [{"route": "roll", "say": "Open the part you want to play into."}, {"ring": "#recOpen", "say": "Press Record, then play."}],
+       [{"act": "Record notes into the piano roll"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "rec.audio", "q": "How do I record audio?", "skill": "rec.audio",
+     "say": "Record menu › Record an audio take. It opens the recording panel: pick your input, then press Record and sing or play.",
+     "words": "record audio vocals voice sing microphone mic guitar take",
+     "ways": [
+       [{"act": "Record an audio take"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "sound", "q": "How do I change a part's sound?", "skill": "sound",
+     "say": "Under each part's name there is a small sound name with ▾. Click it and pick another sound from the list.",
+     "words": "sound instrument patch preset change voice timbre piano synth",
+     "ways": [
+       [{"ring": "@part", "say": "Click the sound name under a part's name."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "mutesolo", "q": "How do I mute or solo a part?", "skill": "mutesolo",
+     "say": "Each part has an M and an S by its name. M silences the part; S plays it on its own. Press again to undo it.",
+     "words": "mute solo silence quiet alone on its own listen part track",
+     "ways": [
+       [{"ring": "[data-trms=\"m\"]", "say": "M mutes the part."}],
+       [{"ring": "[data-trms=\"s\"]", "say": "S plays the part on its own."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "mixer", "q": "Where is the mixer?", "skill": "mixer",
+     "say": "Press Mix at the top: the mixer opens under the timeline, one strip per part, with its fader, pan and effects.",
+     "words": "mixer mix faders levels volume pan effects balance",
+     "ways": [
+       [{"ring": ".lens [data-lens=\"mix\"]", "say": "Press Mix."}],
+       [{"act": "Mixer"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "undo", "q": "How do I undo?", "skill": "undo",
+     "say": "Press ↶ at the top right, or {kb:mod+z}. Every change is one step, and Redo puts it back.",
+     "words": "undo back go back oops take back redo",
+     "ways": [
+       [{"ring": "#histUndo", "say": "Press ↶ to undo the last step."}],
+       [{"act": "Undo"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "save", "q": "How do I save?", "skill": "save",
+     "say": "File menu › Save, or {kb:mod+s}. The app also keeps an autosave as you work.",
+     "words": "save keep store file song",
+     "ways": [
+       [{"act": "Save"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "export.audio", "q": "How do I export audio?", "skill": "export",
+     "say": "Press Share at the top right, or File menu › Export…. The Audio tab writes a WAV or MP3 of the whole song, a section or each part.",
+     "words": "export audio wav mp3 bounce render mixdown share file stems",
+     "ways": [
+       [{"ring": "#shareBtn", "say": "Press Share."}],
+       [{"act": "Export…"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "export.midi", "q": "How do I export MIDI?", "skill": "export",
+     "say": "File menu › Export…, then the MIDI tab. It writes a MIDI file of your notes.",
+     "words": "export midi file notes mid",
+     "ways": [
+       [{"act": "Export…", "then": "Then pick the MIDI tab."}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "mdg", "q": "How do I drag MIDI into another DAW?", "skill": "mdg",
+     "say": "Right-click a block, a part or a clip and pick Drag MIDI to another DAW… Hold the mouse button on a handle and drag it into your DAW. In FL Studio, drop it on the Channel Rack.",
+     "words": "drag midi daw fl studio ableton logic channel rack into another program",
+     "ways": [
+       [{"act": "Drag MIDI to another DAW…"}],
+       [{"ring": "@block", "right": true, "say": "Or right-click a block."}, {"ring": "@ctx:Drag MIDI", "say": "Pick Drag MIDI to another DAW…"}]
+     ], "stage": "K", "prov": "PRACTICE"},
+    {"id": "settings", "q": "Where are the settings?", "skill": "settings",
+     "say": "Press ⚙ at the top right, or {kb:mod+,}. Audio, recording, plug-ins, editing and the look are all there.",
+     "words": "settings preferences options audio device midi theme look",
+     "ways": [
+       [{"ring": "#setBtn", "say": "Press ⚙."}],
+       [{"act": "Settings…"}]
+     ], "stage": "K", "prov": "PRACTICE"}
+  ],
+  "tips": {
+    "section.add": {"skill": "section.add", "rule": "guide-sections", "title": "Ready for another block?", "body": "Press ＋ next to {lab}, at the top left of the timeline, and pick a kind: verse, chorus, bridge. It arrives empty.", "tool": "how:section.add", "stage": "K", "prov": "PRACTICE"},
+    "section.done": {"skill": "section.add", "rule": "guide-sections", "title": "That's it: {name} is in.", "body": "Each block needs a job. A {type}: {job} Right-click a block to rename, copy or delete it.", "tool": "job", "stage": "K", "prov": "PRACTICE"}
+  },
+  "topics": {"guide-sections": "adding sections"},
+  "labels": {
+    "title": "Where is…? How do I…?",
+    "button": "Where is…? How do I…? ({key})",
+    "askOpen": "Where is…? How do I…?",
+    "askSection": "How do I add a section?",
+    "askKnow": "Things I know",
+    "search": "Type what you want to do, like: make the chorus longer",
+    "noMatch": "I don't have an answer for that yet. Try other words, or pick from the list.",
+    "back": "← All questions",
+    "close": "Close",
+    "step": "Step {n} of {of}",
+    "next": "Next",
+    "openIt": "Open it for me",
+    "done": "Got it",
+    "another": "Another way",
+    "where": "Where: {path}",
+    "greyed": "Not here right now: {why}",
+    "inMenu": "It's in the {path} menu.",
+    "knowTitle": "Things I know",
+    "knowSay": "What I've seen you do yourself. After {n} times I stop popping up tips about it; you can still ask.",
+    "knowKnown": "You know this",
+    "knowSome": "Done once",
+    "knowNone": "Not yet",
+    "knowTimes": "{n} times",
+    "reset": "Show tips again",
+    "resetDone": "Okay. I'll show tips again as if we'd just met.",
+    "planner": "Later, add blocks with ＋ at the top left of the timeline, or right-click a block.",
+    "dialHead": "How much I say",
+    "tipLabel": "Finding your way",
+    "openMenu": "Open the {menu} menu at the top.",
+    "openAll": "Open the menu (☰) at the top; {menu} is in it.",
+    "pickItem": "Then pick {item}",
+    "waiting": "Do the step before this one, and I'll point at the next part."
+  }
+}
