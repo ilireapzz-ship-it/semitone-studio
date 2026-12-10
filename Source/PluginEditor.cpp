@@ -1269,7 +1269,9 @@ void SemitoneEditor::extLatency()
 // listed stop). Answers st_ext_state {list: [{ch, ok, why ("nodevice", "busy")}], inputs (input channels on), inputDevice, why (the input's)}.
 void SemitoneEditor::extApply (const juce::var& v)
 {
-    extLast = v;
+    // the MIDI device watcher passes extLast itself: juce::var's copy-assignment lets go of the old object before taking the new one,
+    // so assigning it to itself would free the list and then read it
+    if (&v != &extLast) extLast = v;
     if (proc.host == nullptr) return;
     juce::Array<juce::var> res;
     std::array<bool, 16> asked {};
