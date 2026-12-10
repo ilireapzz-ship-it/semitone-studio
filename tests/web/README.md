@@ -17,6 +17,7 @@ node tests/web/regression.test.js
 | `header.test.js` | one header and transport: recipe sentence, undoable recipe, lenses, time display, menu, phone width |
 | `timeline-session.test.js` | one timeline, lenses, drawer tabs, pins, pass drawn on the song, old screens in the drawer, rail per lens, Describe a change |
 | `parts.test.js` | Add a part menu, Write it for me, linked layers, unlink, one undo step, MIDI and engine, saved songs, pass grammar, song doctor checks, channel limit |
+| `section-reorder.test.js` | drag a section block sideways to move it (notes and lyrics follow, one undo step, plain label, moved section selected), Alt copies, Esc cancels, a click still selects, edge auto-scroll, a 1-bar block at 1000×650, plug-in: sideways reorders, leaving the row is the DAW drag |
 | `borrowed.test.js` | Capture, scale lock, ghosts, mix snapshots, moving and copying sections, ⌘K saved actions |
 | `loops.test.js` | loops hidden until used, tempo and key from name or audio, stretch and key fit, plays, saved, folds away, Bridge status and loop points |
 | `screens.test.js` | Start, Words (syllables, stress, rhyme letters, rhymes), Versions (saved, compare, copy), Ideas shelf |
