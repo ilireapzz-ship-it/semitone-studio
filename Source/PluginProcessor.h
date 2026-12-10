@@ -133,6 +133,7 @@ private:
 public:
     std::unique_ptr<st::PartHost> host;   // desktop app only
     st::TakeRecorder takeRecorder;   // standalone only: the audio input goes here, never to the speakers
+    std::atomic<double> takePlayAt { -1.0 };   // frames into the take where the song last started playing (-1: it didn't); a print lines up by it
 private:
     std::atomic<int> soundMode { 0 };
     struct Waiting { juce::int64 at; st::Event e; };

@@ -1,9 +1,11 @@
 #pragma once
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
+#include <juce_audio_devices/juce_audio_devices.h>   // MidiOutput: a part on an outside synth
 #include "Sequencer.h"
 #include "Synth.h"
 #include "SongFiles.h"
+#include "ExtSynth.h"
 #include <bitset>
 #include <cstdint>
 #include <cstring>
@@ -154,6 +156,7 @@ public:
     {
         aliveFlag->store (false); stopTimer(); scanThread.reset();
         const AllHeld quiet (*this);
+        for (int c = 0; c < 16; ++c) extClear (c);     // an outside synth is never left holding a note
         bridgeWin.reset(); audition.reset();
         for (auto& t : fxWin) for (auto& w : t) w.reset();
         for (auto& t : fx) for (auto& p : t) p.reset();
@@ -171,6 +174,7 @@ public:
         temp.setSize (maxChannels, bs * 2, false, false, true);
         fxTemp.setSize (maxChannels, bs * 2, false, false, true);
         partOut.setSize (32, bs * 2, false, false, true);
+        extInput.setSize (2, juce::jmax (8192, bs * 2), false, false, true);
     }
 
     void startScan()
@@ -331,7 +335,7 @@ public:
     // One note, right now, so a note placed on the piano roll is heard in the plug-in's own sound.
     void previewNote (int ch, int note, int vel, int ms)
     {
-        if (ch < 0 || ch > 15 || inst[(size_t) ch] == nullptr) return;   // 25 Nov: with no plug-in there (it failed, or is still loading) nothing ever took the note out
+        if (ch < 0 || ch > 15 || (inst[(size_t) ch] == nullptr && ext[(size_t) ch] == nullptr)) return;   // 25 Nov: with no plug-in there (it failed, or is still loading) nothing ever took the note out
         const int v = ((ch + 1) << 22) | (juce::jlimit (0, 127, note) << 15) | (juce::jlimit (1, 127, vel) << 8) | juce::jlimit (1, 255, ms / 10);
         for (auto& s : previewQueue) { int empty = 0; if (s.compare_exchange_strong (empty, v)) break; }
     }
@@ -444,7 +448,7 @@ public:
         uint32_t m = 0;
         for (int c = 0; c < 16; ++c)
         {
-            if (inst[(size_t) c] != nullptr) continue;   // a plug-in instrument's effects already run in process()
+            if (inst[(size_t) c] != nullptr || ext[(size_t) c] != nullptr) continue;   // a plug-in instrument's (or an outside synth's) effects already run in process()
             for (const auto& p : fx[(size_t) c]) if (p != nullptr) { m |= 1u << c; break; }
         }
         return lastBuiltInMask = m;
@@ -658,11 +662,12 @@ public:
         std::array<int, 16> late {};
         int slowest = 0;
         for (int ch = 0; ch < 16; ++ch)
-            if (auto* p = inst[(size_t) ch].get())
-            {
-                late[(size_t) ch] = chainLatency (ch) + p->getLatencySamples();
-                slowest = juce::jmax (slowest, late[(size_t) ch]);
-            }
+        {
+            if (auto* x = ext[(size_t) ch].get()) late[(size_t) ch] = chainLatency (ch) + extLate (*x);   // an outside synth: the round trip through the interface
+            else if (auto* p = inst[(size_t) ch].get()) late[(size_t) ch] = chainLatency (ch) + p->getLatencySamples();
+            else continue;
+            slowest = juce::jmax (slowest, late[(size_t) ch]);
+        }
         slowest = juce::jmin (slowest, LineUp::size - 8192);
         partLatency = slowest + chainLatency (masterFx);
         slowestNow = slowest;
@@ -680,6 +685,29 @@ public:
         {
             auto* p = inst[(size_t) ch].get();
             auto& keys = down[(size_t) ch];
+            // 10 Dec: an outside synth plays this part. Its notes go out to it, and its sound comes back from the audio input into
+            // the part's strip, lined up with everything else like a slow plug-in. A plug-in also on this part sits out meanwhile.
+            if (auto* x = ext[(size_t) ch].get())
+            {
+                runExt (ch, *x, events, n);
+                if (p != nullptr) keepOffs (events, ch);   // after runExt, which reads the offs kept from blocks it missed
+                juce::AudioBuffer<float> view (temp.getArrayOfWritePointers(), 2, n);
+                if (extInN == n && ! extOffline.load())
+                    st::ext::route (x->input, extInput.getReadPointer (0), extInTwo ? extInput.getReadPointer (1) : nullptr, view.getWritePointer (0), view.getWritePointer (1), n);
+                else view.clear();
+                runFx (ch, view.getWritePointer (0), view.getWritePointer (1), n);
+                lineUp[(size_t) ch].run (view.getWritePointer (0), view.getWritePointer (1), n, juce::jmax (0, slowest - late[(size_t) ch]));
+                if (toEngine)
+                {
+                    juce::FloatVectorOperations::copy (partOut.getWritePointer (ch * 2), view.getReadPointer (0), n);
+                    juce::FloatVectorOperations::copy (partOut.getWritePointer (ch * 2 + 1), view.getReadPointer (1), n);
+                    outReady[(size_t) ch] = true;
+                    continue;
+                }
+                if (L != nullptr) juce::FloatVectorOperations::add (L, view.getReadPointer (0), n);
+                if (R != nullptr && R != L) juce::FloatVectorOperations::add (R, view.getReadPointer (1), n);
+                continue;
+            }
             if (p == nullptr) { keys.reset(); pendOff[(size_t) ch].reset(); pendBend[(size_t) ch] = -1; stopFor[(size_t) ch] = false; continue; }
             if (instHold[(size_t) ch].load() > 0 || instBad[(size_t) ch].load()) { keepOffs (events, ch); continue; }
             midi.clear();
@@ -760,6 +788,16 @@ public:
     {
         const juce::SpinLock::ScopedLockType sl (lock);   // called from the export's thread
         for (auto& p : inst) if (p) p->setNonRealtime (on);
+        // an outside synth can't play faster than real time: while exporting it is silent and gets no notes (the page asks you to print it first)
+        extOffline = on;
+        if (on)
+            for (auto& x : ext)
+                if (x != nullptr)
+                {
+                    juce::MidiBuffer offs;
+                    extOffs (*x, offs);
+                    x->out->sendBlockOfMessages (offs, juce::Time::getMillisecondCounterHiRes(), juce::jmax (1.0, sr));
+                }
         for (auto& t : fx) for (auto& p : t) if (p) p->setNonRealtime (on);
     }
 
@@ -789,6 +827,79 @@ public:
     }
 
     static constexpr int ccBase = 100000;   // a lane with an index from here sends MIDI controller (index - ccBase)
+
+    // ---- 10 Dec: a part on an outside synth (desktop app; Jamie's JN-80), like FL Studio's MIDI Out channel plus an audio input ----
+    // Message thread. Sends this channel's notes to the MIDI output called `device` on MIDI channel midiCh (0-15) and takes the synth's
+    // sound from `input` (st::ext::Input). offsetMs nudges the line-up. Empty = it plays; otherwise why not:
+    // "nodevice" (not plugged in) or "busy" (another program has it open, or the system refused it).
+    juce::String extSet (int ch, const juce::String& device, int midiCh, int input, double offsetMs)
+    {
+        if (ch < 0 || ch > 15) return "nodevice";
+        bool there = false;
+        juce::String id;
+        for (const auto& d : juce::MidiOutput::getAvailableDevices()) if (d.name == device) { there = true; id = d.identifier; break; }
+        if (! there || device.isEmpty()) { extClear (ch); return "nodevice"; }
+        std::shared_ptr<juce::MidiOutput> out;
+        for (const auto& s : ext) if (s != nullptr && s->name == device) { out = s->out; break; }   // two parts on one synth share its port
+        if (out == nullptr)
+        {
+            auto o = juce::MidiOutput::openDevice (id);
+            if (o == nullptr) { extClear (ch); return "busy"; }
+            o->startBackgroundThread();
+            out = std::shared_ptr<juce::MidiOutput> (o.release());
+        }
+        const int mc = juce::jlimit (0, 15, midiCh), in = juce::jlimit (1, 3, input);
+        const double off = juce::jlimit (-500.0, 500.0, offsetMs);
+        std::unique_ptr<ExtSlot> old;
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            auto& cur = ext[(size_t) ch];
+            if (cur != nullptr && cur->out == out && cur->mch == mc) { cur->input = in; cur->offMs = off; return {}; }   // the same synth: only the settings change
+            auto slot = std::make_unique<ExtSlot>();
+            slot->out = out; slot->name = device; slot->mch = mc; slot->input = in; slot->offMs = off;
+            old = std::move (cur);
+            cur = std::move (slot);
+            extBits = extBits.load() | (1u << ch);
+        }
+        extQuiet (std::move (old));
+        return {};
+    }
+
+    void extClear (int ch)
+    {
+        if (ch < 0 || ch > 15) return;
+        std::unique_ptr<ExtSlot> old;
+        {
+            const juce::SpinLock::ScopedLockType sl (lock);
+            old = std::move (ext[(size_t) ch]);
+            extBits = extBits.load() & ~(1u << ch);
+        }
+        extQuiet (std::move (old));
+    }
+
+    uint32_t extMask() const { return extBits.load(); }   // channels an outside synth plays (they don't go to the app's own MIDI output)
+    juce::String extName (int ch) const { return ch >= 0 && ch < 16 && ext[(size_t) ch] != nullptr ? ext[(size_t) ch]->name : juce::String(); }
+
+    // Message thread: the audio device's input latency and buffer (samples), for the line-up
+    void extDevice (int inputLatency, int bufferSize) { extInLat = inputLatency; extBufLat = bufferSize; }
+
+    // Audio thread, first thing in the block: the audio input, before the buffer is cleared. a = input 1, b = input 2 (or null).
+    void setInput (const float* a, const float* b, int n)
+    {
+        extInN = 0;
+        if (extBits.load() == 0 || a == nullptr || n <= 0 || n > extInput.getNumSamples()) return;
+        extInput.copyFrom (0, 0, a, n);
+        extInput.copyFrom (1, 0, b != nullptr ? b : a, n);
+        extInTwo = b != nullptr;
+        extInN = n;
+    }
+
+    // Audio thread, for MIDI coming in: true when it is an outside synth sending back a message Semitone just sent it
+    // (the JN-80 echoes what it gets over USB). Not recorded, not passed on. Keys you play on it still come in.
+    bool extEcho (int status, int d1, int d2)
+    {
+        return extBits.load() != 0 && echo.echo (status, d1, d2, juce::Time::getMillisecondCounterHiRes());
+    }
     void sendCcSweep (int ch, int cc) { wiggleCh = ch; wiggleCc = juce::jlimit (0, 127, cc); wiggleLeft = (int) (sr * 1.5); }
 
 private:
@@ -1018,6 +1129,99 @@ private:
         ccLast[(size_t) ch][(size_t) cc] = v;
         ccOut[(size_t) ccCount++] = { ch, cc, v };
     }
+    // ---- an outside synth on a part (extSet) ----
+    struct ExtSlot
+    {
+        std::shared_ptr<juce::MidiOutput> out;
+        juce::String name;
+        int mch = 0, input = st::ext::in2;
+        double offMs = 0;
+        std::bitset<128> keys;   // audio thread: notes it has down
+    };
+    std::array<std::unique_ptr<ExtSlot>, 16> ext;
+    std::atomic<uint32_t> extBits { 0 };
+    std::atomic<int> extInLat { 0 }, extBufLat { 512 };
+    std::atomic<bool> extOffline { false };
+    st::ext::EchoGuard echo;                       // audio thread (processBlock and process run on the same thread)
+    juce::AudioBuffer<float> extInput { 2, 8192 };
+    int extInN = 0;
+    bool extInTwo = false;
+
+    int extLate (const ExtSlot& x) const { return st::ext::lateSamples (extInLat.load(), extBufLat.load(), x.offMs, sr, LineUp::size - 8192); }
+
+    // note-offs for what it has down, all-notes-off and the bend back in the middle, at the start of `into`
+    static void extOffs (ExtSlot& x, juce::MidiBuffer& into)
+    {
+        for (int k = 0; k < 128; ++k)
+            if (x.keys.test ((size_t) k)) into.addEvent (juce::MidiMessage (0x80 | x.mch, k, 0), 0);
+        x.keys.reset();
+        into.addEvent (juce::MidiMessage (0xB0 | x.mch, 123, 0), 0);
+        into.addEvent (juce::MidiMessage (0xE0 | x.mch, 0, 64), 0);
+    }
+
+    // Message thread: a synth taken off a part (or swapped) lets go of every note. The audio thread no longer sees it.
+    void extQuiet (std::unique_ptr<ExtSlot> x)
+    {
+        if (x == nullptr || x->out == nullptr) return;
+        juce::MidiBuffer offs;
+        extOffs (*x, offs);
+        // shared with another part: after anything still waiting to go out; the last user: now, since the port closes with it
+        if (x->out.use_count() > 1) x->out->sendBlockOfMessages (offs, juce::Time::getMillisecondCounterHiRes() + 30.0, juce::jmax (1.0, sr));
+        else { x->out->clearAllPendingMessages(); x->out->sendBlockOfMessagesNow (offs); }
+    }
+
+    // Audio thread: this block's notes for an outside synth, on its own MIDI channel, at their places in the block.
+    // Stop, loops and jumps are already note-offs from the sequencer; a stop also sends all-notes-off.
+    void runExt (int ch, ExtSlot& x, const std::vector<Event>& events, int n)
+    {
+        if (extOffline.load()) { stopFor[(size_t) ch] = false; return; }   // exporting: setOffline has ended its notes
+        midi.clear();
+        const int mc = x.mch & 15;
+        // note-offs from a block that was skipped (the lock was busy): the synth's notes would hang otherwise. (With a plug-in also on
+        // this part, pendOff is that plug-in's, kept for when it plays again, so it is left alone.)
+        if (inst[(size_t) ch] == nullptr && pendOff[(size_t) ch].any())
+        {
+            for (int k = 0; k < 128; ++k)
+                if (pendOff[(size_t) ch].test ((size_t) k) && x.keys.test ((size_t) k)) { midi.addEvent (juce::MidiMessage (0x80 | mc, k, 0), 0); x.keys.reset ((size_t) k); }
+            pendOff[(size_t) ch].reset();
+        }
+        if (stopFor[(size_t) ch])
+        {
+            stopFor[(size_t) ch] = false;
+            for (int k = 0; k < 128; ++k)
+                if (x.keys.test ((size_t) k)) midi.addEvent (juce::MidiMessage (0x80 | mc, k, 0), 0);
+            x.keys.reset();
+            midi.addEvent (juce::MidiMessage (0xB0 | mc, 123, 0), 0);
+        }
+        for (const auto& e : events)
+        {
+            if ((e.status & 15) != ch) continue;
+            const int type = e.status & 0xF0;
+            if (type == 0xB0 && e.d1 >= 85 && e.d1 <= 88) continue;   // a drum hit's own pan, pitch and length are for the built-in kit only
+            midi.addEvent (juce::MidiMessage (type | mc, e.d1, e.d2), e.offset);
+            if (type == 0x90 && e.d2 > 0) x.keys.set ((size_t) (e.d1 & 127));
+            else if (type == 0x80 || type == 0x90) x.keys.reset ((size_t) (e.d1 & 127));
+        }
+        // a note placed on the piano roll, heard on the synth
+        for (auto& s : previewQueue)
+        {
+            const int v = s.load();
+            if (v == 0 || (v >> 22) - 1 != ch) continue;
+            s.store (0);
+            const int note = (v >> 15) & 127;
+            for (auto& h : previewHeld)
+                if (h.ch < 0) { h = { ch, note, (int) (sr * (v & 255) * .01) }; midi.addEvent (juce::MidiMessage (0x90 | mc, note, (v >> 8) & 127), 0); x.keys.set ((size_t) note); break; }
+        }
+        for (auto& h : previewHeld)
+            if (h.ch == ch && (h.left -= n) <= 0) { h.ch = -1; midi.addEvent (juce::MidiMessage (0x80 | mc, h.note, 0), 0); x.keys.reset ((size_t) h.note); }
+        if (midi.isEmpty() || x.out == nullptr) return;
+        // timed by the port's own thread, so each note keeps its place inside the block
+        const double now = juce::Time::getMillisecondCounterHiRes(), msPer = 1000.0 / juce::jmax (1.0, sr);
+        for (const auto m : midi)
+            echo.sent (m.data[0], m.numBytes > 1 ? m.data[1] : 0, m.numBytes > 2 ? m.data[2] : 0, now + m.samplePosition * msPer);
+        x.out->sendBlockOfMessages (midi, now, sr);
+    }
+
     int learnCh = -1, learnPolls = 0, learnSettle = 0;
     std::vector<float> learnBase;
     std::vector<bool> learnNoisy;
