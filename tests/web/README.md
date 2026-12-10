@@ -46,7 +46,8 @@ node tests/web/regression.test.js
 | `undo.test.js` | every kind of change undoes and redoes exactly, labels, no ghost steps (also in the app after an undo), playing song keeps playing (undo, redo, section edits), mixer numbers survive undo/redo, Renumber, web autosave sees a tempo change, 100-step cap, plugin |
 | `fl-markers.test.js` | Send structure to FL: marker list, setup panel |
 - `plugin-pass.test.js`: producer moves on plug-ins find controls by name, never swap a plug-in out, and every control returns afterwards.
-- `chord-ideas.test.js`: the sounding chord is lit while the song plays and while an idea previews in context.
+- `chord-ideas.test.js`: the sounding chord is lit while the song plays and while an idea previews in context; clicking one of your chords plays it in place.
+- `chord-drag.test.js`: Chord ideas by drag and drop: a chord dragged onto a bar (one undo step, undo puts it back), click a chord then a bar, keyboard Enter, Esc, a progression fills the section, moving and Alt-copying bars, splitting a 2-bar chord, dropping on the timeline's chord clip, a shared verse with Only Verse 1, hearing it in place while dragging, Good here for a picked bar, Show theory names, four window sizes (`CI_SHOTS=folder` saves pictures).
 - `beat-master.test.js`: drum rows (drop, add, delete, undo), master volume, meters, sidechain.
 - `track-tools.test.js`: folding tracks into tags, colours, the × buttons, Delete key, right-click menus, editable velocity.
 - `one-roll.test.js`: bass and added parts on the same piano roll as melody (move, stretch, add, delete, velocity, undo, linked layers).

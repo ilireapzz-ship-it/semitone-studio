@@ -88,24 +88,56 @@ button,select,input{font:inherit;color:inherit}
 .chord-card{text-align:left;border:1px solid var(--line);background:var(--paper);border-radius:8px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-width:0}
 .chord-card:hover{border-color:var(--muted)}
 .sug-box{margin-top:10px}
-.sug-head{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
-.sug-scroll{overflow-x:auto}
-.sug-grid{display:flex;min-width:100%;margin-top:6px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
-.sug-col{min-width:96px;display:flex;flex-direction:column;gap:4px;padding:6px;border-right:1px solid var(--line)}
-.sug-col:last-child{border-right:0}
-.sug-col.now{background:var(--soft);box-shadow:inset 0 3px 0 var(--ratio)}.sug-col.now .sug-cur{color:var(--ratio)}.sug-chip.playing{border-color:var(--ratio);box-shadow:0 0 0 2px var(--ratio)}
-.sug-rep{background:repeating-linear-gradient(135deg,transparent 0 6px,var(--soft) 6px 8px)}
-.sug-cur{font:600 .68rem var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 2px}
-.sug-chip{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font:inherit;padding:4px 7px;border-radius:6px;border:1px solid var(--line);border-left-width:3px;background:var(--surface);color:var(--ink);cursor:grab;touch-action:none;min-width:0;user-select:none;-webkit-user-select:none}
-.sug-chip:hover{background:var(--soft)}
-.sug-chip b{font-size:.84rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.sug-chip span{font:.6rem var(--f-mono);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.sug-chip.t-safe,.sug-chip.t-fill{border-left-color:var(--line)}
-.sug-chip.t-colour{border-left-color:var(--accent)}
-.sug-chip.t-pull,.sug-chip.t-slide{border-left-color:var(--ratio)}
-.sug-chip.t-borrow{border-left-color:var(--ink)}
-.sug-chip.t-sus{border-left-color:var(--muted)}
-.sug-chip.sel{outline:2px solid var(--accent);outline-offset:1px}
+.sug-box.ci{display:flex;flex-direction:column;gap:7px;margin-top:2px;min-width:0;--ci-home:var(--st-ink-soft-good,#5a9);--ci-away:var(--st-chords,#79d);--ci-tension:var(--st-ink-soft-warn,#c95);--ci-colour:var(--st-emo,#a8d);--ci-surprise:var(--st-melody,#d77)}
+.ci-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;min-height:1.7em}
+.ci-help{margin:0;font-size:.92rem;color:var(--st-text,var(--ink));display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.ci-help.armed{color:var(--st-accent,var(--accent))}.ci-help.armed b{font-weight:600}
+.ci-top .sug-why{margin:0;font-size:.8rem;color:var(--st-text2,var(--muted));flex:1 1 220px;min-width:0;min-height:0}
+.ci-rowhead,.ci-palhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;font-size:.78rem;color:var(--st-text2,var(--muted))}
+.ci-rowhead b{color:var(--st-text,var(--ink));font-weight:600;font-size:.84rem}
+.ci-shared{color:var(--st-accent,var(--accent))}
+.ci-rowtip{margin-left:auto}
+.ci-palhead{margin-top:4px}.ci-palhead .label{color:var(--st-text,var(--ink))}.ci-palhead .btn{margin-left:4px}
+.ci-palhead .ci-thbox{margin-left:auto;font-size:.78rem;gap:6px}
+.ci-row{display:flex;gap:4px;overflow-x:auto;padding:2px 1px 6px;scrollbar-width:thin}
+.ci-blk{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;min-width:0;height:62px;padding:4px 9px;border-radius:var(--st-radius,6px);border:1px solid color-mix(in srgb,var(--st-chords) 45%,transparent);background:color-mix(in srgb,var(--st-chords) 15%,var(--st-raised,var(--paper)));color:var(--st-text,var(--ink));font:inherit;text-align:left;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;overflow:hidden}
+.ci-blk:hover{border-color:var(--st-chords)}
+.ci-blk:focus-visible,.ci-tile:focus-visible,.ci-prog:focus-visible{outline:2px solid var(--st-accent,var(--accent));outline-offset:1px}
+.ci-blk.rest{background:repeating-linear-gradient(135deg,transparent 0 6px,color-mix(in srgb,var(--st-chords) 10%,transparent) 6px 8px);border-style:dashed}
+.ci-blk.sel{border-color:var(--st-accent,var(--accent));box-shadow:inset 0 0 0 1px var(--st-accent,var(--accent))}
+.ci-blk.now{background:color-mix(in srgb,var(--st-chords) 34%,var(--st-raised,var(--paper)));box-shadow:inset 0 3px 0 var(--st-chords)}
+.ci-arming .ci-blk{border-style:dashed;border-color:var(--st-accent,var(--accent));cursor:copy}
+.ci-blk .ci-bars{font:.62rem var(--st-font-mono,var(--f-mono));color:var(--st-text3,var(--muted));white-space:nowrap}
+.ci-tn{display:flex;align-items:baseline;gap:6px;min-width:0;max-width:100%}
+.ci-tn b{font-size:1.08rem;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ci-blk .ci-job{font-size:.7rem;color:var(--st-text2,var(--muted));white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ci-blk.j-home .ci-job{color:var(--ci-home)}.ci-blk.j-tension .ci-job{color:var(--ci-tension)}.ci-blk.j-surprise .ci-job{color:var(--ci-surprise)}
+.ci-num{font:.64rem var(--st-font-mono,var(--f-mono));color:var(--st-text3,var(--muted));white-space:nowrap;font-weight:400}
+.sug-box:not(.ci-theory) .ci-num{display:none}
+.ci-rep{display:flex;align-items:center;justify-content:center;font-size:.72rem;color:var(--st-text3,var(--muted));border:1px dashed var(--st-line-strong,var(--line));border-radius:var(--st-radius,6px);height:62px;box-sizing:border-box}
+.ci-drop{position:relative}
+.ci-drop::after{content:'';position:absolute;top:0;bottom:0;left:var(--dl,0);width:var(--dw,100%);background:color-mix(in srgb,var(--st-accent,var(--accent)) 26%,transparent);box-shadow:inset 0 0 0 2px var(--st-accent,var(--accent));border-radius:inherit;pointer-events:none;z-index:2}
+.ci-row.ci-drop::after{border-radius:var(--st-radius,6px)}
+.ci-pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:8px 10px;align-items:start}
+.ci-grp h4{margin:0 0 4px;font-size:.76rem;font-weight:600;color:var(--st-text,var(--ink));display:flex;flex-wrap:wrap;gap:0 6px;align-items:baseline;padding-left:7px;border-left:3px solid var(--ci-g)}
+.ci-grp.g-home,.ci-tile.g-home,.ci-pt.g-home{--ci-g:var(--ci-home)}.ci-grp.g-away,.ci-tile.g-away,.ci-pt.g-away{--ci-g:var(--ci-away)}.ci-grp.g-tension,.ci-tile.g-tension,.ci-pt.g-tension{--ci-g:var(--ci-tension)}.ci-grp.g-colour,.ci-tile.g-colour,.ci-pt.g-colour{--ci-g:var(--ci-colour)}.ci-grp.g-surprise,.ci-tile.g-surprise,.ci-pt.g-surprise{--ci-g:var(--ci-surprise)}
+.ci-tiles{display:flex;flex-direction:column;gap:4px}
+.ci-tile{display:flex;flex-direction:column;align-items:flex-start;gap:1px;text-align:left;font:inherit;padding:5px 9px;border-radius:var(--st-radius,6px);border:1px solid var(--st-line-strong,var(--line));border-left:3px solid var(--ci-g);background:var(--st-raised,var(--surface));color:var(--st-text,var(--ink));cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0;width:100%}
+.ci-tile:hover{background:color-mix(in srgb,var(--ci-g) 12%,var(--st-raised,var(--surface)))}
+.ci-tile .ci-say,.ci-tile .ci-good,.ci-tile .ci-cur{font-size:.72rem;color:var(--st-text2,var(--muted));line-height:1.25;max-width:100%}
+.ci-tile.good{border-color:color-mix(in srgb,var(--st-accent,var(--accent)) 55%,transparent);border-left-color:var(--ci-g)}
+.ci-tile .ci-good{color:var(--st-accent,var(--accent))}
+.ci-tile.cur{opacity:.7}.ci-tile .ci-cur{font-style:italic}
+.ci-tile.armed,.ci-prog.armed{outline:2px solid var(--st-accent,var(--accent));outline-offset:1px}
+.ci-tile.playing,.ci-prog.playing{box-shadow:0 0 0 2px var(--st-chords)}
+.ci-progs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 10px}
+.ci-prog{display:flex;flex-direction:column;align-items:stretch;gap:4px;text-align:left;font:inherit;padding:6px 8px;border-radius:var(--st-radius,6px);border:1px solid var(--st-line-strong,var(--line));background:var(--st-raised,var(--surface));color:var(--st-text,var(--ink));cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;min-width:0}
+.ci-prog:hover{border-color:var(--st-chords)}
+.ci-pn{font-size:.8rem;font-weight:600}
+.ci-pts{display:flex;gap:3px;min-width:0}
+.ci-pt{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;padding:2px 2px;border-radius:4px;background:color-mix(in srgb,var(--ci-g) 16%,transparent);border-bottom:2px solid var(--ci-g)}
+.ci-pt b{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.ci-pt.playing{background:color-mix(in srgb,var(--st-chords) 45%,transparent)}
 .sug-why{font-size:.82rem;margin:6px 0 0;min-height:1.2em}
 .sug-ghost{position:fixed;z-index:100;pointer-events:none;padding:6px 12px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:700;box-shadow:0 6px 18px rgba(0,0,0,.2);transform:translate(-50%,-130%);white-space:nowrap}
 .sug-ghost.no{opacity:.55}
@@ -2559,7 +2591,7 @@ body.sc-dragging .sc-slot,body.rl-dragging .sc-slot{min-width:30px;min-height:24
       <details class="lyr-box" id="cLyrics" open><summary><span class="label">Lyrics &amp; topline</span> <span class="muted" id="lyrSec"></span></summary>
         <div class="lyr-grid"><textarea id="lyrIn" rows="6" placeholder="One line per phrase…" aria-label="Lyrics for this section" spellcheck="true"></textarea><div id="lyrOut"></div></div>
         <div class="lyr-tools"><label class="check"><input type="checkbox" id="lyrShow" checked> Show syllables on the notes</label><button class="btn mini-btn" id="lyrCopy">Copy lyric sheet</button><button class="btn mini-btn" id="lyrVocal" title="MusicXML and MIDI of the melody with one syllable per note, for Synthesizer V, VOCALOID, ACE Studio and similar">Export for AI vocals</button><span class="qhint">Each section has its own words (verse 2 can differ from verse 1). Lyrics save with the project and go into the song MIDI as lyric events, which vocal synths such as Synthesizer V can import.</span></div></details>
-      <div class="sug-box"><div class="sug-head"><span class="label">Chord ideas</span><span class="qhint">Smart swaps for each chord, ranked for its spot: the chords either side, the melody over it and the style. Click one to hear it in place, then press Use it (or double-click). You can also type or pick any chord: double-click a bar in Notes.</span></div><div class="sug-scroll"><div class="sug-grid" id="cSug"></div></div><p class="sug-why" id="cSugWhy"></p></div>
+      <div class="sug-box ci"><div class="ci-top"><p class="ci-help" id="ciHelp" aria-live="polite">Click a chord to hear it. Drag it onto a bar to use it.</p><p class="sug-why" id="cSugWhy" aria-live="polite"></p></div><div class="ci-rowhead" id="ciRowHead"></div><div class="ci-row" id="cSug" aria-label="Your chords, bar by bar"></div><div class="ci-palhead"><span class="label" id="ciPalName">Chords that fit</span><span id="ciPalNote"></span><label class="check ci-thbox"><input type="checkbox" id="ciTheory"> Show theory names</label></div><div class="ci-pal" id="ciPal"></div><div class="ci-palhead"><span class="label">Ready-made progressions</span><span>Click one to hear it. Drag it onto your chords to fill the section.</span></div><div class="ci-progs" id="ciProgs"></div></div>
       <div class="auto-box">
         <div class="auto-tools"><span class="label">Automation</span><select id="cAutoCh" aria-label="Channel to automate"></select><select id="cAutoTg" aria-label="What to automate"></select><select id="cAutoPre" aria-label="Draw a shape"></select><button class="btn mini-btn" id="cAutoClr">Clear lane</button></div>
         <div class="lane-box"><canvas class="alane" id="cAuto" data-scope="song" aria-label="Automation lane for the selected section"></canvas><div class="lane-ph" hidden></div></div>
@@ -4184,7 +4216,7 @@ function play(mode='section'){
     const bar=barAt(k);
     if(bar.si!==lastSi){ lastSi=bar.si; if(bar.si!==S.sel){ S.sel=bar.si; S.piece=sectionView(bar.si); renderCards(); renderShapes(); renderMatrix(); renderStats(); renderQuirkInfo(); fromLabel(); } renderTimeline(true); }
     renderRoll(Math.max(0,(Math.max(0,el)-k)*B+bar.b*B));
-    const ci=bar.b%Math.min(4,S.piece.chords.length); document.querySelectorAll('.cl-reg,.sug-col[data-s]').forEach(r=>{ const s0=+r.dataset.s, L=matOfSel().blockBars, bb=bar.b%L; r.classList.toggle('now',el>=0&&bb>=s0&&bb<s0+ +r.dataset.len); });
+    const ci=bar.b%Math.min(4,S.piece.chords.length); document.querySelectorAll('.cl-reg,.ci-blk[data-s]').forEach(r=>{ const s0=+r.dataset.s, L=matOfSel().blockBars, bb=bar.b%L; r.classList.toggle('now',el>=0&&bb>=s0&&bb<s0+ +r.dataset.len); });
     document.querySelectorAll('.chord-card,.shape').forEach(c=>c.classList.toggle('now',+c.dataset.i===ci&&el>=0));
     const tb=$('#tempoNow'); if(tb) tb.textContent=anyTempo()?`♩ ${Math.round(tempoAt(bar.si,(Math.max(0,el)-k)*B+bar.b*B))}`:'';
     if(engine&&anyTempo()){ const q=tempoAt(bar.si,(Math.max(0,el)-k)*B+bar.b*B); if(Math.abs(q-(S.lastEngineBpm||0))>.05){ S.lastEngineBpm=q; nEmit('st_tempo',{bpm:q}); } }
@@ -4198,7 +4230,7 @@ function stopPlay(){ try{ if(CLK.ciT){ clearTimeout(CLK.ciT); CLK.ciT=null; } LI
   cancelAnimationFrame(S.raf); clearInterval(S.timer);
   const was=S.playing; if(was) stopAll(); S.playing=false;
   $('#playBtn').textContent='▶ Play section'; { const b=$('#songBtn'); b.textContent='▶'; b.setAttribute('aria-label','Play the song'); }
-  document.querySelectorAll('.chord-card,.shape,.cl-reg,.sug-col').forEach(c=>c.classList.remove('now'));
+  document.querySelectorAll('.chord-card,.shape,.cl-reg,.ci-blk').forEach(c=>c.classList.remove('now'));
   if(was&&S.cue&&S.song&&S.song.sections[S.cue.si]){ const c=S.cue; if(c.si!==S.sel) selectSection(c.si); S.playFrom=c.beat; S.cue=c; fromLabel(); }
   if(was&&S.song) renderTimeline();
   renderRoll();
@@ -7900,7 +7932,7 @@ const SUGSTYLE={sadcore:{ext:.6,borrow:.9,sec:.4,tri:.1,sus:.4},anthem:{ext:.25,
 const TAGS={safe:'Swap',colour:'Colour',pull:'Pull',slide:'Slide in',borrow:'Borrowed',sus:'Suspense',fill:'Fill'};
 function ctxOf(s,len){ const {D,L}=laneRegions(); const find=(i,step)=>{ for(let k=0;k<L;k++){ const j=mod(i+step*k,L); if(D[j]!=='x'&&(j<s||j>=s+len)) return chordOf(D[j]); } return null; };
   return {cur:chordOf(D[s]),prev:find(s-1,-1),next:find(s+len,1)}; }
-function suggestFor(s,len,ctx){ ctx=ctx||ctxOf(s,len); const {cur,prev,next}=ctx, B=METERS[S.meter].B, M=METERS[S.meter], W=SUGSTYLE[mixProfileId()]||SUGSTYLE.anthem, steps=MODES[S.mode].steps, major=steps[2]===4;
+function suggestFor(s,len,ctx,all){ ctx=ctx||ctxOf(s,len); const {cur,prev,next}=ctx, B=METERS[S.meter].B, M=METERS[S.meter], W=SUGSTYLE[mixProfileId()]||SUGSTYLE.anthem, steps=MODES[S.mode].steps, major=steps[2]===4;
   const mel=melOf(matOfSel()).filter(n=>n.start>=s*B-1e-6&&n.start<(s+len)*B-1e-6);
   const cands=[], add=(code,cat,why)=>cands.push({code,cat,why});
   D7.forEach(d=>add(d,'safe',null));
@@ -7932,33 +7964,133 @@ function suggestFor(s,len,ctx){ ctx=ctx||ctxOf(s,len); const {cur,prev,next}=ctx
     out.push({code:cd.code,c,score,fit,cat:cd.cat,tag,why:`${c.sym} (${c.num}): ${why}.${mel.length?` The melody here fits it ${Math.round(fit*100)}%.`:''}`}); });
   out.sort((a,b)=>b.score-a.score); const pick=[], per={};
   for(const x of out){ if(pick.length>=6) break; if((per[x.cat]||0)>=(x.cat==='safe'?3:2)) continue; per[x.cat]=(per[x.cat]||0)+1; pick.push(x); }
-  return pick; }
-let SUGSEL=null;
-function renderSug(){ const el=$('#cSug'); if(!el||!S.piece) return; const {R,L,bars}=laneRegions();
-  el.innerHTML=R.map(r=>{ const ctx=ctxOf(r.s,r.len), list=suggestFor(r.s,r.len,ctx);
-    return `<div class="sug-col" style="flex:${r.len} 1 0" data-s="${r.s}" data-len="${r.len}"><div class="sug-cur" title="Suggestions to replace ${esc(ctx.cur.rest?'this empty space':ctx.cur.sym)}">${ctx.cur.rest?'empty':'for '+esc(ctx.cur.sym)}</div>${list.map((x,i)=>`<button class="sug-chip t-${x.tag}${SUGSEL&&SUGSEL.s===r.s&&SUGSEL.i===i?' sel':''}" data-code="${esc(String(x.code))}" data-i="${i}" title="${esc(x.why)}"><b>${esc(x.c.sym)}</b><span>${esc(x.c.num)} · ${TAGS[x.tag]}</span></button>`).join('')}</div>`; }).join('')
-    +(bars>L?`<div class="sug-col sug-rep" style="flex:${bars-L} 1 0"><div class="sug-cur">repeat</div><p class="qhint">Edit the first pass; the repeat follows.</p></div>`:''); }
+  return all?{all:out,pick}:pick; }
+/* ---------- Chord ideas (Ideas › Chord ideas), 10 Dec: your chords as blocks (#cSug), chords that fit grouped by feeling (#ciPal), ready-made progressions (#ciProgs).
+   Hear by clicking; use by dragging onto a block (or click a chord, then click a block). Every change is one undo step through ciWrite. Codes are the song's chord codes
+   (a degree, `off:quality`), the same as data/schemas.json uses, so Teacher's named progressions can share CI_PROGS' shape ({id, schema, name, codes}). */
+const CI={sel:null,arm:null,hover:null,hold:0,noClick:0,theory:(()=>{ try{ return localStorage.getItem('ss_ci_theory')==='1'; }catch(e){ return false; } })()};
+const CI_BAR_W=74;
+const CI_GROUPS=[['home','Feels like home','tonic chords'],['away','Moves away','subdominant chords'],['tension','Builds tension (wants to go home)','dominant chords'],['colour','Adds colour','extended chords'],['surprise','Surprise (borrowed)','borrowed chords, modal mixture']];
+const CI_QW={maj7:'dreamier',add9:'open and modern','6':'warm and vintage',m7:'smoother',m9:'lush, R&B-style',madd9:'wistful',maj9:'lush and dreamy',m6:'dark and jazzy','9':'bluesy',sus2:'airy, not settled',sus4:'hanging, wants to settle',m7b5:'softer and sadder','7':'with a bluesy edge'};
+const CI_SAY={major:['Home: settled and finished','A gentle step away','Soft and in-between','Steps away: open and hopeful','Leans back towards home','Home’s sad side: soft and wistful','Tense, wants to move on'],
+  minor:['Home: dark and settled','Uneasy, wants to move on','The bright side of home','Steps away: heavy and sad','Leans softly back home','A warm lift away from home','Lifts away, rock-style']};
+const CI_BORROW={major:{'5:min':'Bittersweet: the sad version of the away chord','8:maj':'A dramatic, film-like lift','10:maj':'The big rock and anthem lift','3:maj':'Bold and unexpected','0:min':'Home turns dark for a moment'},
+  minor:{'5:maj':'A bright lift inside the sadness','0:maj':'Ends on light: a happy home chord','1:maj':'Dark, dramatic, operatic'}};
+const CI_PROGS={major:[{id:'pop-axis',name:'Bright and singalong',codes:['0:maj','7:maj','9:min','5:maj']},{id:'singer-songwriter',schema:'singer-songwriter',name:'Sad and hopeful',codes:['9:min','5:maj','0:maj','7:maj']},{id:'doo-wop',schema:'doo-wop',name:'Sweet and old-fashioned',codes:['0:maj','9:min','5:maj','7:maj']},{id:'hopscotch',schema:'hopscotch',name:'Rising and uplifting',codes:['5:maj','7:maj','9:min','0:maj']},{id:'plagal-sigh',name:'Bittersweet and nostalgic',codes:['0:maj','5:maj','5:min','0:maj']},{id:'anthem-lift',name:'Big and anthemic',codes:['0:maj','10:maj','5:maj','0:maj']},{id:'dreamy',name:'Dreamy and floating',codes:['0:maj7','5:maj7']}],
+  minor:[{id:'aeolian-shuttle',schema:'aeolian-shuttle',name:'Epic and moody',codes:['0:min','10:maj','8:maj','10:maj']},{id:'minor-axis',name:'Sad and driving',codes:['0:min','8:maj','3:maj','10:maj']},{id:'lament',schema:'lament',name:'Dark and dramatic',codes:['0:min','10:maj','8:maj','7:maj']},{id:'rise-home',name:'Warm and hopeful',codes:['8:maj','10:maj','0:min','0:min']},{id:'circle-of-fifths',schema:'circle-of-fifths',name:'Smooth and flowing',codes:['0:min','5:min','10:maj','3:maj']},{id:'dorian-shuttle',schema:'dorian-shuttle',name:'Cool and groovy',codes:['0:min','5:maj']},{id:'haunting',name:'Haunting, with a pull home',codes:['0:min','5:min','0:min','7:7']}]};
+const ciCode=v=>/^\d+$/.test(String(v))?+v:String(v);
+function ciMajor(){ return !songIsMinor(); }
+function ciProgList(){ return CI_PROGS[ciMajor()?'major':'minor']; }
+function ciProg(id){ return [...CI_PROGS.major,...CI_PROGS.minor].find(p=>p.id===id); }
+/* what a chord does in the key, in plain words: group, the word on a block, the line on a tile */
+function ciInfo(c){ if(!c||c.rest) return {rest:true,g:null}; const st=MODES[S.mode].steps, major=st[2]===4, steps=st.length===7?st:(major?MODES.ionian.steps:MODES.aeolian.steps), off=mod(c.root-S.key,12), deg=steps.indexOf(off), out=c.pcs.some(pc=>!steps.includes(mod(pc-S.key,12)));
+  let q; if(typeof c.code==='string'&&c.code.includes(':')) q=c.code.split(':')[1].split('/')[0]; else { const iv=(c.t||[]).map(x=>mod(x-c.t[0],12)), has=n=>iv.includes(n); q=has(4)?(has(8)?'aug':has(11)?'maj7':has(10)?'7':'maj'):has(3)?(has(6)?(has(10)?'m7b5':'dim'):has(10)?'m7':'min'):'maj'; }
+  const dom=['7','9','7sus4','dim7'].includes(q), ext=typeof c.code==='string'&&!/^(maj|min|dim|aug)$/.test(q);
+  let base; if(out) base=dom||(!major&&off===7&&q==='maj')?'tension':'surprise'; else if(deg<0) base='surprise'; else base=(major?['home','away','home','away','tension','home','tension']:['home','away','home','away','tension','away','away'])[deg];
+  if(!out&&deg===4&&dom) base='tension'; const g=base==='surprise'||base==='tension'?base:ext?'colour':base;
+  return {g,base,deg,off,q,major,out}; }
+function ciDesc(c,i){ i=i||ciInfo(c); if(i.rest) return 'No chord: the bar is empty'; const n=x=>pcName(mod(x,12)), mk=i.major?'major':'minor';
+  if(i.g==='surprise') return (CI_BORROW[mk]||{})[String(c.code)]||'Out of the key: a surprise';
+  if(i.g==='tension'){ if(i.q==='dim7') return `A passing chord that climbs into ${n(c.root+1)}`; if(i.q==='7sus4') return 'Floats, then wants to land'; if(i.off===7) return i.out?'A real pull back home':i.q==='7'?'The strongest pull back home':CI_SAY[mk][4]; if(i.deg===6&&!i.out) return CI_SAY[mk][6]; return `Pulls hard into ${n(c.root+5)}`; }
+  if(i.g==='colour'){ const minorish=['min','m7','m9','madd9','m6','m7b5'].includes(i.q); return `Like ${n(c.root)}${minorish?'m':''}, but ${CI_QW[i.q]||'with more colour'}`; }
+  return i.deg>=0?CI_SAY[mk][i.deg]:'Out of the key: a surprise'; }
+function ciJob(c,next){ const i=ciInfo(c); if(i.rest) return {k:'rest',w:'empty'}; if(i.g==='tension'){ const ni=next&&!next.rest?ciInfo(next):null; return {k:'tension',w:ni&&ni.deg===0&&ni.base==='home'?'tension → home':next&&!next.rest?`tension → ${next.sym}`:'tension'}; }
+  if(i.g==='surprise') return {k:'surprise',w:'surprise'}; const b=i.base; return {k:b,w:b==='home'?(i.deg===0?'home':'near home'):'away'}; }
+/* the picked block (stays picked while it's in the same section) */
+function ciSel(){ const x=CI.sel; if(!x||x.si!==S.sel||!S.piece) return null; const {R}=laneRegions(); return R.find(r=>x.s>=r.s&&x.s<r.s+r.len)||null; }
+function ciGoodWhy(x,ctx){ const {cur,next}=ctx, sh=cur.rest?0:x.c.pcs.filter(p=>cur.pcs.includes(p)).length; let w=x.cat==='pull'&&next&&!next.rest?`leads straight into ${next.sym}`:x.cat==='slide'&&next&&!next.rest?`slides into ${next.sym}`:(x.cat==='colour'||x.cat==='sus')&&sh>=2?`${cur.sym} with extra colour`:x.cat==='borrow'?'a surprise that works here':cur.rest?'fills the gap':sh>=2?`close to ${cur.sym}, swaps in smoothly`:'flows from the chord before into the next';
+  if(/melody here fits/.test(x.why||'')){ if(x.fit>=.75) w+=' · fits your melody'; else if(x.fit<.4) w+=' · rubs a little with your melody'; } return w; }
+function ciPalette(){ const major=ciMajor(), L=[], seen=new Map(), add=code=>{ const c=chordOf(code), k=pcSetKey(c); if(c.rest) return null; if(seen.has(k)) return seen.get(k); const inf=ciInfo(c), x={code,c,k,g:inf.g,say:ciDesc(c,inf),score:-1}; seen.set(k,x); L.push(x); return x; };
+  D7.forEach(d=>add(d)); add('7:7'); add('7:7sus4');
+  (major?['0:maj7','0:add9','5:maj7','9:m7']:['0:m7','0:madd9','5:m7','8:maj7']).forEach(add); Object.keys(CI_BORROW[major?'major':'minor']).forEach(add);
+  const sel=ciSel(); let note=null;
+  if(sel){ const ctx=ctxOf(sel.s,sel.len); let R=null; try{ R=suggestFor(sel.s,sel.len,ctx,true); }catch(e){} if(R){ R.pick.forEach(x=>{ const t=add(x.code); if(t){ t.good=true; t.why=ciGoodWhy(x,ctx); } }); R.all.forEach(x=>{ const t=seen.get(pcSetKey(x.c)); if(t) t.score=Math.max(t.score,x.score); }); }
+    const cur=ctx.cur, t=!cur.rest&&seen.get(pcSetKey(cur)); if(t) t.cur=true; note={sel,cur}; }
+  if(sel) L.sort((a,b)=>(b.good?1:0)-(a.good?1:0)||b.score-a.score);
+  return {L,note}; }
+function ciTileHTML(x){ const a=CI.arm&&!CI.arm.prog&&String(CI.arm.code)===String(x.code); return `<button type="button" class="ci-tile g-${x.g}${x.good?' good':''}${x.cur?' cur':''}${a?' armed':''}" data-code="${esc(String(x.code))}" title="${esc(x.say+(x.good?'. Good here: '+x.why:''))}"><span class="ci-tn"><b>${esc(x.c.sym)}</b><small class="ci-num">${esc(x.c.num)}</small></span><span class="ci-say">${esc(x.say)}</span>${x.good?`<span class="ci-good">★ Good here: ${esc(x.why)}</span>`:''}${x.cur?'<span class="ci-cur">In this bar now</span>':''}</button>`; }
+function ciNext(R,i){ for(let k=1;k<=R.length;k++){ const r=R[(i+k)%R.length], c=r.c||chordOf(r.d); if(!c.rest) return c; } return null; }
+function ciBars(s,len){ return len>1?`bars ${s+1}–${s+len}`:`bar ${s+1}`; }
+function ciRowHTML(){ const {R,L,bars}=laneRegions(), sel=ciSel();
+  return R.map((r,i)=>{ const c=r.c||chordOf(r.d), job=ciJob(c,ciNext(R,i)), bt=ciBars(r.s,r.len); return `<button type="button" class="ci-blk j-${job.k}${c.rest?' rest':''}${sel&&sel.s===r.s?' sel':''}" style="flex:${r.len} 0 ${r.len*CI_BAR_W}px" data-s="${r.s}" data-len="${r.len}" aria-label="${esc((c.rest?'Empty':c.sym)+', '+bt+', '+job.w)}" title="${esc((c.rest?'Empty':c.sym+': '+ciDesc(c))+'. Click to hear it in place; drag to move it (hold Alt to copy)')}"><span class="ci-bars">${bt}</span><span class="ci-tn"><b>${esc(c.rest?'—':c.sym)}</b><small class="ci-num">${esc(c.rest?'':c.num)}</small></span><span class="ci-job">${esc(job.w)}</span></button>`; }).join('')
+    +(bars>L?`<div class="ci-rep" style="flex:1 0 ${Math.min(bars-L,4)*30+40}px" title="The rest of the section plays bars 1–${L} again">↻ then repeats</div>`:''); }
+function ciProgsHTML(){ return ciProgList().map(p=>{ const cs=p.codes.map(chordOf), a=CI.arm&&CI.arm.prog===p.id; return `<button type="button" class="ci-prog${a?' armed':''}" data-prog="${p.id}" title="${esc(p.name+': '+cs.map(c=>c.sym).join(' → ')+'. Click to hear it; drag it onto your chords to fill the section')}"><span class="ci-pn">${esc(p.name)}</span><span class="ci-pts">${cs.map((c,i)=>`<span class="ci-pt g-${ciInfo(c).g}" data-i="${i}"><b>${esc(c.sym)}</b><small class="ci-num">${esc(c.num)}</small></span>`).join('')}</span></button>`; }).join(''); }
+function ciHelp(){ const h=$('#ciHelp'); if(!h||!S.song) return; const a=CI.arm; h.classList.toggle('armed',!!a); h.innerHTML=a?`<b>${a.prog?`Click any bar above to fill ${esc(S.song.sections[S.sel].name)} with “${esc(a.name)}”.`:`Click a bar above to put ${esc(a.sym)} there.`}</b><button type="button" class="btn mini-btn" data-ci-cancel>Cancel</button>`:'Click a chord to hear it. Drag it onto a bar to use it.';
+  const box=h.closest('.sug-box'); if(box) box.classList.toggle('ci-arming',!!a); }
+function renderSug(){ const el=$('#cSug'); if(!el||!S.piece||!S.song) return; const box=el.closest('.sug-box'), sec=S.song.sections[S.sel], m=secMates(S.sel); if(box) box.classList.toggle('ci-theory',CI.theory);
+  const th=$('#ciTheory'); if(th) th.checked=CI.theory;
+  $('#ciRowHead').innerHTML=`<b>Your chords in ${esc(sec.name)}</b>${m.length?`<span class="ci-shared">shared with ${esc(secNames(m))}: a change goes to ${m.length>1?'all of them':'both'}</span>`:''}<span class="ci-rowtip">Click one to hear it in place · drag to move it, hold ${/Mac/.test(navigator.platform||navigator.userAgent)?'Option':'Alt'} to copy</span>`;
+  el.innerHTML=ciRowHTML();
+  const P=ciPalette(), kn=(typeof keyNm==='function'?keyNm(S.key,S.mode):pcName(S.key))+(ciMajor()?' major':' minor');
+  $('#ciPalName').textContent=`Chords that fit ${kn}`;
+  $('#ciPalNote').innerHTML=P.note?`★ marks the best ideas for ${ciBars(P.note.sel.s,P.note.sel.len)} (${esc(P.note.cur.rest?'empty':P.note.cur.sym)}) <button type="button" class="btn mini-btn" data-ci-unsel>Show all</button>`:'Click a bar of your chords to see which of these fit it best';
+  $('#ciPal').innerHTML=CI_GROUPS.map(([g,n,th])=>{ const L=P.L.filter(x=>x.g===g); return L.length?`<section class="ci-grp g-${g}" data-g="${g}"><h4>${esc(n)} <small class="ci-num">${esc(th)}</small></h4><div class="ci-tiles">${L.map(ciTileHTML).join('')}</div></section>`:''; }).join('');
+  $('#ciProgs').innerHTML=ciProgsHTML(); ciHelp(); }
 /* Clicking an idea plays the chord before, the idea, and the chord after: each lights up as it sounds, so you hear it in place. */
 let SUGT=[];
-function sugMark(s,chip){ document.querySelectorAll('.sug-col.now,.cl-reg.now').forEach(n=>n.classList.remove('now')); document.querySelectorAll('.sug-chip.playing').forEach(n=>n.classList.remove('playing')); if(s==null) return; document.querySelectorAll(`.sug-col[data-s="${s}"],.cl-reg[data-s="${s}"]`).forEach(n=>n.classList.add('now')); if(chip) chip.classList.add('playing'); }
+function sugMark(s,chip){ document.querySelectorAll('.ci-blk.now,.cl-reg.now').forEach(n=>n.classList.remove('now')); document.querySelectorAll('.ci-tile.playing,.ci-pt.playing,.ci-prog.playing').forEach(n=>n.classList.remove('playing')); if(s==null) return; document.querySelectorAll(`.ci-blk[data-s="${s}"],.cl-reg[data-s="${s}"]`).forEach(n=>n.classList.add('now')); if(chip) chip.classList.add('playing'); }
 function sugStop(){ SUGT.forEach(clearTimeout); SUGT=[]; sugMark(null); }
 function previewChord(code,s,len,chip){ if(S.playing) return; sugStop(); const {prev,next}=ctxOf(s,len), c=chordOf(code), R=laneRegions().R, i=R.findIndex(r=>r.s===s), near=k=>(R[i+k]||R[k<0?R.length-1:0]||{}).s, seq=[prev&&{x:prev,s:near(-1)},{x:c,s,chip},next&&{x:next,s:near(1)}].filter(Boolean), spb=60/S.bpm, dur=Math.max(.55,Math.min(1.2,METERS[S.meter].B*spb*.5));
   ensureAudio(); stopAll(); master=newMaster('song'); const t=ac.currentTime+.05, own=/^h:/.test(S.parts.chords.sound||'');
   seq.forEach((q,k)=>{ const x=q.x, at=t+k*dur, v=x===c?1.15:.75; SUGT.push(setTimeout(()=>sugMark(q.s,q.chip),(at-ac.currentTime)*1000)); if(x.rest) return; x.pad.forEach(m=>{ if(own) withBus('song','chords',()=>playInstr('epiano',m,at,dur*.95,(ROLEVOL.pad||.15)*v)); else playPart('chords',m,at,dur*.95,v,{attack:.02}); }); playPart('bass',x.bass,at,dur*.95,v); }); SUGT.push(setTimeout(()=>sugMark(null),(t+seq.length*dur-ac.currentTime)*1000)); }
+/* chords one after another, out of context (a tile with no bar picked, a progression); at(k) marks the one sounding, -1 at the end */
+function ciPlay(list,at){ if(S.playing) return; sugStop(); ensureAudio(); stopAll(); master=newMaster('song'); const own=/^h:/.test(S.parts.chords.sound||''), dur=Math.max(.5,Math.min(1.1,METERS[S.meter].B*60/S.bpm*.5)), t=ac.currentTime+.05;
+  list.forEach((x,k)=>{ const w=t+k*dur; if(at) SUGT.push(setTimeout(()=>at(k),(w-ac.currentTime)*1000)); if(!x||x.rest) return; x.pad.forEach(m=>{ if(own) withBus('song','chords',()=>playInstr('epiano',m,w,dur*.95,(ROLEVOL.pad||.15)*1.1)); else playPart('chords',m,w,dur*.95,1.1,{attack:.02}); }); if(x.bass!=null) playPart('bass',x.bass,w,dur*.95,1); });
+  SUGT.push(setTimeout(()=>{ sugMark(null); if(at) at(-1); },(t+list.length*dur-ac.currentTime)*1000)); }
 function applyChordCode(s,len,code,label){ const {D}=laneRegions(), N=D.slice(); for(let k=s;k<s+len;k++) N[k]=code; setBlockChords(N,label); }
+/* every write here is one undo step with a plain label; a shared section changes with its mates and the toast offers Only <this section> (afterWrite) */
+function ciWrite(D,msg){ histGroup(msg,()=>setBlockChords(D,msg)); }
+function ciPut(s,len,code){ const c=chordOf(code), D=laneRegions().D.slice(), old=chordOf(D[s]); for(let k=s;k<s+len;k++) D[k]=code; ciWrite(D,old.rest?`Put ${c.sym} in ${ciBars(s,len)}`:`Changed ${old.sym} to ${c.sym} in ${ciBars(s,len)}`); if(!S.playing&&!c.rest) ciPlay([c]); }
+function ciPutAt(si,bar,code){ if(si!==S.sel) selectSection(si); const bl=Math.max(1,Math.min(matOfSel().blockBars,S.piece.bars)); ciPut(bar%bl,1,code); }
+function ciFill(p){ if(!p) return; const mat=matOfSel(), bl=mat.blockBars, D=mat.chords.map(codeOf), n=p.codes.length, sec=S.song.sections[S.sel]; for(let b=0;b<bl;b++) D[b]=p.codes[b%n]; const syms=p.codes.map(c=>chordOf(c).sym).join(' '); ciWrite(D,`Filled ${sec.name} with “${p.name}” (${syms}${bl>n?', repeated':''})`); }
+function ciMove(from,to,copy){ const {R}=laneRegions(), mat=matOfSel(), all=mat.chords.slice(), cl=x=>JSON.parse(JSON.stringify(x)), seg=r=>all.slice(r.s,r.s+r.len).map(cl), i=R.findIndex(r=>r.s===from), j=R.findIndex(r=>r.s===to); if(i<0||j<0||i===j) return; const src=R[i], c=src.c||chordOf(src.d), D=all.slice(), nm=c.rest?'the empty bar':c.sym;
+  if(copy){ const one=seg(src)[0]; for(let k=R[j].s;k<R[j].s+R[j].len;k++) D[k]=cl(one); ciWrite(D,`Copied ${nm} to ${ciBars(R[j].s,R[j].len)}`); if(CI.sel) CI.sel.s=R[j].s; return; }
+  const parts=R.map(seg), mv=parts.splice(i,1)[0]; parts.splice(j,0,mv); [].concat(...parts).forEach((x,k)=>{ D[k]=x; }); const at=parts.slice(0,j).reduce((a,p)=>a+p.length,0); ciWrite(D,`Moved ${nm} to ${ciBars(at,mv.length)}`); if(CI.sel&&CI.sel.s===from) CI.sel.s=at; }
+function ciDisarm(){ CI.arm=null; document.querySelectorAll('.ci-tile.armed,.ci-prog.armed').forEach(n=>n.classList.remove('armed')); ciHelp(); }
+function ciArm(a,el){ CI.arm=a; document.querySelectorAll('.ci-tile.armed,.ci-prog.armed').forEach(n=>n.classList.remove('armed')); if(el) el.classList.add('armed'); ciHelp(); }
+function ciHearTile(el){ const code=ciCode(el.dataset.code), c=chordOf(code), sel=ciSel(); if(sel) previewChord(code,sel.s,sel.len,el); else ciPlay([c],k=>el.classList.toggle('playing',k===0)); }
+function ciTileClick(el){ const code=ciCode(el.dataset.code), c=chordOf(code); ciArm({code,sym:c.sym},el); const w=$('#cSugWhy'); if(w) w.textContent=`${c.sym}: ${el.title}.`; ciHearTile(el); }
+function ciProgClick(el){ const p=ciProg(el.dataset.prog); if(!p) return; ciArm({prog:p.id,name:p.name},el); const cs=p.codes.map(chordOf), w=$('#cSugWhy'); if(w) w.textContent=`${p.name}: ${cs.map(c=>c.sym).join(' → ')}${p.codes.length<matOfSel().blockBars?', repeated to fill the section':''}.`; ciPlay(cs,k=>{ el.querySelectorAll('.ci-pt').forEach((n,i)=>n.classList.toggle('playing',i===k)); el.classList.toggle('playing',k>=0); }); }
+function ciBlkClick(el){ const s=+el.dataset.s, len=+el.dataset.len, a=CI.arm; if(a){ CI.arm=null; if(a.prog) ciFill(ciProg(a.prog)); else ciPut(s,len,a.code); CI.sel={s,si:S.sel}; renderSug(); ciFocus(s); return; }
+  CI.sel={s,si:S.sel}; renderSug(); ciFocus(s); const c=matOfSel().chords[s]; if(c) previewChord(codeOf(c),s,len,null); }
+function ciFocus(s){ const b=document.querySelector(`#cSug .ci-blk[data-s="${s}"]`)||[...document.querySelectorAll('#cSug .ci-blk')].find(n=>s>=+n.dataset.s&&s<+n.dataset.s+ +n.dataset.len); if(b) b.focus({preventScroll:false}); }
+/* where a drag would land: a block in the row (part of it for a tile over the outer third of a block of 2+ bars), the old chord lane, or a chord clip on the timeline */
+function ciTarget(x,y,G){ const el=document.elementFromPoint(x,y); if(!el) return null; const blk=el.closest('#cSug .ci-blk');
+  if(G.kind==='blk'){ if(!blk||+blk.dataset.s===G.s) return null; return {kind:G.alt?'copy':'move',s:+blk.dataset.s,len:+blk.dataset.len,el:blk}; }
+  if(G.kind==='prog'){ if(blk||el.closest('#cSug')) return {kind:'fill',el:$('#cSug')}; const cell=el.closest('.arr-cell.clip[data-arrpart="chords"]'); return cell?{kind:'tlfill',si:+cell.dataset.arrsec,el:cell}:null; }
+  if(blk){ const s=+blk.dataset.s, len=+blk.dataset.len, r=blk.getBoundingClientRect(), f=(x-r.left)/r.width, a=Math.round(len/2); if(len>=2&&f<1/3) return {kind:'row',s,len:a,el:blk,dl:0,dw:a/len}; if(len>=2&&f>2/3) return {kind:'row',s:s+a,len:len-a,el:blk,dl:a/len,dw:(len-a)/len}; return {kind:'row',s,len,el:blk,dl:0,dw:1}; }
+  const reg=el.closest('#cLane .cl-reg'); if(reg) return {kind:'row',s:+reg.dataset.s,len:+reg.dataset.len,el:reg,lane:true};
+  const cell=el.closest('.arr-cell.clip[data-arrpart="chords"]'); if(cell){ const si=+cell.dataset.arrsec, sc=S.song.sections[si], r=cell.getBoundingClientRect(), bar=Math.max(0,Math.min(sc.bars-1,Math.floor((x-r.left)/r.width*sc.bars))); return {kind:'tl',si,bar,el:cell,dl:bar/sc.bars,dw:1/sc.bars}; }
+  return null; }
+function ciHi(t){ document.querySelectorAll('.ci-drop').forEach(n=>{ n.classList.remove('ci-drop'); n.style.removeProperty('--dl'); n.style.removeProperty('--dw'); }); document.querySelectorAll('.cl-reg.drop-on').forEach(n=>n.classList.remove('drop-on')); if(!t||!t.el) return;
+  if(t.lane){ t.el.classList.add('drop-on'); return; } t.el.classList.add('ci-drop'); if(t.dw!=null){ t.el.style.setProperty('--dl',(t.dl*100)+'%'); t.el.style.setProperty('--dw',(t.dw*100)+'%'); } }
+function ciGhostText(G,t){ if(G.kind==='prog') return t?`Fill with ${G.name}`:G.name; if(G.kind==='blk') return t?`${t.kind==='copy'?'Copy':'Move'} ${G.sym} here`:G.sym; if(!t) return G.sym; return t.kind==='tl'?`${G.sym} → ${S.song.sections[t.si].name}, bar ${t.bar+1}`:`${G.sym} → ${ciBars(t.s,t.len)}`; }
 function initSug(){
-  const grid=$('#cSug'), G={};
-  const targetAt=(x,y)=>{ const el=document.elementFromPoint(x,y); if(!el) return null; const host=el.closest('#roll')||el.closest('#cLane'); if(!host) return null; const r=host.getBoundingClientRect(), bar=Math.floor((x-r.left)/r.width*S.piece.bars); const {R,L}=laneRegions(); if(bar<0) return null; if(bar>=L) return {rep:true}; return R.find(q=>bar>=q.s&&bar<q.s+q.len)||null; };
-  const hi=t=>{ document.querySelectorAll('.cl-reg.drop-on').forEach(n=>n.classList.remove('drop-on')); let ov=document.querySelector('.roll-drop'); if(!t||t.rep){ if(ov) ov.remove(); return; }
-    const reg=document.querySelector(`#cLane .cl-reg[data-s="${t.s}"]`); if(reg) reg.classList.add('drop-on'); if(!ov){ ov=document.createElement('div'); ov.className='roll-drop'; $('#roll').parentElement.appendChild(ov); } ov.style.left=(t.s/S.piece.bars*100)+'%'; ov.style.width=(t.len/S.piece.bars*100)+'%'; };
-  grid.addEventListener('pointerdown',e=>{ const b=e.target.closest('.sug-chip'); if(!b||e.button!==0) return; const col=b.closest('.sug-col'); Object.assign(G,{b,code:b.dataset.code,s:+col.dataset.s,len:+col.dataset.len,i:+b.dataset.i,x0:e.clientX,y0:e.clientY,drag:false}); e.preventDefault(); });
-  document.addEventListener('pointermove',e=>{ if(!G.b) return; if(!G.drag&&Math.hypot(e.clientX-G.x0,e.clientY-G.y0)>6){ G.drag=true; G.gh=document.createElement('div'); G.gh.className='sug-ghost'; G.gh.textContent=G.b.querySelector('b').textContent; document.body.appendChild(G.gh); document.body.classList.add('sug-dragging'); }
-    if(!G.drag) return; G.gh.style.left=e.clientX+'px'; G.gh.style.top=e.clientY+'px'; G.t=targetAt(e.clientX,e.clientY); hi(G.t); G.gh.classList.toggle('no',!G.t||!!G.t.rep); });
-  document.addEventListener('pointerup',()=>{ if(!G.b) return; const code=/^\d+$/.test(G.code)?+G.code:G.code;
-    if(G.drag){ hi(null); G.gh.remove(); document.body.classList.remove('sug-dragging'); if(G.t&&!G.t.rep){ const c=chordOf(code), old=chordOf(laneRegions().D[G.t.s]); applyChordCode(G.t.s,G.t.len,code,`${old.rest?'Filled with':'Swapped '+old.sym+' for'} ${c.sym}`); if(!S.playing){ ensureAudio(); stopAll(); master=newMaster('song'); c.pad.forEach(m=>playPart('chords',m,ac.currentTime+.04,.9,1.1,{attack:.02})); playPart('bass',c.bass,ac.currentTime+.04,.9,1); } } else if(G.t&&G.t.rep) toast('That bar repeats the first pass. Drop the chord on the first pass instead'); }
-    else { const now=performance.now(); if(G.lastT&&now-G.lastT<380&&G.lastKey===G.s+'|'+G.i){ applyChordCode(G.s,G.len,code,`Swapped in ${chordOf(code).sym}`); G.lastT=0; }
-      else { SUGSEL={s:G.s,i:G.i}; previewChord(code,G.s,G.len,G.b); grid.querySelectorAll('.sug-chip.sel').forEach(n=>n.classList.remove('sel')); G.b.classList.add('sel'); $('#cSugWhy').textContent=G.b.title; { const s0=G.s, l0=G.len, sy=chordOf(code).sym; toast(`${sy}, heard between its neighbours`,{label:'Use it',fn:()=>applyChordCode(s0,l0,code,`Swapped in ${sy}`)}); } G.lastT=now; G.lastKey=G.s+'|'+G.i; } }
-    const keep={lastT:G.lastT,lastKey:G.lastKey}; for(const k in G) delete G[k]; Object.assign(G,keep); });
+  const box=$('#cSug')&&$('#cSug').closest('.sug-box'); if(!box) return; const G={};
+  const end=()=>{ clearTimeout(G.pv); if(G.gh) G.gh.remove(); document.body.classList.remove('sug-dragging'); ciHi(null); for(const k in G) delete G[k]; };
+  box.addEventListener('pointerdown',e=>{ if(e.button!==0||e.target.closest('[data-ci-cancel],[data-ci-unsel],input,label')) return; const t=e.target.closest('.ci-tile'), p=e.target.closest('.ci-prog'), b=e.target.closest('#cSug .ci-blk'); const el=t||p||b; if(!el) return;
+    clearTimeout(CI.hold); end(); Object.assign(G,{el,x0:e.clientX,y0:e.clientY,drag:false,kind:t?'tile':p?'prog':'blk'});
+    if(t){ G.code=ciCode(t.dataset.code); G.sym=chordOf(G.code).sym; } else if(p){ const pr=ciProg(p.dataset.prog); G.prog=pr; G.name=pr?pr.name:''; } else { G.s=+b.dataset.s; G.len=+b.dataset.len; const c=matOfSel().chords[G.s]; G.sym=c&&!c.rest?c.sym:'empty bar'; }
+    e.preventDefault(); });
+  document.addEventListener('pointermove',e=>{ if(!G.el) return; if(!G.drag&&Math.hypot(e.clientX-G.x0,e.clientY-G.y0)>6){ G.drag=true; G.gh=document.createElement('div'); G.gh.className='sug-ghost'; document.body.appendChild(G.gh); document.body.classList.add('sug-dragging'); sugStop(); }
+    if(!G.drag) return; G.alt=e.altKey; G.gh.style.left=e.clientX+'px'; G.gh.style.top=e.clientY+'px'; const t=ciTarget(e.clientX,e.clientY,G); G.t=t; ciHi(t); G.gh.textContent=ciGhostText(G,t); G.gh.classList.toggle('no',!t);
+    /* hear it in place while it hovers over a bar: the chord before, this one, the chord after */
+    const key=t&&G.kind==='tile'&&(t.kind==='row'||(t.kind==='tl'&&t.si===S.sel))?(t.kind==='tl'?t.bar%Math.max(1,matOfSel().blockBars)+'|1':t.s+'|'+t.len):null;
+    if(key!==G.pk){ G.pk=key; clearTimeout(G.pv); if(key){ const [s,len]=key.split('|').map(Number), code=G.code; G.pv=setTimeout(()=>{ if(G.pk===key) previewChord(code,s,len,null); },220); } } });
+  document.addEventListener('keydown',e=>{ if(G.drag&&e.key==='Alt') G.alt=true; });
+  document.addEventListener('pointerup',e=>{ if(!G.el) return; if(!G.drag){ for(const k in G) delete G[k]; return; } CI.noClick=Date.now(); const t=G.t, g={...G}; g.alt=e.altKey||G.alt; if(t&&G.kind==='blk') t.kind=g.alt?'copy':'move'; end(); if(!t) return;
+    if(g.kind==='tile'){ if(t.kind==='tl') ciPutAt(t.si,t.bar,g.code); else ciPut(t.s,t.len,g.code); }
+    else if(g.kind==='prog'){ if(t.kind==='tlfill'&&t.si!==S.sel) selectSection(t.si); ciFill(g.prog); }
+    else ciMove(g.s,t.s,t.kind==='copy');
+    CI.arm=null; renderSug(); });
+  document.addEventListener('pointercancel',()=>{ if(G.el) end(); });
+  box.addEventListener('click',e=>{ if(Date.now()-CI.noClick<350) return; if(e.target.closest('[data-ci-cancel]')){ ciDisarm(); return; } if(e.target.closest('[data-ci-unsel]')){ CI.sel=null; renderSug(); return; }
+    const t=e.target.closest('.ci-tile'), p=!t&&e.target.closest('.ci-prog'); if(t||p){ if(t) ciTileClick(t); else ciProgClick(p); if(e.detail===0){ const s=ciSel(); ciFocus(s?s.s:0); } /* from the keyboard: straight on to the bars */ return; } const b=e.target.closest('#cSug .ci-blk'); if(b) ciBlkClick(b); });
+  box.addEventListener('change',e=>{ if(e.target.id!=='ciTheory') return; CI.theory=e.target.checked; try{ localStorage.setItem('ss_ci_theory',CI.theory?'1':'0'); }catch(x){} box.classList.toggle('ci-theory',CI.theory); });
+  /* rest the pointer on a chord to hear it */
+  box.addEventListener('pointerover',e=>{ const t=e.target.closest('.ci-tile'); if(t===CI.hover) return; CI.hover=t; clearTimeout(CI.hold); if(t&&e.pointerType==='mouse'&&!G.el) CI.hold=setTimeout(()=>{ if(CI.hover===t&&!G.el&&t.isConnected) ciHearTile(t); },700); });
+  box.addEventListener('pointerleave',()=>{ CI.hover=null; clearTimeout(CI.hold); });
+  window.addEventListener('keydown',e=>{ if(e.key!=='Escape') return; if(G.drag){ end(); e.preventDefault(); e.stopPropagation(); return; } if(CI.arm&&box.offsetParent){ ciDisarm(); e.preventDefault(); e.stopPropagation(); } },true);
 }
 
 /* ---------- tempo automation ---------- */
