@@ -31,7 +31,7 @@ public:
         if (file == nullptr) return false;
         sr = (int) sampleRate;
         ring.assign ((size_t) std::max (1024, sr * 8 * chans), 0.0f);   // 8 seconds of slack
-        rd.store (0); wr.store (0); frames = 0; headerAt = 0; writeFailed = false; droppedFrames.store (0); peak.store (0);
+        rd.store (0); wr.store (0); pushedFrames.store (0); frames = 0; headerAt = 0; writeFailed = false; droppedFrames.store (0); peak.store (0);
         last = Result();
         writeHeader();
         running.store (true);
@@ -50,12 +50,13 @@ public:
         size_t w = wr.load (std::memory_order_relaxed);
         const size_t r = rd.load (std::memory_order_acquire);
         float pk = 0;
+        int took = n;
         for (int i = 0; i < n; ++i)
         {
             const size_t next = (w + (size_t) chans) % cap;
             // full: needs room for a whole frame (cap is a multiple of chans, so frames never split at the wrap)
             const size_t used = (w + cap - r) % cap;
-            if (used + (size_t) chans >= cap) { droppedFrames.fetch_add ((uint64_t) (n - i), std::memory_order_relaxed); break; }
+            if (used + (size_t) chans >= cap) { droppedFrames.fetch_add ((uint64_t) (n - i), std::memory_order_relaxed); took = i; break; }
             if (chans == 2)
             {
                 const float a = L[i], b = two ? R[i] : L[i];
@@ -71,12 +72,15 @@ public:
             w = next;
         }
         wr.store (w, std::memory_order_release);
+        pushedFrames.fetch_add ((uint64_t) std::max (0, took), std::memory_order_relaxed);
         if (pk > peak.load (std::memory_order_relaxed)) peak.store (pk, std::memory_order_relaxed);
     }
 
     // any thread: the loudest input since the last call (drawn live on the timeline while recording)
     float takePeak() noexcept { return peak.exchange (0); }
     int channels() const noexcept { return chans; }
+    // 10 Dec: frames that have gone into the file so far, so a print knows where in the file the song started
+    uint64_t pushed() const noexcept { return pushedFrames.load (std::memory_order_relaxed); }
 
     // failed: the disk didn't take all of it
     struct Result { uint64_t frames = 0, dropped = 0; bool failed = false; };
@@ -156,7 +160,7 @@ private:
     std::vector<float> ring;
     std::atomic<size_t> rd { 0 }, wr { 0 };
     std::atomic<bool> running { false };
-    std::atomic<uint64_t> droppedFrames { 0 };
+    std::atomic<uint64_t> droppedFrames { 0 }, pushedFrames { 0 };
     std::atomic<float> peak { 0 };
     uint64_t frames = 0, headerAt = 0;   // the writing thread while recording
     bool writeFailed = false;

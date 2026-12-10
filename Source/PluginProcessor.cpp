@@ -96,6 +96,12 @@ bool SemitoneProcessor::isBusesLayoutSupported (const BusesLayout& layouts) cons
 void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
 {
     juce::ScopedNoDenormals noDenormals;
+    // 10 Dec: an outside synth on a part comes back on the audio input; PartHost takes it before the buffer is cleared
+    if (host)
+    {
+        const bool in = isStandalone() && ! bouncingNow.load() && getTotalNumInputChannels() > 0 && buffer.getNumChannels() > 0;
+        host->setInput (in ? buffer.getReadPointer (0) : nullptr, in && getTotalNumInputChannels() > 1 && buffer.getNumChannels() > 1 ? buffer.getReadPointer (1) : nullptr, buffer.getNumSamples());
+    }
     if (takeRecorder.active() && getTotalNumInputChannels() > 0 && buffer.getNumChannels() > 0)
         takeRecorder.push (buffer.getReadPointer (0), getTotalNumInputChannels() > 1 && buffer.getNumChannels() > 1 ? buffer.getReadPointer (1) : nullptr, buffer.getNumSamples());
     buffer.clear();
@@ -106,6 +112,8 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         if (m.isNoteOnOrOff() || m.isController() || m.isPitchWheel())   // notes, and knobs/wheels/pedals for automation recording
         {
             const auto* d = m.getRawData();
+            // 10 Dec: a synth that echoes back the notes Semitone sends it (the JN-80 over USB) would record them twice, or loop
+            if (host && host->extEcho (d[0], m.getRawDataSize() > 1 ? d[1] : 0, m.getRawDataSize() > 2 ? d[2] : 0)) continue;
             const auto packed = (juce::uint32) d[0] | ((juce::uint32) d[1] << 8) | ((juce::uint32) (m.getRawDataSize() > 2 ? d[2] : 0) << 16);
             const auto w = inFifo.write (1);
             if (w.blockSize1 > 0) inBuf[(size_t) w.startIndex1] = packed;
@@ -131,7 +139,12 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     {
         // our own transport (standalone app, or a host that gives no position)
         const double req = stStartRequest.exchange (-1.0);
-        if (req >= 0.0) { stPpq = req; stSamples = (int64_t) std::llround (req * 60.0 / juce::jmax (1.0, stBpm.load()) * sr); }
+        if (req >= 0.0)
+        {
+            stPpq = req; stSamples = (int64_t) std::llround (req * 60.0 / juce::jmax (1.0, stBpm.load()) * sr);
+            // 10 Dec: printing an outside synth: where in the take's file the song started (this block's input is already in it)
+            if (takeRecorder.active()) takePlayAt = juce::jmax (0.0, (double) takeRecorder.pushed() - (double) n);
+        }
         playing = stPlaying.load();
         bpm = stBpm.load();
         ppq = stPpq;
@@ -145,7 +158,7 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     sequencer.process (playing, ppq, bpm, sr, n, events);
     const int mode = soundMode.load();
     const bool midiOn = mode == 0 || mode == 2;
-    const uint32_t muted = midiMute.load();
+    const uint32_t muted = midiMute.load() | (host ? host->extMask() : 0u);   // 10 Dec: a part on an outside synth goes only to that synth
     // 25 Nov: switching to Semitone's sounds only (or muting a channel) mid-song held back the note-offs too, so the DAW's instruments hung
     for (int ch = 0; ch < 16; ++ch)
         if (outDown[(size_t) ch].any() && (! midiOn || ((muted >> ch) & 1)))

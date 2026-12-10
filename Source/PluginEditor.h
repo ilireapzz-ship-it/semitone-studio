@@ -35,6 +35,13 @@ private:
     void clipFile();
     void takeStart();
     void takeOpenInput (bool granted);
+    int inputsOn (juce::DynamicObject& o);   // switches on inputs 1 + 2 (takes and outside synths)
+    // 10 Dec: a part on an outside synth (st_ext, st_ext_list)
+    void extList();
+    void extApply (const juce::var& v);
+    void extLatency();
+    juce::var extLast;      // the last st_ext, applied again when a MIDI device comes or goes
+    bool takePrint = false; // this take prints an outside synth
     void takeStop();
     void loadLibraryScan();
     void scanDone (const juce::String& json);

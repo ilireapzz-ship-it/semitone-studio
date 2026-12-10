@@ -57,6 +57,9 @@ rm -f build-local-synthtest
 clang++ -std=c++17 -O2 -Wall -pthread -ISource tests/take_test.cpp -o build-local-taketest
 ./build-local-taketest | tail -1
 rm -f build-local-taketest
+clang++ -std=c++17 -O1 -Wall -ISource tests/ext_test.cpp -o build-local-exttest
+./build-local-exttest | tail -1
+rm -f build-local-exttest
 
 # 4. Build (the first build also downloads JUCE: allow ~10 minutes; later builds take a minute or two)
 say "Building ($(uname -m))"

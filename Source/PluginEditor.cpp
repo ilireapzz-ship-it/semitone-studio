@@ -137,7 +137,8 @@ SemitoneEditor::SemitoneEditor (SemitoneProcessor& p)
     if (proc.isStandalone())
     {
         juce::Component::SafePointer<SemitoneEditor> self (this);
-        midiWatch = juce::MidiDeviceListConnection::make ([self] { if (self != nullptr) self->midiKeyboardsOn(); });
+        // a synth plugged in (or pulled out) while a part plays on it: its port opens again (or the part says so)
+        midiWatch = juce::MidiDeviceListConnection::make ([self] { if (self != nullptr) { self->midiKeyboardsOn(); if (self->extLast.isObject()) self->extApply (self->extLast); } });
     }
     startTimerHz (60);
 }
@@ -254,6 +255,7 @@ void SemitoneEditor::sendInit (bool again)
     o->setProperty ("bounce2", true);   // st_bounce takes a range, solo channels (stems), dry, bits, sr, tail and norm; st_bounce_cancel
     o->setProperty ("convert", true);   // st_convert: pick audio files and save them as WAV
     o->setProperty ("drumHit", true);   // this build's engine takes a drum hit's own pan, pitch and length (controllers 85-88, Synth::handle)
+    o->setProperty ("extSynth", proc.host != nullptr);   // 10 Dec: st_ext / st_ext_list: a part on an outside synth (MIDI out + an audio input), the app only
     o->setProperty ("bounceBack", true); // st_bounce take (into the Takes folder, done says file), back (the WAV's bytes to the page as st_bounce_data) and pre (before the master)
     o->setProperty ("host", juce::PluginHostType().getHostDescription());
     o->setProperty ("projectB64", forPage (song));
@@ -442,7 +444,10 @@ juce::WebBrowserComponent::Options SemitoneEditor::makeOptions()
             o->setProperty ("ch", ch); o->setProperty ("b64", proc.host->stateB64 (ch));
             browser.emitEventIfBrowserIsVisible ("st_host_stateis", juce::var (o));
         })
-        .withEventListener ("st_take_start", [this] (const juce::var& v) { const auto in = v.getProperty ("input", "mix").toString(); takeInput = in == "in1" ? 1 : in == "in2" ? 2 : in == "stereo" ? 3 : 0; takeStart(); })
+        .withEventListener ("st_take_start", [this] (const juce::var& v) { const auto in = v.getProperty ("input", "mix").toString(); takeInput = in == "in1" ? 1 : in == "in2" ? 2 : in == "stereo" ? 3 : 0; takePrint = (bool) v.getProperty ("print", false); proc.takePlayAt = -1.0; takeStart(); })
+        // 10 Dec: a part on an outside synth: the MIDI outputs to pick from, and the parts that play on one
+        .withEventListener ("st_ext_list", [this] (const juce::var&) { extList(); })
+        .withEventListener ("st_ext", [this] (const juce::var& v) { extApply (v); })
         .withEventListener ("st_take_stop", [this] (const juce::var&) { takeStop(); })
         .withEventListener ("st_scan", [this] (const juce::var&) { scanLibrary(); })
         .withEventListener ("st_scan_load", [this] (const juce::var&) { loadLibraryScan(); })
@@ -644,6 +649,7 @@ void SemitoneEditor::timerCallback()
     }
     if ((ticks % 60) == 0) proc.releaseRetired();
     if (proc.host && (ticks % 30) == 0) proc.host->pollBad();
+    if (proc.host && proc.host->extMask() != 0 && (ticks % 60) == 0) extLatency();   // the device's delay, for lining up an outside synth
     if (pageReady && (ticks % 30) == 0 && proc.stateLoads() != loadsSeen) sendInit (true);
     if (proc.isStandalone() && (ticks % 20) == 0 && ! st::files::secondCopy())
     {
@@ -1092,15 +1098,15 @@ void SemitoneEditor::takeStart()
     });
 }
 
-// The input stays closed until the first take, so opening the app never waits on the microphone permission.
-void SemitoneEditor::takeOpenInput (bool granted)
+// The input stays closed until the first take (or an outside synth on a part), so opening the app never waits on the microphone permission.
+// 10 Dec: shared by takes and outside synths. Switches on inputs 1 + 2 of the audio device and says how it went in o: inputDevice, err,
+// and why (device, noinput, nochannels, notapp) when no input is on. Returns the input channels the device has switched on.
+int SemitoneEditor::inputsOn (juce::DynamicObject& o)
 {
-    auto* o = new juce::DynamicObject();
-    bool ok = false;
     int live = 0;
    #if JucePlugin_Build_Standalone
     auto* h = juce::StandalonePluginHolder::getInstance();
-    if (granted && h != nullptr && proc.isStandalone())
+    if (h != nullptr && proc.isStandalone())
     {
         auto liveInputs = [h]
         {
@@ -1148,7 +1154,7 @@ void SemitoneEditor::takeOpenInput (bool granted)
             if (err.isNotEmpty())
             {
                 // 25 Nov: JUCE closes the speakers too when the microphone can't open, and everything played silently after that
-                o->setProperty ("err", err);
+                o.setProperty ("err", err);
                 if (auto* bus = proc.getBus (true, 0)) bus->enable (false);
                 const auto back = h->deviceManager.setAudioDeviceSetup (before, true);
                 if (back.isNotEmpty()) h->deviceManager.initialiseWithDefaultDevices (0, 2);
@@ -1157,20 +1163,29 @@ void SemitoneEditor::takeOpenInput (bool granted)
         }
         h->getMuteInputValue().setValue (false);    // the input only goes to the file: nothing reaches the speakers
         live = liveInputs();
-        ok = proc.getTotalNumInputChannels() > 0 && live > 0;
+        const bool ok = proc.getTotalNumInputChannels() > 0 && live > 0;
         const auto inName = h->deviceManager.getAudioDeviceSetup().inputDeviceName;
-        o->setProperty ("inputDevice", inName);
+        o.setProperty ("inputDevice", inName);
         // a plain reason the page can show when the take can't start
         if (! ok)
-            o->setProperty ("why", o->hasProperty ("err") ? juce::String ("device")
+            o.setProperty ("why", o.hasProperty ("err") ? juce::String ("device")
                                  : inName.isEmpty() ? juce::String ("noinput")
                                  : juce::String ("nochannels"));
+        return live;
     }
-    else
-        o->setProperty ("why", granted ? "notapp" : "denied");
-   #else
-    o->setProperty ("why", "notapp");
    #endif
+    o.setProperty ("why", "notapp");
+    return live;
+}
+
+void SemitoneEditor::takeOpenInput (bool granted)
+{
+    auto* o = new juce::DynamicObject();
+    int live = 0;
+    if (granted) live = inputsOn (*o);
+    else o->setProperty ("why", "denied");
+    bool ok = ! o->hasProperty ("why");
+    if (takePrint) o->setProperty ("print", true);   // 10 Dec: printing an outside synth (the page's own take handlers leave it alone)
     if (ok)
     {
         const auto now = juce::Time::getCurrentTime();
@@ -1201,7 +1216,102 @@ void SemitoneEditor::takeStop()
     o->setProperty ("dropped", (double) (res.dropped + (res.failed ? 1 : 0)));   // a full disk loses audio as well: the page says so either way
     if (res.failed) o->setProperty ("failed", true);
     o->setProperty ("inLat", inLat);
+    // 10 Dec: seconds into the file where the song started playing (a print lines its audio up by this), -1 if it didn't
+    { const double pa = proc.takePlayAt.load(); o->setProperty ("playAt", pa >= 0 ? pa / juce::jmax (1.0, proc.getSampleRateNow()) : -1.0); }
+    if (takePrint) o->setProperty ("print", true);
+    takePrint = false;
     browser.emitEventIfBrowserIsVisible ("st_take_done", juce::var (o));
+}
+
+// ---------- 10 Dec: a part on an outside synth (Jamie's JN-80), like FL Studio's MIDI Out channel plus an audio input ----------
+// st_ext_list -> st_ext_devices {outs: MIDI output names, defaultOut (the app's own MIDI output, which gets every other part), inputs (input
+// channels of the audio device), inMs (input latency + one buffer), outMs, inputDevice, outputDevice}.
+void SemitoneEditor::extList()
+{
+    auto* o = new juce::DynamicObject();
+    juce::Array<juce::var> outs;
+    for (const auto& d : juce::MidiOutput::getAvailableDevices()) outs.add (d.name);
+    o->setProperty ("outs", outs);
+   #if JucePlugin_Build_Standalone
+    if (auto* h = juce::StandalonePluginHolder::getInstance())
+    {
+        auto& dm = h->deviceManager;
+        const auto outId = dm.getDefaultMidiOutputIdentifier();
+        if (outId.isNotEmpty())
+            for (const auto& d : juce::MidiOutput::getAvailableDevices()) if (d.identifier == outId) o->setProperty ("defaultOut", d.name);
+        if (auto* dev = dm.getCurrentAudioDevice())
+        {
+            const double rate = juce::jmax (1.0, dev->getCurrentSampleRate());
+            o->setProperty ("inputs", dev->getInputChannelNames().size());
+            o->setProperty ("inMs", (dev->getInputLatencyInSamples() + dev->getCurrentBufferSizeSamples()) * 1000.0 / rate);
+            o->setProperty ("outMs", dev->getOutputLatencyInSamples() * 1000.0 / rate);
+        }
+        const auto setup = dm.getAudioDeviceSetup();
+        o->setProperty ("inputDevice", setup.inputDeviceName);
+        o->setProperty ("outputDevice", setup.outputDeviceName);
+    }
+   #endif
+    browser.emitEventIfBrowserIsVisible ("st_ext_devices", juce::var (o));
+}
+
+// the audio device's input latency and buffer, for lining the synth's sound up
+void SemitoneEditor::extLatency()
+{
+   #if JucePlugin_Build_Standalone
+    if (proc.host != nullptr)
+        if (auto* h = juce::StandalonePluginHolder::getInstance())
+            if (auto* dev = h->deviceManager.getCurrentAudioDevice())
+                proc.host->extDevice (dev->getInputLatencyInSamples(), dev->getCurrentBufferSizeSamples());
+   #endif
+}
+
+// st_ext {list: [{ch, dev, mch (0-15), input ("in1", "in2", "stereo"), off (ms)}]}: every part that plays on an outside synth (channels not
+// listed stop). Answers st_ext_state {list: [{ch, ok, why ("nodevice", "busy")}], inputs (input channels on), inputDevice, why (the input's)}.
+void SemitoneEditor::extApply (const juce::var& v)
+{
+    extLast = v;
+    if (proc.host == nullptr) return;
+    juce::Array<juce::var> res;
+    std::array<bool, 16> asked {};
+    bool any = false;
+    if (auto* a = v.getProperty ("list", juce::var()).getArray())
+        for (const auto& x : *a)
+        {
+            const int ch = (int) x.getProperty ("ch", -1);
+            if (ch < 0 || ch > 15 || asked[(size_t) ch]) continue;
+            asked[(size_t) ch] = true;
+            const auto why = proc.host->extSet (ch, x.getProperty ("dev", "").toString(), (int) x.getProperty ("mch", 0),
+                                                st::ext::inputFrom (x.getProperty ("input", "in2").toString().toStdString()), (double) x.getProperty ("off", 0.0));
+            auto* o = new juce::DynamicObject();
+            o->setProperty ("ch", ch); o->setProperty ("ok", why.isEmpty());
+            if (why.isNotEmpty()) o->setProperty ("why", why);
+            res.add (juce::var (o));
+            any = any || why.isEmpty();
+        }
+    for (int ch = 0; ch < 16; ++ch) if (! asked[(size_t) ch]) proc.host->extClear (ch);
+    extLatency();
+    juce::Component::SafePointer<SemitoneEditor> self (this);
+    auto reply = [self, res] (bool open, bool granted)
+    {
+        if (self == nullptr) return;
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("list", res);
+        if (open)
+        {
+            auto* in = new juce::DynamicObject();
+            int live = 0;
+            if (granted) live = self->inputsOn (*in); else in->setProperty ("why", "denied");
+            o->setProperty ("inputs", live);
+            o->setProperty ("inputDevice", in->getProperty ("inputDevice"));
+            if (in->hasProperty ("why")) o->setProperty ("why", in->getProperty ("why"));
+            juce::var keep (in);   // frees it
+            self->extLatency();
+        }
+        self->browser.emitEventIfBrowserIsVisible ("st_ext_state", juce::var (o));
+    };
+    if (! any) { reply (false, false); return; }
+    // the synth's sound comes in on the audio input, which the app keeps closed until something needs it
+    juce::RuntimePermissions::request (juce::RuntimePermissions::recordAudio, [reply] (bool granted) { reply (true, granted); });
 }
 
 void SemitoneEditor::sendMarkers (const juce::var& v)
