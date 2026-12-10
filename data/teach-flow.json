@@ -767,7 +767,9 @@
   "briefLNov": "Ear-catchers",
   "briefKeyHead": "Key (home note)",
   "useKey": "Use {key} as home",
-  "useKeyUnset": "Pick a home note first"
+  "useKeyUnset": "Pick a home note first",
+  "c5PalHint": "Tap a chord to hear it. Drag it onto a bar to use it.",
+  "c5BlockHint": "The chords in your song. Drag a chord onto a bar, or pick a bar and press → on a chord."
  },
  "jobs": {
   "intro": "Set the scene.",
