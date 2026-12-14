@@ -55,7 +55,7 @@ let fails=0; const ok=(c,m,x)=>{ if(!c){ fails++; console.log('FAIL',m,x===undef
   await p.addInitScript(()=>{ try{ localStorage.clear(); }catch(e){} window.__nlog=[]; const L={}; window.__JUCE__={backend:{emitEvent:(id,o)=>__nlog.push([id,o]),addEventListener:(id,fn)=>{(L[id]=L[id]||[]).push(fn);}}}; window.__fire=(id,o)=>(L[id]||[]).forEach(f=>f(o)); });
   await p.goto(url); await p.waitForTimeout(1200); await p.evaluate(()=>__fire('st_init',{plugin:false,host:'',project:'',recent:[]})); await p.waitForTimeout(800);
   ok(await p.evaluate(()=>S.demo&&S.project.name==='Demo song'),'the app opens on the demo');
-  await p.click('#stKeep'); await p.waitForTimeout(400); ok(await p.evaluate(()=>S.demo&&$('#startView').hidden),'Start the song opens the demo (still the demo)');
+  await p.click('#stKeep'); await p.waitForTimeout(400); ok(await p.evaluate(()=>!S.demo&&S.project.name!=='Demo song'&&$('#startView').hidden),'Start the song makes it your song, not the demo (Rosa and Dee, 14 Dec)');
   await p.evaluate(()=>actRun('New song…')); await p.waitForTimeout(500);
   await p.click('#stKeep'); await p.waitForTimeout(600);
   const r=await p.evaluate(()=>({demo:S.demo,name:S.project.name,bar:$('#restoreBar').hidden,top:($('#topSong')||{}).textContent}));
