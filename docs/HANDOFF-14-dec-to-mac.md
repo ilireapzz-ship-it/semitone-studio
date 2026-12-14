@@ -24,7 +24,8 @@ Jamie is moving this work to the MacBook. Work on **`teacher-stage-k`** (the Tea
 ## In progress: Teacher "build it with me"
 Jamie's request: the Teacher builds the song one layer at a time, showing each step; the player can keep, change or move things;
 the Teacher adapts the rest of the song to the player's changes and works with them. Keep today's strict Teacher (writes nothing) as a choice.
-The design was being drafted on the PC; see `docs/teacher-build-along-plan.md` if it was pushed. Show Jamie the plan in plain words before building.
+**Built** on the PC (commit 4cc8282): plan and "where I got to / what's next" in `docs/teacher-build-along-plan.md`; `teach-build.test.js` passes.
+**First on the Mac:** rerun every `teach-*` and `style-brief*` test (the PC run was stopped part-way), then build, install and show Jamie how to try it. It was never put in the PC app.
 
 ## Next ideas from the user tests
 Run the three test users again on `teacher-stage-k` so they use the real Teacher (Style Brief, chord palette, teacher pop-ups).
