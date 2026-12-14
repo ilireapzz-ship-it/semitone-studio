@@ -2697,6 +2697,18 @@ body.sreo-on,body.sreo-on *{cursor:grabbing!important;user-select:none!important
 .why-plain li span{color:var(--st-text2)}
 #ssSel .why-plain p,.why-plain p{font-size:12px;margin:6px 0 0;color:var(--st-text2)}
 .why-plain .btn{margin-top:4px}
+/* teach:B1 Build it with me */
+.tbk{border:1px solid var(--st-line,#ccc);border-radius:10px;padding:8px 10px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px;font-size:.84rem;box-sizing:border-box;max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.tbk *{white-space:normal}.tbk-offer{align-items:flex-start}
+.tbk p{margin:0}.tbk-head{display:flex;justify-content:space-between;align-items:center;gap:8px}.tbk-off{font-size:.74rem;background:none;border:0;text-decoration:underline;cursor:pointer;color:inherit;opacity:.75}
+.tbk-said,.tbk-next,.tbk-stale{display:flex;flex-direction:column;gap:4px}.tbk-stale{border-left:3px solid var(--st-accent,#c80);padding-left:6px}.tbk-kept{opacity:.75;font-style:italic}
+.tbk-btns{display:flex;flex-wrap:wrap;gap:4px}.tbk-steps{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:3px}
+.tbk-s{font-size:.72rem;padding:1px 6px;border-radius:9px;border:1px solid var(--st-line,#ccc);opacity:.6}.tbk-s small{margin-left:4px;opacity:.8}
+.tbk-s-next{opacity:1;border-color:var(--st-accent,#c80);font-weight:600}.tbk-s-teacher,.tbk-s-you{opacity:.9}
+.tbk-who summary{cursor:pointer;font-size:.78rem}.tbk-wr{display:flex;flex-wrap:wrap;gap:3px;align-items:center;margin:3px 0}.tbk-wr b{font-size:.74rem;min-width:70px}
+.tbk-w{font-size:.7rem;padding:0 5px;border-radius:6px;border:1px solid transparent}.tbk-teacher{background:color-mix(in srgb,var(--st-accent,#c80) 22%,transparent)}.tbk-you{background:color-mix(in srgb,var(--st-melody,#38c) 22%,transparent)}.tbk-none{border-color:var(--st-line,#ccc);opacity:.6}
+.tbk-pick{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}.tbk-pick>b{grid-column:1/-1}.tbk-pick small{opacity:.8}
+.tbk-leg{margin:4px 0!important}
 </style>
 
 <div id="boot" role="status" aria-live="polite"><div class="boot-in"><i class="boot-logo"></i><b>Semitone</b><div class="boot-bar"><i id="bootFill"></i></div><span id="bootMsg">Opening your song…</span><button id="bootSkip" hidden>Open now, plug-ins will catch up</button></div></div>
@@ -16277,7 +16289,7 @@ function lsInit(){ LISTEN.mode=lsMode(); renderListen();
 const TEACH={v:1,stage:'K',seed:1,rootLow:52,skel:0,ins:0,play:0,raw:0,base:{},off:new Set(),offWas:new Map(),mode:'render',force:null,commit:null,sv:null,noAt:0,onStart:[],onLoad:[],sess:[],sessPanel:null,recNew:null,recIn:undefined,ready:false};
 const TEACH_INIT=[];
 /* the action table frozen in the team's registry (revision 3): id, accept (may change the song, through teachCommit only), stage */
-const TEACH_G1=[['start.begin',1,'K'],['planner.commit',1,'K'],['brief.use-tempo',1,'K'],['brief.use-mode',1,'K'],['brief.use-metre',1,'1'],['brief.use-key',1,'K'],['palette.drop-chord',1,'K'],['builder.drop',1,'K'],['stamp.bass-roots',1,'K'],['swap.apply',1,'1'],['structure.set-role',1,'1'],['structure.own-section',1,'1'],['voicing.apply',1,'2'],['stamp.play-style',1,'2'],['stamp.rhythm',1,'2'],['motif.apply',1,'2'],['fit.pick-chord',1,'2'],['flow.first-run',0,'K'],['flow.what-next',0,'K'],['flow.ask-teacher',0,'K'],['flow.enter-step',0,'K'],['pop.show',0,'K'],['pop.show-me',0,'K'],['pop.why',0,'K'],['pop.not-now',0,'K'],['pop.stop-topic',0,'1'],['route.go',0,'K'],['route.back',0,'K'],['brief.open',0,'K'],['brief.audition',0,'K'],['palette.audition',0,'K'],['builder.slot-edit',0,'K'],['builder.audition',0,'K'],['write.answer-ending',1,'1'],['flow.mark-skip',1,'1'],['lesson.open',0,'K'],['lesson.hear',0,'K'],['lesson.done',0,'K']];
+const TEACH_G1=[['start.begin',1,'K'],['planner.commit',1,'K'],['brief.use-tempo',1,'K'],['brief.use-mode',1,'K'],['brief.use-metre',1,'1'],['brief.use-key',1,'K'],['palette.drop-chord',1,'K'],['builder.drop',1,'K'],['stamp.bass-roots',1,'K'],['swap.apply',1,'1'],['structure.set-role',1,'1'],['structure.own-section',1,'1'],['voicing.apply',1,'2'],['stamp.play-style',1,'2'],['stamp.rhythm',1,'2'],['motif.apply',1,'2'],['fit.pick-chord',1,'2'],['flow.first-run',0,'K'],['flow.what-next',0,'K'],['flow.ask-teacher',0,'K'],['flow.enter-step',0,'K'],['pop.show',0,'K'],['pop.show-me',0,'K'],['pop.why',0,'K'],['pop.not-now',0,'K'],['pop.stop-topic',0,'1'],['route.go',0,'K'],['route.back',0,'K'],['brief.open',0,'K'],['brief.audition',0,'K'],['palette.audition',0,'K'],['builder.slot-edit',0,'K'],['builder.audition',0,'K'],['write.answer-ending',1,'1'],['flow.mark-skip',1,'1'],['lesson.open',0,'K'],['lesson.hear',0,'K'],['lesson.done',0,'K'],['build.step',1,'K'],['build.clear',1,'K'],['build.mode',1,'K']];   /* build.*: Build it with me (B1, 14 Dec, Jamie's request; registry revision 4) */
 const TEACH_ACTS=TEACH_G1.filter(r=>r[2]===TEACH.stage).map(([id,accept,stage])=>({id,accept:!!accept,stage}));
 /* which Style Brief cards a profile or built-in style maps to, first is primary (registry 1.4); data/style-briefs.json takes over when it lands */
 const TEACH_CARDS={'lana-uv':['hazy-slow','band-guitar'],'lana-honeymoon':['hazy-slow','cinematic-baroque'],sadcore:['hazy-slow'],cinematic:['cinematic-baroque'],'lana-btd':['cinematic-baroque','beat-led'],'lana-lfl':['beat-led'],'lana-ocean':['beat-led','roots'],psych:['band-guitar'],'lana-nfr':['band-guitar'],'lana-cocc':['roots'],'lana-bb':['roots'],folk:['roots']};
@@ -16286,7 +16298,7 @@ const TEACH_CARD_NAMES={'hazy-slow':'Hazy and slow','cinematic-baroque':'Cinemat
 const TEACH_TXT={switchRender:'Semitone writes it',switchTeach:'I write it, with a teacher',start:'Start with the teacher',cardTitle:'A blank song and a teacher',cardSay:'You write everything. I explain, point to the right tool, and offer common building blocks you can hear first.',
   startListTags:'Set from your tags',startListSong:'Set so the song can exist',startListYours:'Left for you to choose',startListSilent:'Silent until you add it',startTags1:'Sounds: {sounds}',startTags2:'Your Style Brief: {card}',startTags3:'Your tags, kept as references',
   startSong1:'One empty 8-bar block. You lay out the rest after the Brief',startSong2:'A plain starting key and tempo, shown as not chosen yet',startYours1:'Key, mode and tempo',startYours2:'The layout of the song',startYours3:'Every chord, note, word and beat',
-  startSilent1:'Bass, drums and fills',startSilent2:'Any change to how your chords are played',startFoot:'Nothing is written for you. The song you have open is kept, and Undo brings it back.',noCard:'none yet for these tags; the teacher still works',
+  startSilent1:'Bass, drums and fills',startSilent2:'Any change to how your chords are played',startFoot:'Nothing is written for you. The song you have open is kept, and Undo brings it back.',startFootBuild:'The teacher writes only when you press its next step, one layer at a time. The song you have open is kept, and Undo brings it back.',noCard:'none yet for these tags; the teacher still works',
   plannerTitle:'Lay out your song',plannerSay:'Start with one empty block. You can add, remove, rename and move blocks at any time.',plannerHeadHint:'Every block starts empty.',plannerAcceptOne:'Start with one block',panelTitle:'Teacher',plannerBack:'← Back',plannerKept:'One empty block. Add more whenever you like.',useTempo:'Use {bpm} BPM',useMode:'Use {mode}',
   started:'A blank song and a teacher. Nothing is written for you.',off:'That would write music for you, so it is switched off while you write with the teacher.',offWhy:'Off while you write with the teacher: it writes music for you',needTag:'Pick a style tag first.',noOrch:'The teacher works on songs for now, not on orchestral cues.',busy:'Stop playing or recording first, then try again.',later:'That choice arrives in a later version.',reviewFirst:'One thing worth a look first',reviewNote:'Scores compare your song with its style and length. A low score means it’s worth a look, and no more than that.',reviewTags:'Your producer tag',reviewTagsSay:'what the producer tag you picked leans towards',reviewTagsNone:'none picked'};
 function teachTxt(k,vals){ let s=TEACH_TXT[k]||''; try{ const F=document.getElementById('teachFlow')?libJSON('teachFlow'):null; if(F){ const v=(F.labels||{})[k]!=null?F.labels[k]:(F.small||{})[k]; if(typeof v==='string') s=v; } }catch(e){} Object.entries(vals||{}).forEach(([a,b])=>{ s=s.split('{'+a+'}').join(String(b)); }); return s; }
@@ -16294,7 +16306,7 @@ function teachTxt(k,vals){ let s=TEACH_TXT[k]||''; try{ const F=document.getElem
 /* ---- is this a Teacher song? Not on the new-song page: there the song is still Semitone's to write (lead's ruling R1) ---- */
 function teachOn(){ if(!(S.teach&&S.teach.on)) return false; const v=TEACH.sv||(TEACH.sv=document.getElementById('startView')); return !(v&&!v.hidden&&!HOME.on); }
 function teachSong(){ return !!(S.teach&&S.teach.on); }   /* the song is a Teacher song, wherever the player is looking */
-function teachShape(t){ if(!t||!t.on) return null; const A=x=>Array.isArray(x)?x.slice():[], c=t.chosen||{}; return {on:true,v:1,cards:A(t.cards),layout:!!t.layout,chosen:{tempo:!!c.tempo,mode:!!c.mode,key:!!c.key,metre:!!c.metre},endings:{...(t.endings||{})},noWords:A(t.noWords),jobSet:A(t.jobSet),staysBare:A(t.staysBare),staysLevel:!!t.staysLevel}; }
+function teachShape(t){ if(!t||!t.on) return null; const A=x=>Array.isArray(x)?x.slice():[], c=t.chosen||{}; return {on:true,v:1,cards:A(t.cards),layout:!!t.layout,chosen:{tempo:!!c.tempo,mode:!!c.mode,key:!!c.key,metre:!!c.metre},endings:{...(t.endings||{})},noWords:A(t.noWords),jobSet:A(t.jobSet),staysBare:A(t.staysBare),staysLevel:!!t.staysLevel,build:(b=>({on:!!b.on,made:b.made&&typeof b.made==='object'?JSON.parse(JSON.stringify(b.made)):{},skip:A(b.skip)}))(t.build||{})}; }
 function teachBusy(){ try{ return !!(S.rendering||H.restoring||H.down||H.hold||SK.d||PASS.A!==null||LIVE.rec||LIVE.take||MX.ab); }catch(e){ return false; } }
 function teachSync(){ try{ const on=teachOn(); document.body.classList.toggle('teach-on',on); const v=document.getElementById('tagView'); if(v) v.classList.toggle('tch-teach',TEACH.mode==='teach'); }catch(e){} }
 function teachNo(what){ const now=Date.now(); if(now-TEACH.noAt>1500){ TEACH.noAt=now; try{ toast(teachTxt('off')); }catch(e){} } return undefined; }
@@ -16316,7 +16328,7 @@ function teachActWhy(a){ if(teachOn()) return teachTxt('offWhy'); const o=TEACH.
 const TEACH_REFUSE=['fillGo','fillWrite','fillPop','loadStyle','sketchPlay','passOpen','xAdd','smartArtAll','takeFollow','melRedo','refStart','refRepick','wtApply','wtNext','saNewSong','rowRandom','myStyleApply','arrangeSongForOrchestra','feelApply','smartPanApply','calRun','fixRun','gamePick','gameStart'];   /* the last two: "Roll the dice" sets the tempo and moves the whole song to another key by chance (seen in a Teacher song, 7 Dec); all games stay off until the lead classes them, as their cards already are (D4) */
 TEACH_REFUSE.forEach(n=>teachWrap(n,f=>function(){ if(teachOn()&&!TEACH.skel) return teachNo(n); return f.apply(this,arguments); }));
 teachWrap('pianoAdd',f=>function(variant,notes,opts){ if(teachOn()&&notes==null&&!(opts&&opts.blank)) return teachNo('pianoAdd'); /* empty hands write nothing, so they are allowed */ /* a piano from the player's own MIDI file is an import, not writing */ return f.apply(this,arguments); });
-teachWrap('xGenSection',f=>function(){ return teachSong()?[]:f.apply(this,arguments); });
+teachWrap('xGenSection',f=>function(){ return teachSong()&&!TEACH.bld?[]:f.apply(this,arguments); });   /* TEACH.bld: a Build it with me step the player pressed (B1) */
 teachWrap('docPlan',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });
 teachWrap('ctxFill',f=>function(){ return teachOn()?[]:f.apply(this,arguments); });   /* the right-click "Fill in" rows on a track */
 /* generate() is also how the app rebuilds a song's frame on every load and undo before the saved music goes back in (applyProject), so
@@ -16328,7 +16340,7 @@ function teachLoaded(){ if(TEACH.recIn!==undefined&&typeof TEACH.recPut==='funct
 teachWrap('projectData',f=>function(){ const d=f.apply(this,arguments); if(S.teach&&S.teach.on) d.teach=teachShape(S.teach); return d; });
 teachWrap('histLabel',f=>function(a,b){ const r=f.apply(this,arguments); return r&&r.key==='song'&&JSON.stringify(a.teach||null)!==JSON.stringify(b.teach||null)?{key:'teach',label:'Changed a choice made with the teacher'}:r; });
 /* answers the player gave about a section follow it when sections move, are copied or removed (the app's one remap) */
-teachWrap('secRemap',f=>function(d,P,ty,nt){ const r=f.apply(this,arguments); try{ const T=d&&d.teach; if(T&&T.on){ const key=(list,i)=>{ const t=list[i]; let c=0; for(let k=0;k<=i;k++) if(list[k]===t) c++; return t+c; }, map={}; P.forEach((old,ni)=>{ if(old!=null) (map[key(ty,old)]=map[key(ty,old)]||[]).push(key(nt,ni)); }); const arr=L=>[...new Set((L||[]).flatMap(k=>map[k]||[]))], obj={}; Object.entries(T.endings||{}).forEach(([k,v])=>(map[k]||[]).forEach(n=>{ obj[n]=v; })); T.endings=obj; T.noWords=arr(T.noWords); T.jobSet=arr(T.jobSet); T.staysBare=arr(T.staysBare); } }catch(e){ console.warn('teacher remap',e); } return r; });
+teachWrap('secRemap',f=>function(d,P,ty,nt){ const r=f.apply(this,arguments); try{ const T=d&&d.teach; if(T&&T.on){ const key=(list,i)=>{ const t=list[i]; let c=0; for(let k=0;k<=i;k++) if(list[k]===t) c++; return t+c; }, map={}; P.forEach((old,ni)=>{ if(old!=null) (map[key(ty,old)]=map[key(ty,old)]||[]).push(key(nt,ni)); }); const arr=L=>[...new Set((L||[]).flatMap(k=>map[k]||[]))], obj={}; Object.entries(T.endings||{}).forEach(([k,v])=>(map[k]||[]).forEach(n=>{ obj[n]=v; })); T.endings=obj; if(T.build&&T.build.made){ const M2={}; Object.entries(T.build.made).forEach(([k,v])=>{ if(k.indexOf('bass|')===0) (map[k.slice(5)]||[]).forEach(n=>{ M2['bass|'+n]=v; }); else M2[k]=v; }); T.build.made=M2; } T.noWords=arr(T.noWords); T.jobSet=arr(T.jobSet); T.staysBare=arr(T.staysBare); } }catch(e){ console.warn('teacher remap',e); } return r; });
 
 /* ---- new sections arrive empty (ruling R2). The app writes chords and a melody into a section kind the song did not have. ---- */
 function teachBlankMat(k){ const m=S.song.mats[k]; if(!m) return; m.chords=m.chords.map(()=>restChord()); m.loop=[]; m.melody=[]; }
@@ -16340,7 +16352,7 @@ teachWrap('restructure',f=>function(){ if(!teachOn()) return f.apply(this,argume
   const fresh=Object.keys(S.song.mats).filter(k=>!had.has(k)); if(fresh.length){ fresh.forEach(teachBlankMat); invalidateViews(); S.piece=sectionView(S.sel); renderAll(); nativeRefresh(); } });
 
 /* ---- nothing plays that is not stored (plan 4.9, I6) ---- */
-teachWrap('bassGen',f=>function(){ return teachSong()?[]:f.apply(this,arguments); });        /* a section with no bass of its own is silent, not generated */
+teachWrap('bassGen',f=>function(){ return teachSong()&&!TEACH.bld?[]:f.apply(this,arguments); });        /* a section with no bass of its own is silent, not generated */
 teachWrap('chordPerfKind',f=>function(){ return teachSong()?'':f.apply(this,arguments); });   /* no strum or pedal until the player picks a play style */
 /* plain root-position block chords (ruling R3): the chord's notes stacked from its root; a slash chord puts its bass note at the bottom */
 function teachPad(c){ if(!c||c.rest||c.custom||!Array.isArray(c.t)||!c.t.length||c.root==null) return c; const ivs=[]; c.t.forEach(x=>{ let iv=x-c.t[0]; while(iv<0) iv+=12; if(!ivs.some(q=>mod(q,12)===mod(iv,12))) ivs.push(iv); }); ivs.sort((a,b)=>a-b);
@@ -16411,13 +16423,13 @@ function teachBlankData(st,pick,choices,cards){ const meter='4/4', n=stepsFor(me
     secNotes:{},room:'off',roomMix:0,tags:pick.slice(),tagChoices:{...choices},secMute:{},emotion:'',secEmotion:{},vibes:[],emoGen:{},takes:[],takeComp:{},alts:null,hostLearn:{},hostFx:{},secLayer:{},teach:teachShape({on:true,cards})}; }
 function teachStart(p){ p=p||{}; const pick=(Array.isArray(p.pick)?p.pick:(TL.pick||[])).slice(), choices={...(p.choices||TL.choices||{})}; let R=null; try{ R=tagResolve(pick,choices); }catch(e){ R=null; }
   if(!R||R.empty||!R.st){ toast(teachTxt(R&&R.orch?'noOrch':'needTag')); return false; } if(teachBusy()){ toast(teachTxt('busy')); return false; }
-  const cards=teachCardsFor(pick), d=teachBlankData(R.st,pick,choices,cards), label=teachTxt('start');
+  const cards=teachCardsFor(pick), d=teachBlankData(R.st,pick,choices,cards), label=teachTxt('start'); if(p.build) d.teach.build.on=true;   /* Build it with me, picked on the start card (B1) */
   try{ sketchStop(); }catch(e){} if(!newPage()) keepSong('a song with the teacher'); KEPT.fresh=null; histCheck(true); H.ident=histIdent(); nativeForget(); stopPlay(); S.demo=false; if($('#restoreBar')) $('#restoreBar').hidden=true;
   if(!$('#startView').hidden) startClose(); $('#tagView').hidden=true; /* closed first, so the song loads as a Teacher song */
   newSongReset(); songScrub(); S.vers=[]; S.structTpl=null; S.matKeep=null; S.project={id:null,name:'Untitled song'}; renderProjectBar();
   if(typeof TEACH.recNew==='function') try{ TEACH.recNew(); }catch(e){}
   H.restoring=true; HOSTS.fresh=true; try{ applyProject(d); } finally{ H.restoring=false; H.reset=false; }
-  TEACH.commit={act:'start.begin',label,choice:{tags:pick.slice(),cards:cards.slice()}}; try{ H.quietUntil=0; H.nextLabel=label; if(!histCheck(true)) H.nextLabel=null; } finally{ TEACH.commit=null; }
+  TEACH.commit={act:'start.begin',label,choice:{tags:pick.slice(),cards:cards.slice(),build:!!p.build}}; try{ H.quietUntil=0; H.nextLabel=label; if(!histCheck(true)) H.nextLabel=null; } finally{ TEACH.commit=null; }
   TEACH.mode='render'; teachSync(); try{ invalidateViews(); S.piece=sectionView(S.sel); renderAll(); nativeRefresh(); tagSummary(); recipeRender(); arrRender(); sessRender(); partBarRender(); }catch(e){ console.warn('teacher start',e); }
   toast(teachTxt('started')); let took=false; TEACH.onStart.forEach(fn=>{ try{ if(fn(p)===true) took=true; }catch(e){ console.warn('teacher start',e); } }); if(!took&&!p.quiet) teachPlanOpen(); return true; }
 function teachOnStart(fn){ if(typeof fn==='function') TEACH.onStart.push(fn); }
@@ -16433,7 +16445,9 @@ function teachCardHTML(R){ const li=L=>`<ul>${L.map(x=>`<li>${esc(x)}</li>`).joi
    +(R&&R.orch?`<div class="tv-note warn">${esc(teachTxt('noOrch'))}</div>`:!R||R.empty?`<div class="tv-note">${esc(teachTxt('needTag'))}</div>`:
      note('startListTags',[sounds?teachTxt('startTags1',{sounds}):'',teachTxt('startTags2',{card}),teachTxt('startTags3')].filter(Boolean))+note('startListSong',[teachTxt('startSong1'),teachTxt('startSong2')])+note('startListYours',[teachTxt('startYours1'),teachTxt('startYours2'),teachTxt('startYours3')])+note('startListSilent',[teachTxt('startSilent1'),teachTxt('startSilent2')])
      +((R.conflicts||[]).map(c=>{ const lead=c.options.find(o=>o.tag.id===c.pick)||c.options[0]; return `<div class="tv-note warn"><b>Two tags set ${esc(c.label)}</b>${esc(lead.tag.label)} is in use. Which do you want?<br>${c.options.map(o=>`<button class="btn mini-btn${o.tag.id===c.pick?' primary':''}" data-tfield="${esc(c.field)}" data-tpick="${esc(o.tag.id)}">${esc(o.tag.label)}</button>`).join('')}</div>`; }).join('')))
-   +`<p class="muted" style="font-size:.8rem;margin:0">${esc(teachTxt('startFoot'))}</p>`; }
+   +teachHowHTML()+`<p class="muted" style="font-size:.8rem;margin:0">${esc(teachTxt(typeof TB!=='undefined'&&TB.pick?'startFootBuild':'startFoot'))}</p>`; }
+function teachHowHTML(){ const b=typeof TB!=='undefined'&&!!TB.pick, o=(v,on,t,d)=>`<button type="button" class="btn mini-btn${on?' primary':''}" data-tbpick="${v}" aria-pressed="${on}">${esc(t)}</button><small>${esc(d)}</small>`;
+  return `<div class="tv-note tbk-pick" role="group" aria-label="How do we work?"><b>How do we work?</b>${o(0,!b,'I write, you explain','You write every note; the teacher explains and points to the tools.')}${o(1,b,'Build it with me','The teacher builds the song one layer at a time and explains each; keep, change or replace any of it.')}</div>`; }
 function teachTagUI(){ const use=$('#tagUse'), go=$('#tchStart'); if(!use||!go) return; const teach=TEACH.mode==='teach'; $('#tchRender').setAttribute('aria-pressed',String(!teach)); $('#tchTeach').setAttribute('aria-pressed',String(teach)); $('#tchRender').classList.toggle('primary',!teach); $('#tchTeach').classList.toggle('primary',teach); go.hidden=!teach; teachSync(); if(!teach) return;
   let R=null; try{ R=tagResolve(TL.pick,TL.choices); }catch(e){} go.disabled=!R||!!R.empty||!!R.orch; $('#tagCard').innerHTML=teachCardHTML(R); }
 teachWrap('tagRender',f=>function(){ const r=f.apply(this,arguments); teachTagUI(); return r; });
@@ -16450,7 +16464,7 @@ teachReg('planner.commit',{demo:()=>({form:'one-block'}),run(p){ p=p||{}; if((p.
 function teachInit(){ if(TEACH.ready) return; TEACH.ready=true;
   try{ const use=$('#tagUse'); if(use&&!$('#tchStart')){ use.insertAdjacentHTML('beforebegin',`<span class="seg tch-seg" role="group" aria-label="Who writes the song"><button type="button" class="btn" id="tchRender" aria-pressed="true">${esc(teachTxt('switchRender'))}</button><button type="button" class="btn" id="tchTeach" aria-pressed="false">${esc(teachTxt('switchTeach'))}</button></span>`);
       use.insertAdjacentHTML('afterend',`<button type="button" class="btn primary" id="tchStart" data-teach-act="start.begin" data-teach-accept hidden>${esc(teachTxt('start'))}</button>`);
-      $('#tchRender').onclick=()=>{ TEACH.mode='render'; tagRender(); }; $('#tchTeach').onclick=()=>{ TEACH.mode='teach'; try{ sketchStop(); }catch(e){} tagRender(); }; $('#tchStart').onclick=()=>teachAct('start.begin',{pick:TL.pick.slice(),choices:{...TL.choices}}); }
+      $('#tchRender').onclick=()=>{ TEACH.mode='render'; tagRender(); }; $('#tchTeach').onclick=()=>{ TEACH.mode='teach'; try{ sketchStop(); }catch(e){} tagRender(); }; $('#tchStart').onclick=()=>teachAct('start.begin',{pick:TL.pick.slice(),choices:{...TL.choices},build:typeof TB!=='undefined'&&!!TB.pick}); }
     document.body.insertAdjacentHTML('beforeend',`<div class="modal" id="tchPlan" hidden role="dialog" aria-modal="true" aria-labelledby="tchPlanT"><div class="modal-box tch-plan"><div class="panel-head"><h2 id="tchPlanT">${esc(teachTxt('plannerTitle'))}</h2><button type="button" class="btn mini-btn" id="tchPlanBack">${esc(teachTxt('plannerBack'))}</button></div><p>${esc(teachTxt('plannerSay'))}</p><p class="qhint">${esc(teachTxt('plannerHeadHint'))}</p><div class="tch-plan-go"><button type="button" class="btn primary" id="tchPlanOne" data-teach-act="planner.commit" data-teach-accept>${esc(teachTxt('plannerAcceptOne'))}</button></div></div></div>`);
     $('#tchPlanBack').onclick=teachPlanClose; $('#tchPlanOne').onclick=()=>teachAct('planner.commit',{form:'one-block'}); $('#tchPlan').addEventListener('click',e=>{ if(e.target===e.currentTarget) teachPlanClose(); });
     ESC_PAGES.unshift({q:'#tchPlan',close:()=>teachPlanClose()});
@@ -16531,9 +16545,10 @@ teachReg('brief.use-tempo',{demo:()=>({bpm:S.bpm===72?76:72}),run(p){ const bpm=
 /* choosing a mode names the scale; it never re-pitches what the player already wrote. Chords stored as scale steps are pinned to the
    chords they are now, then the song is reloaded so every chord reads in the new mode. */
 teachReg('brief.use-mode',{demo:()=>({mode:S.mode==='aeolian'?'dorian':'aeolian'}),run(p){ const mode=(p||{}).mode; if(!MODES[mode]||!teachOn()) return false; const name=String(MODES[mode].label||mode).split(' (')[0];
-  return teachCommit('brief.use-mode',teachTxt('useMode',{mode:name})||`Use ${name}`,()=>{ const d=JSON.parse(JSON.stringify(projectData())), st=S.style||{};
+  return teachCommit('brief.use-mode',teachTxt('useMode',{mode:name})||`Use ${name}`,()=>teachModeTo(mode),{mode}); }});
+function teachModeTo(mode){ const d=JSON.parse(JSON.stringify(projectData())), st=S.style||{};
     Object.entries(d.mats).forEach(([k,m])=>{ const M=S.song.mats[k]; if(!M||m.kIv) return; m.prog=m.prog.map((c,i)=>{ if(typeof c!=='number') return c; const o=M.chords[i]; if(!o||o.rest||!Array.isArray(o.t)) return c; const iv=o.t.map(x=>mod(x-o.t[0],12)).join(), q=Object.keys(QUAL).find(z=>QUAL[z][0].map(y=>mod(y,12)).join()===iv); return q?mod(o.root-S.key,12)+':'+q:c; }); });
-    d.mode=mode; d.teach.chosen.mode=true; if(st.mMajor&&st.mMinor) d.matrix=toArr(MINORISH.includes(mode)?st.mMinor:st.mMajor); const was=H.restoring; H.restoring=true; try{ applyProject({...d,sel:S.sel}); } finally{ H.restoring=was; H.reset=false; } },{mode}); }});
+    d.mode=mode; d.teach.chosen.mode=true; if(st.mMajor&&st.mMinor) d.matrix=toArr(MINORISH.includes(mode)?st.mMinor:st.mMajor); const was=H.restoring; H.restoring=true; try{ applyProject({...d,sel:S.sel}); } finally{ H.restoring=was; H.reset=false; } }
 /* choosing a home note (registry revision 4: brief.use-key, payload {key:0-11}) says where home is; like the mode, it never
    re-pitches what the player already wrote. Chord codes count steps up from the key, so each one is re-counted from the new
    home and keeps its notes (Am F C G with C as home, then A as home: the same four chords, read i, flat-VI, flat-III, flat-VII).
@@ -16747,7 +16762,7 @@ function tfPanelDraw(){ const side=document.getElementById('songSide'); if(!side
   const h=side.querySelector('.ss-head h3'); if(h){ if(h.dataset.tfWas==null) h.dataset.tfWas=h.textContent; h.textContent=teachTxt('panelTitle')||'Teacher'; }
   const head=side.querySelector('.ss-head'), dial=tfDial(); if(head&&!head.querySelector('#tfPnDial')){ const tg=head.querySelector('#ssToggle'), d=document.createElement('span'); d.id='tfPnDial'; d.className='tf-pn-dial tf-pn-add'; d.setAttribute('role','group'); d.setAttribute('aria-label','How much the teacher says'); if(tg) head.insertBefore(d,tg); else head.append(d); }
   const dEl=side.querySelector('#tfPnDial'); if(dEl) dEl.innerHTML=[['quiet','dialQuiet','Quiet'],['normal','dialNormal','Normal'],['chatty','dialChatty','Chatty']].map(([v,k,l])=>`<button type="button" data-tf-dial="${v}" aria-pressed="${dial===v}">${esc(teachTxt(k)||l)}</button>`).join('');
-  const sel=side.querySelector('#ssSel'); if(sel) sel.innerHTML=`<div class="tf-pn" id="tfPn">${tfPanelPart('steps',si)}${tfPanelPart('next',si)}${tfPanelJob(si)}${tfPanelPart('style',si)}${tfPanelTools(si)}${tfPanelLessons(si)}</div>`;
+  const sel=side.querySelector('#ssSel'); if(sel) sel.innerHTML=`<div class="tf-pn" id="tfPn">${tfPanelPart('build',si)}${S.teach&&S.teach.build&&S.teach.build.on?'':tfPanelPart('steps',si)+tfPanelPart('next',si)}${tfPanelJob(si)}${tfPanelPart('style',si)}${tfPanelTools(si)}${tfPanelLessons(si)}</div>`;
   const foot=side.querySelector('.ss-foot'); if(foot&&!side.querySelector('#tfPnAsk')&&TF_POP.slots.ask){ const a=document.createElement('div'); a.id='tfPnAsk'; a.className='tf-pn-ask tf-pn-add'; a.innerHTML=`<button type="button" class="tf-pn-askb" data-teach-act="flow.ask-teacher" data-tf-ask aria-haspopup="menu">${esc(teachTxt('ask')||'Ask the teacher')}<span aria-hidden="true">▾</span></button>`; foot.after(a); }
   const rail=side.querySelector('#ssRailWrap'); if(rail&&!rail.querySelector('#tfPnRail')){ const r=document.createElement('div'); r.id='tfPnRail'; r.className='tf-pn-rail tf-pn-add'; r.innerHTML=`${TF_POP.slots.next?`<button type="button" class="tf-pn-railnext" data-teach-act="flow.what-next" data-tf-next="rail">${esc(teachTxt('whatNext')||'What next?')}</button>`:''}<u id="tfPnRailN" hidden></u>`; const open=rail.querySelector('#ssOpen'); if(open) open.after(r); else rail.prepend(r); }
   tfPanelBadge(); }
@@ -17580,6 +17595,206 @@ TEACH_INIT.push(function gdInit(){ if(!gdEl()){ const d=document.createElement('
   try{ if(window.__JUCE__&&typeof nOn==='function') nOn('st_init',d=>{ const v=d&&d.prefs&&d.prefs.teachKnow; if(!v) return; const a=knowClean(v); Object.entries(a.used).forEach(([k,n])=>{ if(n>knowN(k)) KNOW.used[k]=n; }); Object.assign(KNOW.shown,a.shown); tfStoreSet('ss_teach_know',KNOW); }); }catch(e){}
   gdBtnSync(); });
 /* TEACH:END K2 */
+/* TEACH:BEGIN B1 */
+/* ---------- teach:B1 Build it with me (Jamie, 14 Dec 2026: "how come the teacher can't show how it builds a track one thing at a time? ...
+   then player can choose to move things around if they want or change things and teacher should be able to adapt the rest of the song to
+   that and work WITH player"). A second way of working in a Teacher song, picked on the start card or switched later (build.mode): the
+   teacher builds the song one layer at a time from the song's Style Brief card (tempo and mode, shape, chords, bass, drums, melody, an
+   extra part, transitions, mix), says why, and plays it. Each layer is one accept action (build.step): one undo step and one record line,
+   and the player presses it, so everything that sounds is still something the player accepted (I6). This departs from plan 4.8 (in a
+   Teacher song the teacher writes no music) because Jamie asked for it; "I write, you explain" stays the default and is unchanged.
+   Who wrote what: S.teach.build.made[key] = [fingerprint of what the teacher wrote, fingerprint of what it was built on, step]. A layer is the
+   teacher's while it still matches; once the player changes it, it is the player's and no step writes over it. Each step reads the song as
+   it is now (the player's chords, melody, sections, beat), and a teacher layer whose ground the player changed is offered a refit
+   (build.step with keys), never redone silently. Chance: a step draws from a generator seeded by the song, the step and the try, so the same
+   song and the same press always give the same result. ---------- */
+const TB_STEPS=['feel','shape','chords','bass','drums','melody','extra','trans','mix'];
+const TB_NAME={feel:'Tempo and mode',shape:'Song shape',chords:'Chords',bass:'Bass',drums:'Drums',melody:'Melody',extra:'An extra part',trans:'Transitions',mix:'Mix'};
+const TB_NOUN={feel:'tempo and mode',shape:'song shape',chords:'chords',bass:'bass',drums:'drums',melody:'melody',extra:'extra part',trans:'transitions',mix:'mix'};
+const TB_ROUTE={feel:'brief',shape:'structure',chords:'chords',bass:'bass',drums:'beat',melody:'roll',extra:'xpart',trans:'structure',mix:'mixlens'};
+const TB_FORM=[['intro',4],['verse',8],['chorus',8],['verse',8],['chorus',8],['outro',4]];
+const TB={pick:false,last:null,dis:new Set(),lbl:null};
+function tbB(){ const T=S.teach; if(!T) return null; if(!T.build) T.build={on:false,made:{},skip:[]}; return T.build; }
+function tbOnMode(){ const b=teachSong()&&S.teach.build; return !!(b&&b.on); }
+function tbHash(s){ let h=5381; s=String(s); for(let i=0;i<s.length;i++) h=((h<<5)+h+s.charCodeAt(i))|0; return (h>>>0).toString(36); }
+const tbR=x=>Math.round((+x||0)*1000)/1000;
+function tbNotes(L){ return (L||[]).map(n=>[tbR(n.start),tbR(n.dur),n.m].join(':')).sort().join(','); }
+function tbMatChords(m){ return m?(m.kIv?m.kIv.iv+m.kIv.mode:'')+'|'+m.chords.map(c=>c&&!c.rest?String(codeOf(c)):'x').join(' '):''; }
+function tbBeat(ty){ const P=(S.beats||{})[ty]||{}; return Object.keys(P).sort().map(r=>r+'='+(P[r]||[]).map(v=>tbR(v)).join(',')).join(';'); }
+function tbBeatHas(ty){ const P=(S.beats||{})[ty]||{}; return Object.values(P).some(a=>Array.isArray(a)&&a.some(v=>v)); }
+function tbSecOf(key){ const k=key.slice(key.indexOf('|')+1); return S.song.sections.findIndex((s,i)=>secKey(i)===k); }
+function tbKindAt(k){ return S.song.sections.findIndex(s=>matKey(s)===k); }
+/* what a key holds now, and what it was built on */
+function tbOut(key){ const [kind,k]=[key.split('|')[0],key.slice(key.indexOf('|')+1)];
+  if(kind==='feel') return S.bpm+'|'+S.mode; if(kind==='shape') return S.song.sections.map(s=>s.type+s.bars).join(',');
+  if(kind==='chords'){ const m=S.song.mats[k]; return m?tbHash(tbMatChords(m)):''; } if(kind==='lead'){ const m=S.song.mats[k]; return m?tbHash(tbNotes(m.melody)):''; }
+  if(kind==='bass') return tbHash(tbNotes((S.bassOwn||{})[k])); if(kind==='drums') return tbHash(tbBeat(k));
+  if(kind==='x'){ const x=xList().find(q=>q.id===k); return x?tbHash(Object.keys(x.notes||{}).sort().map(q=>q+tbNotes(x.notes[q])).join('/')):''; }
+  if(kind==='trans') return tbHash(JSON.stringify([!!S.transOn,S.trans||{},S.transOwn||{}])); if(kind==='mix') return String(S.room); return ''; }
+function tbHas(key){ const [kind,k]=[key.split('|')[0],key.slice(key.indexOf('|')+1)];
+  if(kind==='chords'){ const m=S.song.mats[k]; return !!m&&matHasChords(m); } if(kind==='lead'){ const m=S.song.mats[k]; return !!m&&m.melody.length>0; }
+  if(kind==='bass') return !!((S.bassOwn||{})[k]||[]).length; if(kind==='drums') return tbBeatHas(k); if(kind==='x') return xList().some(q=>q.id===k); return true; }
+function tbIn(key){ const [kind,k]=[key.split('|')[0],key.slice(key.indexOf('|')+1)];
+  if(kind==='bass'){ const si=tbSecOf(key); return si<0?'':tbHash(tbMatChords(matOf(S.song.sections[si]))); }
+  if(kind==='lead') return tbHash(tbMatChords(S.song.mats[k]));
+  if(kind==='chords'){ const B=tbB(), e=B&&B.made[key], m=S.song.mats[k]; return e&&e[1]&&m?tbHash(tbNotes(m.melody)):''; }   /* chords fitted to the player's melody watch that melody */
+  if(kind==='x') return tbHash([...new Set(S.song.sections.map(s=>matKey(s)))].map(q=>tbMatChords(S.song.mats[q])).join('/'));
+  return ''; }
+function tbOwner(key){ const B=tbB(), e=B&&B.made[key]; if(e&&e[0]===tbOut(key)) return 'teacher'; return tbHas(key)?'you':'none'; }
+/* a teacher layer the player built on something else since: its ground changed, the layer itself did not */
+function tbStale(){ const B=tbB(); if(!B) return []; return Object.keys(B.made).filter(k=>{ const e=B.made[k]; if(!e[1]||tbOwner(k)!=='teacher') return false; const now=tbIn(k); return now!==e[1]&&!TB.dis.has(k+'@'+now); }); }
+function tbKeysOf(step){ const B=tbB(); return B?Object.keys(B.made).filter(k=>B.made[k][2]===step):[]; }
+function tbKinds(){ return [...new Set(S.song.sections.map(s=>matKey(s)))]; }
+function tbDone(step){ const B=tbB(); if(!B) return false; const ch=S.teach.chosen||{}, kinds=tbKinds();
+  if(step==='feel') return !!(ch.tempo&&ch.mode); if(step==='shape') return !!B.made.shape||S.song.sections.length>1;
+  if(step==='chords') return kinds.every(k=>matHasChords(S.song.mats[k]));
+  if(step==='bass'){ const L=S.song.sections.map((s,i)=>i).filter(i=>matHasChords(matOf(S.song.sections[i]))); return L.length>0&&L.every(i=>((S.bassOwn||{})[secKey(i)]||[]).length); }
+  if(step==='drums') return [...new Set(S.song.sections.map(s=>s.type))].every(tbBeatHas);
+  if(step==='melody'){ const L=kinds.filter(k=>matHasChords(S.song.mats[k])); return L.length>0&&L.every(k=>S.song.mats[k].melody.length); }
+  if(step==='extra') return xList().length>0; if(step==='trans') return !!S.transOn; if(step==='mix') return !!B.made.mix; return false; }
+function tbNext(){ const B=tbB(); if(!B) return null; return TB_STEPS.find(s=>!tbDone(s)&&!B.skip.includes(s))||null; }
+
+/* ---- the card the teacher builds from ---- */
+function tbCard(){ try{ return c5Card(); }catch(e){ return null; } }
+function tbCardName(){ const c=tbCard(); return c?String(c.label||'').toLowerCase()||'this style':'this style'; }
+function tbLayer(n){ const c=tbCard(); return String(((c&&c.layers)||{})[n]||''); }
+function tbProgs(){ const c=tbCard(), out=[]; ((c&&c.progressions)||[]).forEach(r=>{ const g=r&&r.id?c5Prog(r.id):null; if(g&&!out.some(x=>x.id===g.id)) out.push(g); }); if(out.length<2) c5Schemas().forEach(g=>{ if(out.length<4&&!out.some(x=>x.id===g.id)) out.push(g); }); return out; }
+function tbCap(s){ s=String(s||''); return s.charAt(0).toUpperCase()+s.slice(1); }
+function tbSecName(si){ const s=S.song.sections[si]; return s?s.name:''; }
+function tbKindName(k){ const si=tbKindAt(k), s=S.song.sections[si]; if(!s) return k; const same=S.song.sections.filter(x=>x.type===s.type).length, mine=S.song.sections.filter(x=>matKey(x)===k).length; return same>mine&&mine===1?s.name:SEC[s.type]||s.name; }
+
+/* ---- the steps. Each writes into the song, returns what it says, and lists the keys it wrote. o.only (a Set) limits it to those keys (a refit). ---- */
+const TB_DO={
+  feel(t,o){ const C=tbCard(), F=C&&C.feel, felt=F&&Array.isArray(F.felt)?F.felt:null, ch={...(S.teach.chosen||{})}, say=[], kept=[]; let mode=S.mode, bpm=S.bpm;
+    const modes=((C&&C.modes)||[]).filter(m=>m&&MODES[m.mode]&&m.weight!=='rare');
+    if(!ch.mode&&modes.length) mode=modes[t%modes.length].mode; if(!ch.tempo&&felt) bpm=Math.round((felt[0]+(felt[1]-felt[0])*[.5,.35,.65][t%3])/2)*2;
+    if(!ch.mode&&mode!==S.mode) teachModeTo(mode); S.teach.chosen.mode=true;
+    if(!ch.tempo){ S.bpm=bpm; try{ syncControls(); }catch(e){} } S.teach.chosen.tempo=true;
+    if(ch.tempo) kept.push(`You chose ${S.bpm} BPM, so the tempo stays.`); else say.push(felt?`${tbCap(tbCardName())} songs sit between ${felt[0]} and ${felt[1]} BPM. ${F.say||''} I set ${bpm} BPM.`:`I kept ${bpm} BPM.`);
+    if(ch.mode) kept.push('You chose the mode, so it stays.'); else say.push(`${c5ModeName(mode)} is the mode these songs use most. The mode decides which chords feel like home and which feel far away.`);
+    return {say,kept,keys:['feel']}; },
+  shape(t,o){ const C=tbCard(), forms=((C&&C.forms)||[]).filter(f=>f&&Array.isArray(f.sections)&&f.sections.length), form=forms.length?forms[t%forms.length]:{name:'Verses and choruses',sections:TB_FORM};
+    const list=form.sections.map(x=>[x[0],+x[1]||8]).filter(x=>SEC[x[0]]); if(!list.length) return {say:[],kept:[],keys:[]};
+    restructure(()=>{ S.structTpl=null; S.lenList=list; S.structure='__len'; generate(null,false); }); S.teach.layout=true;
+    /* an empty block as long as its section(s): an 8-bar intro is written as 8 bars, not 4 played twice (a block the player already wrote keeps its length) */
+    tbKinds().forEach(k=>{ const m=S.song.mats[k], L=[...new Set(S.song.sections.filter(x=>matKey(x)===k).map(x=>x.bars))]; if(!m||L.length!==1||L[0]>32||L[0]===m.blockBars||matHasChords(m)||m.melody.length) return; m.blockBars=L[0]; m.chords=Array.from({length:L[0]},()=>restChord()); m.loop=[]; }); invalidateViews(); S.piece=sectionView(S.sel);
+    return {say:[`A common shape for ${tbCardName()} songs: ${String(form.name||'').toLowerCase()}. ${S.song.sections.map(s=>s.name).join(', ')}.`,'Blocks of the same kind share their music, so a chorus written once plays every time. Move, add or remove blocks whenever you like: the next steps build around them.'],kept:[],keys:['shape']}; },
+  chords(t,o){ const P=tbProgs(), say=[], kept=[], keys=[], ins={}, base={verse:0,intro:0,chorus:1,outro:1,pre:2,bridge:3}, used={};
+    tbKinds().forEach((k,i)=>{ const key='chords|'+k, m=S.song.mats[k], si=tbKindAt(k), ty=S.song.sections[si].type, nm=tbKindName(k); if(o.only&&!o.only.has(key)) return;
+      if(matHasChords(m)&&tbOwner(key)!=='teacher'){ kept.push(`${nm}: your chords stay as you wrote them.`); return; }
+      if(m.melody.length&&(!matHasChords(m)||(B=>B&&B.made[key]&&B.made[key][1])(tbB()))){ keyIv(m.kIv,()=>{ m.chords=harmonize(m,(S.seed||1)*31+i*101+t*7); }); m.loop=m.chords.slice(0,4).map(c=>c.d); m.under={}; keys.push(key); ins[key]=tbHash(tbNotes(m.melody)); say.push(`${nm} already has your melody, so I picked chords that hold its notes, bar by bar.`); return; }
+      if(!P.length){ keyIv(m.kIv,()=>{ m.chords=harmonize({...m,melody:[]},(S.seed||1)*31+i*101+t*7); }); m.loop=m.chords.slice(0,4).map(c=>c.d); m.under={}; keys.push(key); say.push(`${nm}: chords in the key.`); return; }
+      const g=P[((base[ty]!=null?base[ty]:i)+t)%P.length], codes=c5Tile(g.prog,m.blockBars); used[ty]=g.id;
+      keyIv(m.kIv,()=>{ m.chords=codes.map(c=>chordOf(c)); }); m.under={}; m.loop=loopOf(m.chords.map(codeOf)); keys.push(key);
+      say.push(`${nm}: ${g.label} (${c5Names(g.prog,si)}).`); });
+    const hr=(tbCard()||{}).harmonicRhythm; if(keys.length&&hr&&hr.say) say.push(hr.say);
+    if(used.verse&&used.chorus&&used.verse!==used.chorus) say.push('The chorus uses a different move from the verse, so it feels like arriving somewhere new.');
+    return {say,kept,keys,ins}; },
+  bass(t,o){ const w=tbLayer('bass'), say=[], kept=[], keys=[], none=[]; let k0=/walk/i.test(w)?'walk':/held|long|sustain/i.test(w)?'held':/octave/i.test(w)?'octave':/fifth/i.test(w)?'rootfifth':/syncop|bounc/i.test(w)?'syncop':/eighth|puls|driv/i.test(w)?'eighths':(STYLE_BASS[S.style&&S.style.id]||'root');
+    const kinds=[k0,...FILL_BASS.filter(x=>x!=='style'&&x!==k0)], kind=kinds[t%kinds.length]; S.perf=S.perf||{}; S.bassOwn={...(S.bassOwn||{})}; const was=S.perf.bass; S.perf.bass=kind;
+    try{ S.song.sections.forEach((s,si)=>{ const k=secKey(si), key='bass|'+k; if(o.only&&!o.only.has(key)) return; if(!matHasChords(matOf(s))){ none.push(s.name); return; }
+      if((S.bassOwn[k]||[]).length&&tbOwner(key)!=='teacher'){ kept.push(`${s.name}: your bass stays.`); return; }
+      delete S.bassOwn[k]; S.bassOwn[k]=bassGenSec(si); keys.push(key); }); } finally{ S.perf.bass=was; }
+    if(keys.length){ try{ partRevive('bass'); }catch(e){} if(S.parts.bass) S.parts.bass.on=true; }
+    if(w) say.push(`In ${tbCardName()} songs the bass plays ${w}.`); say.push(`I followed your chords: the bass takes each chord's lowest note${kind==='held'?' and holds it':kind==='walk'?' and walks to the next one':kind==='rootfifth'?' and its fifth':kind==='octave'?' and jumps the octave':' in a steady rhythm'}.`);
+    if(none.length) say.push(`${none.join(', ')} ha${none.length>1?'ve':'s'} no chords yet, so no bass there. Write chords and ask again.`);
+    return {say,kept,keys}; },
+  drums(t,o){ const G=Object.keys(GROOVES[S.meter]||{}), C=tbCard(), mine=STYLE_GROOVE[S.style&&S.style.id], list=[...((C&&C.grooves)||[]),mine,...G].filter((g,i,a)=>g&&G.includes(g)&&a.indexOf(g)===i); if(!list.length) return {say:[],kept:[],keys:[]};
+    const g=list[t%list.length], types=[...new Set(S.song.sections.map(s=>s.type))], keep={}, kept=[], keys=[], was=JSON.parse(JSON.stringify(S.beats||{}));
+    types.forEach(ty=>{ const key='drums|'+ty; if((o.only&&!o.only.has(key))||(tbBeatHas(ty)&&tbOwner(key)!=='teacher')){ keep[ty]=was[ty]; if(!o.only||o.only.has(key)) kept.push(`${SEC[ty]}: your beat stays.`); } });
+    buildBeats(g); Object.keys(S.beats).forEach(ty=>{ if(keep[ty]) S.beats[ty]=keep[ty]; else if(!types.includes(ty)&&was[ty]) S.beats[ty]=was[ty]; else if(types.includes(ty)) keys.push('drums|'+ty); });
+    if(S.parts.drums){ try{ partRevive('drums'); }catch(e){} S.parts.drums.on=true; }
+    const w=tbLayer('beat'), say=[]; if(w) say.push(`In ${tbCardName()} songs the beat is ${w}.`); say.push(`I used the "${g}" groove: the kick and snare set the pulse, the hats keep time between them. The verse plays lighter than the chorus.`);
+    return {say,kept,keys}; },
+  melody(t,o){ const say=[], kept=[], keys=[], none=[]; tbKinds().forEach((k,i)=>{ const key='lead|'+k, m=S.song.mats[k], si=tbKindAt(k), ty=S.song.sections[si].type, nm=tbKindName(k); if(o.only&&!o.only.has(key)) return;
+      if(!matHasChords(m)){ none.push(nm); return; } if(m.melody.length&&tbOwner(key)!=='teacher'){ kept.push(`${nm}: your melody stays.`); return; }
+      const r0=rnd; rnd=mulberry(((S.seed||1)*977+i*7+t*131)>>>0); try{ const q={...mo(ty)}; delete q.none; keyIv(m.kIv,()=>{ m.melody=bestMelody(m.chords,q,ty,null); }); } finally{ rnd=r0; } const BB=METERS[S.meter].B; m.melody.forEach(n=>{ if(n.vel==null) n.vel=Math.abs(n.start/BB-Math.round(n.start/BB))<1e-6?.95:.85; }); /* stored strengths, so nothing plays louder or softer than what is saved */ keys.push(key); });
+    if(keys.length){ try{ partRevive('lead'); }catch(e){} if(S.parts.lead) S.parts.lead.on=true; }
+    const w=tbLayer('melody'); if(w) say.push(`In ${tbCardName()} songs the melody is ${w}.`);
+    say.push('Strong beats land on notes of the chord underneath, and it moves mostly by step, with a few leaps for shape. Sing over it, change it, or replace it with your own.');
+    if(none.length) say.push(`${none.join(', ')} ha${none.length>1?'ve':'s'} no chords yet, so no melody there.`);
+    return {say,kept,keys}; },
+  extra(t,o){ const B=tbB(), w=tbLayer('filler'), R=(XP.roles&&XP.roles.roles)||{}, roles=[...(/arpegg/i.test(w)?['arp']:[]),...(/pad|string|organ|wash/i.test(w)?['pad']:[]),'pad','arp','counter'].filter((r,i,a)=>R[r]&&a.indexOf(r)===i), say=[];
+    if(!roles.length) return {say:[],kept:[],keys:[]};
+    Object.keys(B.made).filter(k=>k.startsWith('x|')&&(!o.only||o.only.has(k))).forEach(k=>{ if(tbOwner(k)==='teacher'){ const id=k.slice(2); S.extra=xList().filter(x=>x.id!==id); delete B.made[k]; } }); xSync();
+    const role=o.only?(R[o.role]?o.role:roles[0]):roles[t%roles.length]; if(xFreeCh()==null) return {say:['Every channel is in use, so there is no room for another part.'],kept:[],keys:[]};
+    const x=xMake(role); if(!x) return {say:[],kept:[],keys:[]}; S.extra=[...xList(),x]; xSync(); try{ mixPlaceNew([x.id]); rtFamEnsure([x.id]); }catch(e){}
+    if(w) say.push(`${tbCap(tbCardName())} songs often add ${w}.`); say.push(`I added ${String(XP.name[role]||role).toLowerCase()}: it plays from your chords, in the sections where it fits, so it fills the space without crowding the melody.`);
+    return {say,kept:[],keys:['x|'+x.id],role}; },
+  trans(t,o){ const was=S.transOn, kept=[]; S.trans={...(S.trans||{})}; S.transOwn={...(S.transOwn||{})}; S.transOn=true; let n=0;
+    S.song.sections.forEach((s,si)=>{ if(si<1) return; if(S.transOwn[si]){ kept.push(`Into ${s.name}: yours stays.`); return; } const T=transOf(si); if(Object.keys(T).some(k=>T[k])){ S.trans[si]={...T}; S.transOwn[si]=1; n++; } });
+    return {say:[n?`I added ${n} transition${n>1?'s':''}: a fill, a lift or a sweep where one block hands over to the next, sized by how big the change is.`:'The blocks join without anything extra for now.','Each one is on the strip above the timeline; click it to change or remove it.'],kept,keys:['trans'],was}; },
+  mix(t,o){ try{ TEACH.base.smartPanApply?TEACH.base.smartPanApply(true):smartPanApply(true); }catch(e){} if(S.room==='off'){ S.room=/hazy|cinematic/.test(String((S.teach.cards||[])[0]||''))?'hall':'studio'; S.roomMix=ROOMS[S.room].mix; }
+    return {say:['Low parts sit in the middle, the main voice in the centre, and colour parts out to the sides, so each one has its own place.',`I put the song in a ${ROOMS[S.room].name.toLowerCase()} so the parts sound like they play together.`],kept:[],keys:['mix']}; }
+};
+function tbRun(step,t,o){ const R0=Math.random, r0=rnd; Math.random=mulberry(((S.seed||1)*1009+TB_STEPS.indexOf(step)*7919+t*104729)>>>0); TEACH.bld=(TEACH.bld||0)+1;
+  try{ return TB_DO[step](t,o||{})||{say:[],kept:[],keys:[]}; } finally{ TEACH.bld--; Math.random=R0; rnd=r0; } }
+function tbLabel(step,t,refit){ const n=refit&&refit.length>1?'parts':TB_NOUN[step]; return refit?`Teacher fits its ${n} to your changes`:`Teacher builds the ${n}${t?` (try ${t+1})`:''}`; }
+/* build.step: one layer, or (keys) a refit of the teacher's own layers whose ground the player changed */
+function tbStep(p){ p=p||{}; if(!teachOn()) return false; const refit=Array.isArray(p.keys)&&p.keys.length>0, step=TB_STEPS.includes(p.step)?p.step:refit?'chords':tbNext(); if(!step){ toast('Every layer is built. Change anything you like.'); return false; }
+  const t=Math.max(0,Math.floor(+p.try||0)), only=Array.isArray(p.keys)&&p.keys.length?new Set(p.keys.map(String)):null, B0=tbB(), steps=only?TB_STEPS.filter(s=>[...only].some(k=>B0.made[k]&&B0.made[k][2]===s)):[step];
+  if(only&&!steps.length) return false; const label=tbLabel(steps[0],t,only?steps:null), choice={step:steps[0],try:t}; if(only) choice.refit=[...only]; let res=null;
+  const made=teachCommit('build.step',label,()=>{ const all={say:[],kept:[],keys:[]}; steps.forEach(st=>{ const B=tbB(), mine=only?new Set([...only].filter(k=>B.made[k]&&B.made[k][2]===st)):null, role=mine?[...mine].map(k=>(B.made[k]||[])[3]).find(Boolean):null, r=tbRun(st,t,mine?{only:mine,role}:{});
+      B.skip=B.skip.filter(s=>s!==st); (r.keys||[]).forEach(k=>{ tbB().made[k]=[tbOut(k),(r.ins&&r.ins[k])||tbIn(k),st]; if(k.startsWith('x|')&&r.role) tbB().made[k].push(r.role); }); all.say.push(...(only?[]:r.say||[])); all.kept.push(...(r.kept||[])); all.keys.push(...(r.keys||[])); });
+    res=all; if(only) res.say=[`I fitted my ${steps.map(s=>TB_NOUN[s]).join(', ')} to your changes. Your own parts are as you left them.`]; choice.wrote=all.keys.slice(); },choice);
+  if(made){ TB.last={step:steps[0],t,say:(res&&res.say)||[],kept:(res&&res.kept)||[],refit:!!only}; TB.lbl=label; } else if(res) toast('Nothing changed: '+(res.kept&&res.kept[0]||'that layer is already as the teacher would build it.'));
+  tbDraw(); return made; }
+/* build.clear: "I'll write this one". The teacher's own material in that layer goes (the player's stays), and the step waits for the player. */
+function tbClear(p){ p=p||{}; if(!teachOn()) return false; const step=TB_STEPS.includes(p.step)?p.step:tbNext(); if(!step) return false; const B0=tbB(); if(!B0||(B0.skip.includes(step)&&!tbKeysOf(step).length)) return false;
+  const choice={step}, made=teachCommit('build.clear',`Leave the ${TB_NAME[step].toLowerCase()} to me`,()=>{ const B=tbB(), gone=[];
+    tbKeysOf(step).forEach(k=>{ if(tbOwner(k)==='teacher'){ const kind=k.split('|')[0], id=k.slice(k.indexOf('|')+1);
+      if(kind==='chords'){ const m=S.song.mats[id]; if(m){ m.chords=m.chords.map(()=>restChord()); m.loop=[]; m.under={}; } }
+      if(kind==='lead'){ const m=S.song.mats[id]; if(m) m.melody=[]; } if(kind==='bass'){ S.bassOwn={...S.bassOwn}; delete S.bassOwn[id]; }
+      if(kind==='drums'){ const P=S.beats[id]; if(P) Object.keys(P).forEach(r=>{ if(Array.isArray(P[r])) P[r]=P[r].map(()=>0); }); }
+      if(kind==='x'){ S.extra=xList().filter(x=>x.id!==id); xSync(); } if(kind==='trans'){ S.transOn=false; S.trans={}; S.transOwn={}; }
+      gone.push(k); } delete B.made[k]; }); if(!B.skip.includes(step)) B.skip.push(step); choice.cleared=gone; },choice);
+  if(made){ TB.last=null; tfRouteSafe(step); } tbDraw(); return made; }
+function tfRouteSafe(step){ try{ teachAct('route.go',{tool:TB_ROUTE[step],si:S.sel}); }catch(e){} }
+/* build.mode: the way of working, saved with the song */
+function tbMode(p){ p=p||{}; if(!teachOn()) return false; const on=p.on===undefined?!tbOnMode():!!p.on; if(on===tbOnMode()) return false;
+  const made=teachCommit('build.mode',on?'Build it with me':'I write, the teacher explains',()=>{ tbB().on=on; },{on}); if(made) toast(on?'The teacher builds the song with you, one layer at a time. Anything you change is yours.':'You write everything now; the teacher explains. What it built stays, and is yours to change.'); tbDraw(); return made; }
+teachReg('build.step',{run:p=>tbStep(p),demo:()=>({step:tbNext()||'chords'})});
+teachReg('build.clear',{run:p=>tbClear(p),demo:()=>({step:TB_STEPS.find(s=>tbKeysOf(s).some(k=>tbOwner(k)==='teacher'))||tbNext()||'drums'})});
+teachReg('build.mode',{run:p=>tbMode(p),demo:()=>({on:!tbOnMode()})});
+/* "Try another": the last step again with the next try. If it is still the newest undo step it is taken back first, so tries don't pile up. */
+function tbAgain(){ const L=TB.last; if(!L||L.refit) return; const top=H.past[H.past.length-1]; if(top&&top.label===TB.lbl&&!H.future.length) histUndo(); tbStep({step:L.step,try:L.t+1}); tbHear(); }
+function tbHear(){ try{ if(S.playing){ stopPlay(); tbDraw(); return; } selectSection(0); S.playFrom=0; play('song'); }catch(e){} setTimeout(tbDraw,60); }
+
+/* ---- the panel: a card at the top of the Teacher panel ---- */
+function tbWho(){ const rows=[], chip=(nm,key)=>{ const w=tbOwner(key); return `<span class="tbk-w tbk-${w}" title="${w==='teacher'?'The teacher wrote this':w==='you'?'Yours':'Empty'}">${esc(nm)}</span>`; };
+  rows.push(['Chords',tbKinds().map(k=>chip(tbKindName(k),'chords|'+k))]); rows.push(['Bass',S.song.sections.map((s,i)=>chip(s.name,'bass|'+secKey(i)))]);
+  rows.push(['Drums',[...new Set(S.song.sections.map(s=>s.type))].map(ty=>chip(SEC[ty],'drums|'+ty))]); rows.push(['Melody',tbKinds().map(k=>chip(tbKindName(k),'lead|'+k))]);
+  const xs=xList(); if(xs.length) rows.push(['Added parts',xs.map(x=>chip(x.name,'x|'+x.id))]);
+  return `<details class="tbk-who"><summary>Who wrote what</summary><p class="tbk-leg"><span class="tbk-w tbk-teacher">teacher</span> <span class="tbk-w tbk-you">you</span> <span class="tbk-w tbk-none">empty</span></p>${rows.map(([h,c])=>`<div class="tbk-wr"><b>${h}</b>${c.join('')}</div>`).join('')}</details>`; }
+function tbSlot(){ if(!teachOn()) return ''; if(!tbOnMode()) return `<div class="tbk tbk-offer"><p><b>Build it with me</b> The teacher builds the song one layer at a time and explains each one; you keep, change or replace any of it.</p><button type="button" class="btn mini-btn" data-tb="mode" data-teach-act="build.mode" data-teach-accept>Build it with me</button></div>`;
+  const B=tbB(), next=tbNext(), L=TB.last&&tbKeysOf(TB.last.step).length?TB.last:null, st=tbStale(), byStep={};
+  st.forEach(k=>{ const s=B.made[k][2]; (byStep[s]=byStep[s]||[]).push(k); });
+  const stale=!st.length?'':`<div class="tbk-stale">${Object.entries(byStep).map(([s,ks])=>{ const where=[...new Set(ks.map(k=>{ const kind=k.split('|')[0], id=k.slice(k.indexOf('|')+1); return kind==='bass'?tbSecName(tbSecOf(k)):kind==='lead'||kind==='chords'?tbKindName(id):kind==='x'?((xList().find(x=>x.id===id)||{}).name||''):''; }).filter(Boolean))];
+    const what=s==='chords'?'melody':'chords'; return `<p>You changed the ${what} under my ${esc(TB_NOUN[s])}${where.length?' in '+esc(where.join(', ')):''}. Mine was built on the old ${what}.</p>`; }).join('')}<div class="tbk-btns"><button type="button" class="btn mini-btn primary" data-tb="refit" data-keys="${esc(st.join(' '))}" data-teach-act="build.step" data-teach-accept>Fit mine to your changes</button><button type="button" class="btn mini-btn" data-tb="leave" data-keys="${esc(st.join(' '))}">Leave them</button></div></div>`;
+  const said=L?`<div class="tbk-said"><b>${esc(TB_NAME[L.step])}${L.refit?' (refitted)':''}</b>${L.say.map(x=>`<p>${esc(x)}</p>`).join('')}${L.kept.map(x=>`<p class="tbk-kept">${esc(x)}</p>`).join('')}
+    <div class="tbk-btns"><button type="button" class="btn mini-btn" data-tb="hear">${S.playing?'■ Stop':'▶ Hear it'}</button>${L.refit?'':`<button type="button" class="btn mini-btn" data-tb="again" data-teach-act="build.step" data-teach-accept>Try another</button>`}<button type="button" class="btn mini-btn" data-tb="change" data-step="${L.step}" data-teach-act="route.go">Change it</button><button type="button" class="btn mini-btn" data-tb="clear" data-step="${L.step}" data-teach-act="build.clear" data-teach-accept>I'll write it</button></div></div>`:'';
+  const nx=next?`<div class="tbk-next"><p>Next: <b>${esc(TB_NAME[next])}</b>. ${esc(tbPreview(next))}</p><button type="button" class="btn mini-btn primary" data-tb="next" data-step="${next}" data-teach-act="build.step" data-teach-accept>Build the ${esc(TB_NOUN[next])}</button> <button type="button" class="btn mini-btn" data-tb="clear" data-step="${next}" data-teach-act="build.clear" data-teach-accept>I'll write it</button></div>`
+    :`<div class="tbk-next"><p>Every layer is there. From here it's your song: change anything, and I'll offer to fit my parts to it.</p></div>`;
+  const list=`<ol class="tbk-steps">${TB_STEPS.map(s=>{ const ks=tbKeysOf(s), tch=ks.some(k=>tbOwner(k)==='teacher'), done=tbDone(s), sk=B.skip.includes(s); const w=s===next?'next':tch?'teacher':done?'you':sk?'skip':'later';
+    return `<li class="tbk-s tbk-s-${w}">${esc(TB_NAME[s])}<small>${w==='next'?'next':w==='teacher'?'teacher':w==='you'?'you':w==='skip'?'yours to write':''}</small></li>`; }).join('')}</ol>`;
+  return `<div class="tbk" id="tbBox"><div class="tbk-head"><b>Build it with me</b><button type="button" class="tbk-off" data-tb="mode" data-teach-act="build.mode" data-teach-accept title="Write everything yourself, with the teacher explaining">I'll write it all</button></div>${stale}${said}${nx}${list}${tbWho()}</div>`; }
+function tbPreview(s){ const w={bass:tbLayer('bass'),drums:tbLayer('beat'),melody:tbLayer('melody'),extra:tbLayer('filler')}[s];
+  return ({feel:'A tempo and a mode that suit your style.',shape:'The blocks of the song, from a common shape for your style.',chords:'A progression for each kind of block, named so you can find it again.',bass:'A bassline that follows your chords.',drums:'A beat in the style’s groove.',melody:'A melody over your chords, one per kind of block.',extra:'One more part to fill the space.',trans:'Fills and lifts where the blocks change.',mix:'Where each part sits, left to right, and a room.'}[s]||'')+(w?` (Your Brief: ${w}.)`:''); }
+function tbDraw(){ try{ if(teachOn()&&typeof tfPanelDraw==='function') tfPanelDraw(); }catch(e){} }
+if(typeof tfPanelSlot==='function') tfPanelSlot('build',tbSlot);
+document.addEventListener('click',e=>{ const pk=e.target.closest&&e.target.closest('[data-tbpick]'); if(pk){ TB.pick=pk.dataset.tbpick==='1'; try{ teachTagUI(); }catch(x){} return; }
+  const b=e.target.closest&&e.target.closest('[data-tb]'); if(!b||!teachOn()) return; const a=b.dataset.tbk, step=b.dataset.step;
+  if(a==='next'){ if(tbStep({step})) tbHear(); } else if(a==='again') tbAgain(); else if(a==='hear') tbHear(); else if(a==='clear') tbClear({step}); else if(a==='mode') tbMode({});
+  else if(a==='refit') tbStep({step,keys:String(b.dataset.keys||'').split(' ').filter(Boolean)});
+  else if(a==='leave'){ String(b.dataset.keys||'').split(' ').filter(Boolean).forEach(k=>TB.dis.add(k+'@'+tbIn(k))); tbDraw(); }
+  else if(a==='change') tfRouteSafe(step); });
+tfRouteReg('bass',()=>{ trSelectPart('bass'); return document.querySelector('#dock .dock-pane[data-pane="bass"]')||null; });
+tfRouteReg('xpart',()=>{ const B=tbB(), id=Object.keys((B&&B.made)||{}).filter(k=>k.startsWith('x|')).map(k=>k.slice(2)).find(i=>xList().some(x=>x.id===i))||(xList()[0]||{}).id; if(!id) return null; trSelectPart(id); return null; });
+tfRouteReg('mixlens',()=>{ lensShow('mix'); return null; });
+/* starting in build mode: the shape is a step, so the one-block planner is not needed; the panel opens on the first step */
+teachOnStart(p=>{ if(!(p&&p.build)) return false; setTimeout(()=>{ try{ if(typeof sessRender==='function') sessRender(); tbDraw(); const side=document.getElementById('songSide'); if(side&&side.classList.contains('ss-folded')&&$('#ssToggle')) $('#ssToggle').click(); }catch(e){} },0); return true; });
+teachActs([{group:'File',label:'Build it with me, or write it myself',run:()=>tbMode({}),words:'teacher build along layer step by step together write it for me write it myself strict',teachOnly:true}],'Start a song with the teacher');
+/* TEACH:END B1 */
 /* MIDI keyboards in the app (7 Dec): the app switches on any keyboard you plug in, as FL does, and says which are on
    (st_midi_inputs {on, added}). The first message comes at start: it only fills the list, no message. */
 function midiInputsGot(d){ const first=!Array.isArray(NATIVE.midiIn); NATIVE.midiIn=(d&&d.on)||[]; const add=(d&&d.added)||[];

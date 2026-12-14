@@ -15,10 +15,12 @@ const HTML = process.env.SEMITONE_HTML || path.resolve(__dirname, '../../web/sem
 // G1 1.6, REVISION 3 (7 Dec 2026): id -> [accept, stage]. A registry entry that disagrees with this table fails teach-ownership.
 // Revision 3: write.answer-ending and flow.mark-skip are accepts (they change S.teach, which is in the saved song); planner.commit
 // sets S.teach.layout and is always one undo step and one record line.
-const G1_REV = 3;
-const G1_ACTS = {"start.begin":[1,"K"],"planner.commit":[1,"K"],"brief.use-tempo":[1,"K"],"brief.use-mode":[1,"K"],"brief.use-metre":[1,"1"],"brief.use-key":[1,"1"],"palette.drop-chord":[1,"K"],"builder.drop":[1,"K"],"stamp.bass-roots":[1,"K"],"swap.apply":[1,"1"],"structure.set-role":[1,"1"],"structure.own-section":[1,"1"],"voicing.apply":[1,"2"],"stamp.play-style":[1,"2"],"stamp.rhythm":[1,"2"],"motif.apply":[1,"2"],"fit.pick-chord":[1,"2"],"flow.first-run":[0,"K"],"flow.what-next":[0,"K"],"flow.ask-teacher":[0,"K"],"flow.enter-step":[0,"K"],"pop.show":[0,"K"],"pop.show-me":[0,"K"],"pop.why":[0,"K"],"pop.not-now":[0,"K"],"pop.stop-topic":[0,"1"],"route.go":[0,"K"],"route.back":[0,"K"],"brief.open":[0,"K"],"brief.audition":[0,"K"],"palette.audition":[0,"K"],"builder.slot-edit":[0,"K"],"builder.audition":[0,"K"],"write.answer-ending":[1,"1"],"flow.mark-skip":[1,"1"],"lesson.open":[0,"K"],"lesson.hear":[0,"K"],"lesson.done":[0,"K"]};
+// Revision 4 (14 Dec 2026, Jamie's request "build it with me", against plan 4.8): three accepts for the teacher building a layer
+// (build.step, also a refit), leaving a layer to the player (build.clear) and the way of working (build.mode); S.teach gains `build`.
+const G1_REV = 4;
+const G1_ACTS = {"start.begin":[1,"K"],"planner.commit":[1,"K"],"brief.use-tempo":[1,"K"],"brief.use-mode":[1,"K"],"brief.use-metre":[1,"1"],"brief.use-key":[1,"1"],"palette.drop-chord":[1,"K"],"builder.drop":[1,"K"],"stamp.bass-roots":[1,"K"],"swap.apply":[1,"1"],"structure.set-role":[1,"1"],"structure.own-section":[1,"1"],"voicing.apply":[1,"2"],"stamp.play-style":[1,"2"],"stamp.rhythm":[1,"2"],"motif.apply":[1,"2"],"fit.pick-chord":[1,"2"],"flow.first-run":[0,"K"],"flow.what-next":[0,"K"],"flow.ask-teacher":[0,"K"],"flow.enter-step":[0,"K"],"pop.show":[0,"K"],"pop.show-me":[0,"K"],"pop.why":[0,"K"],"pop.not-now":[0,"K"],"pop.stop-topic":[0,"1"],"route.go":[0,"K"],"route.back":[0,"K"],"brief.open":[0,"K"],"brief.audition":[0,"K"],"palette.audition":[0,"K"],"builder.slot-edit":[0,"K"],"builder.audition":[0,"K"],"write.answer-ending":[1,"1"],"flow.mark-skip":[1,"1"],"lesson.open":[0,"K"],"lesson.hear":[0,"K"],"lesson.done":[0,"K"],"build.step":[1,"K"],"build.clear":[1,"K"],"build.mode":[1,"K"]};
 // S.teach as G1 revision 3 freezes it (ruling R5): everything but the record and the snoozes lives in the saved song.
-const TEACH_KEYS = ['on', 'v', 'cards', 'layout', 'chosen', 'endings', 'noWords', 'jobSet', 'staysBare', 'staysLevel'];
+const TEACH_KEYS = ['on', 'v', 'cards', 'layout', 'chosen', 'endings', 'noWords', 'jobSet', 'staysBare', 'staysLevel', 'build'];
 
 // Payloads the tests send when a registry entry has no demo() of its own. G1 freezes the ids, not the payloads, so these are
 // role 8's proposal (HOOKS_FOR_ROLE2.md, hook 3). They only use ids that G1 lists for stage K.
@@ -42,6 +44,7 @@ const PAYLOADS = {
   'brief.open':         {}, 'brief.audition': { schema: 'aeolian-shuttle' },
   'palette.audition':   { si: 0, bar: 0, code: '10:maj' },
   'builder.slot-edit':  { slot: 0, code: '5:maj' }, 'builder.audition': { schema: 'dorian-shuttle' },
+  'build.step':         { step: 'shape' }, 'build.clear': { step: 'drums' }, 'build.mode': { on: true },
   'lesson.open':        { id: 'endings' }, 'lesson.hear': { id: 'endings', step: 0 }, 'lesson.done': { id: 'endings' },
 };
 const START_PICK = PAYLOADS['start.begin'].pick;
@@ -161,7 +164,7 @@ function kit(opt) {
         return;
       }
       if (p === 'bass') { const own = bassOf(s.si); if (!own) { say(`${view}: a bass note (${m}) sounds in ${nm(s.si)} bar ${b + 1} but S.bassOwn holds nothing for that section: a generator wrote it at playback`); return; } if (!own.some(n => n.m === m && Math.abs(n.start - rel) < 0.03)) say(`${view}: bass note ${m} at beat ${r3(rel)} of ${nm(s.si)} is not one of the stored bass notes`); return; }
-      if (p === 'lead') { const mel = melOf(s.si); if (!mel.some(n => n.m === m && Math.abs(n.start - rel) < 0.03)) say(`${view}: melody note ${m} at beat ${r3(rel)} of ${nm(s.si)} is not in the stored melody (grace note, octave double or shifted timing)`); return; }
+      if (p === 'lead') { const mel = melOf(s.si).concat((sectionView(s.si).melody || []));   /* a block shorter than its section repeats: the repeat is the same stored notes */ if (!mel.some(n => n.m === m && Math.abs(n.start - rel) < 0.03)) say(`${view}: melody note ${m} at beat ${r3(rel)} of ${nm(s.si)} is not in the stored melody (grace note, octave double or shifted timing)`); return; }
       if (extraIds.has(p)) { const X = (S.extra || []).find(q => q.id === p); let L = []; try { L = xNotes(X, s.si) || []; } catch (e) {} const stored = ((X.notes || {})[s.si]) || ((X.notes || {})[secKey(s.si)]) || null; if (!stored && !X.link && !X.from) say(`${view}: added part "${X.name || p}" sounds in ${nm(s.si)} with no stored notes there`); return; }
       if (p === 'drums') return; /* drums are traced from drumPerf below */
       say(`${view}: a note on "${p}" (${m}, beat ${t}) has no stored source the harness knows about`);
