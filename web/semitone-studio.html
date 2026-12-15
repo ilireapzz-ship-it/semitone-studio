@@ -17788,7 +17788,7 @@ function tbPreview(s){ const w={bass:tbLayer('bass'),drums:tbLayer('beat'),melod
 function tbDraw(){ try{ if(teachOn()&&typeof tfPanelDraw==='function') tfPanelDraw(); }catch(e){} }
 if(typeof tfPanelSlot==='function') tfPanelSlot('build',tbSlot);
 document.addEventListener('click',e=>{ const pk=e.target.closest&&e.target.closest('[data-tbpick]'); if(pk){ TB.pick=pk.dataset.tbpick==='1'; try{ teachTagUI(); }catch(x){} return; }
-  const b=e.target.closest&&e.target.closest('[data-tb]'); if(!b||!teachOn()) return; const a=b.dataset.tbk, step=b.dataset.step;
+  const b=e.target.closest&&e.target.closest('[data-tb]'); if(!b||!teachOn()) return; const a=b.dataset.tb, step=b.dataset.step;
   if(a==='next'){ if(tbStep({step})) tbHear(); } else if(a==='again') tbAgain(); else if(a==='hear') tbHear(); else if(a==='clear') tbClear({step}); else if(a==='mode') tbMode({});
   else if(a==='refit') tbStep({step,keys:String(b.dataset.keys||'').split(' ').filter(Boolean)});
   else if(a==='leave'){ String(b.dataset.keys||'').split(' ').filter(Boolean).forEach(k=>TB.dis.add(k+'@'+tbIn(k))); tbDraw(); }
