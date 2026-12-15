@@ -1,0 +1,17 @@
+// 15 Dec: the app stops sending MIDI to Windows' built-in synth (it doubled every note, late and past the mixer), and a return with its effects off is silent.
+const {chromium}=require('playwright'), path=require('path'); const url='file://'+path.resolve(__dirname,'../../web/semitone-studio.html');
+(async()=>{ const b=await chromium.launch(), errs=[], fails=[]; const ok=(c,m,v)=>{ if(!c) fails.push(m); console.log((c?'ok   ':'FAIL ')+m+(c||v===undefined?'':' '+JSON.stringify(v))); };
+ const open=async native=>{ const p=await b.newPage({viewport:{width:1440,height:900}}); p.on('pageerror',e=>errs.push(e.message)); await p.addInitScript(n=>{ window.__noStart=1; if(n){ window.__nlog=[]; const L={}; window.__out='Microsoft GS Wavetable Synth'; window.__fire=(id,o)=>(L[id]||[]).forEach(f=>f(o)); window.__JUCE__={backend:{addEventListener:(id,fn)=>{(L[id]=L[id]||[]).push(fn);},emitEvent:(id,v)=>{ if(id!=='st_audio_clip') __nlog.push([id,v]); if(id==='st_ext_list') setTimeout(()=>__fire('st_ext_devices',{outs:[__out],defaultOut:__out}),10); }}}; } },native); await p.goto(url); await p.waitForTimeout(1500); return p; };
+ const modes=p=>p.evaluate(()=>__nlog.filter(x=>x[0]==='st_soundmode').map(x=>x[1].mode));
+ { const p=await open(true); await p.evaluate(()=>__fire('st_init',{plugin:false,extSynth:true,sr:44100})); await p.waitForTimeout(1600);
+   ok(JSON.stringify(await modes(p))==='[1]','the Windows synth as MIDI output: Semitone stops sending MIDI',await modes(p));
+   ok(await p.evaluate(()=>/built-in synth/.test(document.body.innerText)),'and says so in plain words');
+   await p.evaluate(()=>{ __out='loopMIDI Port'; WSYN.at=0; dispatchEvent(new Event('focus')); }); await p.waitForTimeout(150);
+   ok(JSON.stringify(await modes(p))==='[1,0]','another MIDI output chosen: MIDI goes out again',await modes(p));
+   await p.evaluate(()=>{ WSYN.at=0; dispatchEvent(new Event('focus')); }); await p.waitForTimeout(150); ok((await modes(p)).length===2,'nothing is sent again while it stays the same'); await p.close(); }
+ { const p=await open(true); await p.evaluate(()=>__fire('st_init',{plugin:true,host:'FL Studio',extSynth:false,sr:44100})); await p.waitForTimeout(1600); ok((await modes(p)).length===0,'the DAW plug-in is left alone',await modes(p)); await p.close(); }
+ { const p=await open(false); const r=await p.evaluate(async()=>{ rtEnsure(); strip('song','chords').route={out:'bus-music',sends:{'ret-echo':0},pre:{}}; const i=rtList().findIndex(x=>x.id==='ret-echo'), sent=()=>rtNative().ch.some(c=>c.sends.some(s=>s.b===i)); const set=on=>{ ['ret-echo','ret-plate'].forEach(id=>S.mix[id].fx.forEach(f=>f.on=on)); };
+     const peak=async only=>{ const off=new OfflineAudioContext(2,44100*4,44100), was=ac, m=master; ac=off; master=newMaster('song'); const src=off.createOscillator(), g=off.createGain(); g.gain.value=.5; src.connect(g); g.connect(getBus('song','ret-echo')); src.start(); const b=await off.startRendering(); ac=was; master=m; return b.getChannelData(0).reduce((a,x)=>Math.max(a,Math.abs(x)),0); };
+     set(true); const a=sent(), pa=await peak(); set(false); const z=sent(), pz=await peak(); return {a,z,pa,pz}; });
+   ok(r.a&&!r.z,'engine: a return with its effects off gets no sends',r); ok(r.pa>.01&&r.pz<1e-4,'page: and passes no dry copy',r); await p.close(); }
+ console.log(fails.length?fails.length+' FAILED':'all passed'); console.log(errs); await b.close(); process.exit(fails.length||errs.length?1:0); })();

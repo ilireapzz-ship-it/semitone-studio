@@ -77,7 +77,7 @@
        [{"ring": "#tlRuler", "right": true, "say": "Right-click the bar numbers, over the block you want."}, {"ring": "@ctx:Set loop", "say": "Pick Set loop for that block."}]
      ], "stage": "K", "prov": "PRACTICE"},
     {"id": "part.add", "q": "How do I add a part?", "skill": "part.add",
-     "say": "Press ＋ Part at the top left of the timeline and pick what to add. An empty instrument track is a blank part you fill yourself.",
+     "say": "Press ＋ Part under Transitions, at the bottom of your tracks, and pick what to add. An empty instrument track is a blank part you fill yourself.",
      "words": "add part track instrument new layer channel",
      "ways": [
        [{"ring": "#addPartBtn", "say": "Press ＋ Part."}, {"ring": "#recipePop", "say": "Pick the kind of part."}]
