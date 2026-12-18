@@ -24,8 +24,8 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  ok(sl.a===sl.b,'scale lock in a relative-major verse uses the same notes as the song (same key signature) '+JSON.stringify(sl));
 
  // West Coast: straight verses, a half-time chorus, chorus energy drops
- const wc=await p.evaluate(()=>{ loadStyle(STYLES.find(x=>x.id==='lana-uv'),true); refStart('West Coast'); const sn=t=>(S.beats[t].snare||[]).map((v,i)=>v?i:-1).filter(i=>i>=0).join(','); const e=t=>(S.song.sections.find(s=>s.type===t)||{}).energy; return {verse:sn('verse'),chorus:sn('chorus'),ev:e('verse'),ec:e('chorus'),on:S.energyOn}; });
- ok(wc.verse==='4,12'&&wc.chorus==='8'&&wc.ec<wc.ev&&wc.on,'West Coast: straight verses, half-time chorus that drops in energy '+JSON.stringify(wc));
+ const wc=await p.evaluate(()=>{ loadStyle(STYLES.find(x=>x.id==='lana-uv'),true); refStart('West Coast'); /* the backbeat, on whichever drum plays it, in the first bar */ const sn=t=>[...new Set(['snare','clap','rim'].flatMap(r=>(S.beats[t][r]||[]).slice(0,16).map((v,i)=>v>1?i:-1).filter(i=>i>=0)))].sort((a,b)=>a-b).join(','); const e=t=>(S.song.sections.find(s=>s.type===t)||{}).energy; return {verse:sn('verse'),chorus:sn('chorus'),ev:e('verse'),ec:e('chorus'),on:S.energyOn}; });
+ ok(/(^|,)4(,|$)/.test(wc.verse)&&/(^|,)12(,|$)/.test(wc.verse)&&/(^|,)8(,|$)/.test(wc.chorus)&&!/(^|,)(4|12)(,|$)/.test(wc.chorus)&&wc.ec<wc.ev&&wc.on,'West Coast: straight verses, half-time chorus that drops in energy '+JSON.stringify(wc));
  // a piano-only song: no drums anywhere, piano chords
  const hp=await p.evaluate(()=>{ loadStyle(STYLES.find(x=>x.id==='lana-nfr'),true); const s=styleSongs(S.style).find(x=>/^Hope Is a Dangerous/.test(x.song)); refStart(s.song); return {mute:Object.keys((S.secMute||{}).drums||{}).length,n:S.song.sections.length,sound:S.parts.chords.sound}; });
  ok(hp.mute===hp.n&&hp.sound==='i:piano','Hope Is a Dangerous Thing: drums out of every section, piano chords '+JSON.stringify(hp));

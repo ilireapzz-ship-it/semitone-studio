@@ -2712,6 +2712,9 @@ body.sreo-on,body.sreo-on *{cursor:grabbing!important;user-select:none!important
 .tbk-w{font-size:.7rem;padding:0 5px;border-radius:6px;border:1px solid transparent}.tbk-teacher{background:color-mix(in srgb,var(--st-accent,#c80) 22%,transparent)}.tbk-you{background:color-mix(in srgb,var(--st-melody,#38c) 22%,transparent)}.tbk-none{border-color:var(--st-line,#ccc);opacity:.6}
 .tbk-pick{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}.tbk-pick>b{grid-column:1/-1}.tbk-pick small{opacity:.8}
 .tbk-leg{margin:4px 0!important}
+.kit-pop{position:fixed;z-index:1200;width:min(430px,calc(100vw - 16px));max-height:calc(100vh - 16px);overflow:auto;padding:12px;display:grid;gap:10px;font-size:.84rem}.kit-pop[hidden]{display:none}.kit-pop p{margin:0}
+.kt-h,.kt-a,.kt-f,.kt-r{display:flex;align-items:center;gap:6px}.kt-h,.kt-f{justify-content:space-between}.kt-a{flex-wrap:wrap}.kt-l{display:grid;gap:3px}.kt-n{width:84px;flex:none;color:var(--muted)}.kt-s{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kit-pop .btn.sm{padding:3px 8px;font-size:.76rem}.kit-pop [data-kit="lock"][aria-pressed="true"]{background:var(--st-drums,var(--accent));border-color:var(--st-drums,var(--accent));color:#10130f}.kit-pop progress{width:100%}#beatPanel #kitMine{white-space:nowrap;height:30px;padding:3px 8px;font-size:.78rem}#beatPanel .beat-top #kitSel{max-width:92px}#beatPanel .beat-top #grooveSel{max-width:122px}
 </style>
 
 <div id="boot" role="status" aria-live="polite"><div class="boot-in"><i class="boot-logo"></i><b>Semitone</b><div class="boot-bar"><i id="bootFill"></i></div><span id="bootMsg">Opening your song…</span><button id="bootSkip" hidden>Open now, plug-ins will catch up</button></div></div>
@@ -2945,7 +2948,7 @@ body.sreo-on,body.sreo-on *{cursor:grabbing!important;user-select:none!important
     <div class="beat-top">
       <div class="field"><span class="label">Section</span><div class="seg" id="beatTabs" role="group" aria-label="Section to edit"></div></div>
       <div class="field"><label class="label" for="grooveSel" title="Groove for the whole song">Groove</label><select id="grooveSel"></select></div>
-      <div class="field"><label class="label" for="kitSel">Kit</label><select id="kitSel"></select></div>
+      <div class="field"><label class="label" for="kitSel">Kit</label><select id="kitSel"></select><button class="btn" id="kitMine" title="Build a drum kit from your own samples, such as your Splice folder">My samples…</button></div>
       <div class="beat-checks"><label class="check" title="Drums in the song"><input type="checkbox" id="drumsOn"> Drums on</label><label class="check" title="A fill at the end of each section"><input type="checkbox" id="fillOn"> Fills</label></div>
       <div class="actions beat-acts"><div class="seg" id="beatView" role="group" aria-label="Steps or pads"><button data-bv="steps" aria-pressed="true" title="Write the beat on a grid">Steps</button><button data-bv="pads" aria-pressed="false" title="Play the drums on pads and record them">Pads</button></div><button class="btn" id="beatReset">Reset</button><button class="btn" id="beatClear">Clear</button><button class="btn primary" id="beatLoop">▶ Loop beat</button></div>
     </div>
@@ -3956,6 +3959,7 @@ function compPattern(type,mk){
     if(mk==='3/4') return [[0,'D'],[1,'D'],[1.5,'U'],[2,'D'],[2.5,'U']].map(([o,l])=>H(o,.42,l));
     return felt.flatMap(f=>[H(f.on,.45,'D'),H(f.on+.5,.45,'D'),H(f.on+1,.45,'U')]);
   }
+  { const C=compLib(type,mk); if(C) return C; }
   return [H(0,B*.98)];
 }
 const MPOOLS={'3/4':[[1,1,1],[2,1],[1,2],[3],[1.5,0.5,1],[0.5,0.5,1,1],[1,0.5,0.5,1],[0.5,1,1.5]],
@@ -4010,10 +4014,47 @@ function genLoop(kind,avoid=[]){ if(!GL.in&&typeof secMatrix==='function'&&S.sty
   }
   return best;
 }
+/* ---------- the chord writer (19 Dec, Jamie: "composition intelligence is very basic"). Every section used to be four chords, one a bar, all in the key.
+   genLoop still picks the four roots from the style's real songs; chordPlan turns them into a section: how long each chord stays, a second phrase that
+   answers the first, chords borrowed from the other mode, chords that lead into the next one, moving bass notes, and sevenths or ninths as the style
+   uses them (SUGSTYLE: ext, borrow, sec, sus). Chords are still one a bar at most. {loop: the four roots, codes: one code per bar}. Teacher songs keep plain chords. ---------- */
+/* Teacher songs are built a step at a time from plain material */
+function plainSong(){ return !!(S.teach&&S.teach.on); }
+function chordPlan(kind,n,avoid){ const base=genLoop(kind,avoid||[]), steps=MODES[S.mode].steps, plain={loop:base,codes:Array.from({length:n},(_,b)=>base[b%4])}; if(steps.length!==7||plainSong()||typeof SUGSTYLE==='undefined') return plain;
+  const W=SUGSTYLE[S.style.id]||SUGSTYLE.anthem, two=new Set(base).size<=2, [a,b,c,d]=two?[base[0],base.find(x=>x!==base[0])??(base[0]===0?3:0)]:base, u=rnd(), major=steps[2]===4; let L;
+  if(two) L=rnd()<.35&&n>=8?[a,a,b,b,a,a,b,b]:[a,b,a,b,a,b,a,b];
+  else if(n<8) L=u<.28&&kind!=='pre'?[a,a,b,d]:u<.45&&kind!=='pre'?[a,b,c,c]:[a,b,c,d];
+  else if(u<.3) L=[a,b,c,d,a,b,c,d];
+  else if(u<.44) L=rnd()<.5?[a,b,c,c,a,b,c,c]:[a,a,b,c,a,a,b,c];
+  else if(u<.58) L=[a,a,b,b,c,c,d,d];
+  else if(u<.86){ const e=genLoop(kind,[base]), D=domDeg(), t=kind==='verse'||kind==='bridge'?D:e[3]; L=[a,b,c,d,a,b,e[2]===t?c:e[2],t]; }
+  else { const e=genLoop(kind,[base]); L=[a,b,c,d,...(e[0]===d?[e[1],e[2],e[3],e[0]]:e)]; }
+  if(kind==='bridge'&&L[0]===0){ const k=L.findIndex(x=>x!==0); if(k>0) L=[...L.slice(k),...L.slice(0,k)]; }
+  const codes=Array.from({length:n},(_,i)=>L[i%L.length]), off=x=>typeof x==='number'?steps[x]:+String(x).split(':')[0], triad=x=>quality(chordPcs(steps,x,false)).q, same=(x,y)=>off(x)===off(y), nx=i=>codes[(i+1)%n], pv=i=>codes[(i-1+n)%n];
+  /* a diminished triad standing as a whole bar sounds like a wrong note in a pop song: use the major chord it belongs to, over the same bass note */
+  codes.forEach((x,i)=>{ if(typeof x!=='number') return; const q=triad(x), o=steps[x]; if(q==='dim') codes[i]=mod(o+8,12)+':maj/'+o; else if(q==='aug') codes[i]=mod(o,12)+':maj'; });
+  const O=[], put=(i,code,w,why)=>{ if(w>0&&i>=0&&i<n) O.push({i,code,w,why}); };
+  codes.forEach((x,i)=>{ if(typeof x!=='number') return; const N=nx(i), P=pv(i), held=same(P,x)&&i>0, no=off(N), later=i>0;
+    if(major){ if(x===3&&(N===0||held)) put(i,'5:min',W.borrow*1.1,'borrowed'); if((x===4||x===3)&&later&&N!==0) put(i,'10:maj',W.borrow*.6,'borrowed'); if(x===5&&later) put(i,'8:maj',W.borrow*.35,'borrowed'); if(x===2) put(i,'3:maj',W.borrow*.3,'borrowed');
+      if(later&&no===9&&(x===2||x===4||x===0)) put(i,'4:'+(W.ext>.5?'7':'maj'),W.sec*1.2,'leads'); if(later&&no===7&&(x===1||x===5)) put(i,'2:'+(W.ext>.5?'7':'maj'),W.sec*.8,'leads'); if(later&&no===2&&x!==1) put(i,'9:7',W.sec*.7,'leads'); if(held&&x===0&&no===5) put(i,'0:7',W.sec*.8,'leads');
+      if(x===4&&P===0&&no===9) put(i,'7:maj/11',.9,'bass'); if(x===0&&later&&no===5) put(i,'0:maj/4',.7,'bass'); if(held&&x===0&&no!==5) put(i,'0:maj/4',.4,'bass'); if(x===0&&P===3&&no===2) put(i,'0:maj/4',.9,'bass'); if(x===3&&held) put(i,'5:maj/9',.35,'bass'); }
+    else { if((x===4||x===6)&&N===0) put(i,'7:'+(W.ext>.5?'7':'maj'),W.sec*1.3,'leads'); if(x===3&&triad(3)==='min') put(i,'5:maj',W.borrow*.5,'borrowed'); if(later&&x===5&&no!==0) put(i,'1:maj',W.borrow*.18,'borrowed'); if(x===5&&(N===0||held)&&triad(3)==='min') put(i,'5:min/8',W.borrow*.4,'bass');
+      if(held&&x===0) put(i,'0:min/'+(no===8?10:3),.8,'bass'); if(x===0&&later&&no===8) put(i,'0:min/10',.6,'bass'); if(x===6&&no===3) put(i,'10:maj/2',.6,'bass'); if(x===3&&held) put(i,'5:min/8',.4,'bass'); } });
+  /* none, one or two of these a section: enough to surprise, not enough to lose the key */
+  const want=rnd()<.3+.45*Math.max(W.borrow,W.sec)?(n>=8&&rnd()<.4?2:1):0, used=new Set();
+  for(let k=0;k<want;k++){ const C=O.filter(o=>![o.i-1,o.i,o.i+1].some(j=>used.has(j))); if(!C.length) break; const o=wpick(C,C.map(z=>z.w)); codes[o.i]=o.code; used.add(o.i); }
+  if(kind==='bridge'&&major&&rnd()<W.borrow*.45&&!used.has(0)) codes[0]=rnd()<.5?'8:maj':'5:min';
+  if(/verse|pre/.test(kind)&&codes[n-1]===4&&rnd()<W.sus*.5) codes[n-1]='7:sus4';
+  /* colour: the same chord gets the same colour all through the section */
+  const col=new Map(), tint=x=>{ if(col.has(x)) return col.get(x); let y=x; const p=S.sevenths?W.ext*.35:W.ext*.4+W.sus*.06;
+      if(typeof x==='number'&&rnd()<p){ const q=triad(x), o=steps[x]; if(S.sevenths){ const i7=quality(chordPcs(steps,x,true)).i7; if(q==='min'&&i7===10) y=o+':m9'; else if(q==='maj'&&i7===11) y=o+':maj9'; else if(q==='maj'&&i7===10) y=o+(rnd()<W.sus?':7sus4':':9'); } else y=o+':'+(q==='min'?(rnd()<.6?'m7':'madd9'):(x===4&&major)?(rnd()<W.sus?'sus4':'7'):steps.includes(mod(o+11,12))&&rnd()<.5?'maj7':'add9'); const bad=chordOf(y); if(/9/.test(y)&&bad.chrom) y=x; }
+      else if(typeof x==='string'&&S.sevenths){ if(/^\d+:min$/.test(x)) y=x.replace('min','m7'); else if(/^(10|7|2|4|9):maj$/.test(x)) y=x.replace('maj','7'); else if(/^(8|3|1|5):maj$/.test(x)) y=x.replace('maj','maj7'); }
+      col.set(x,y); return y; };
+  return {loop:base,codes:codes.map(tint)}; }
 function mo(t){ const b=MOPTS[t]||{}, x=(S.style&&S.style.mopts&&S.style.mopts[t])||{}; return {...b,...x}; }
 const MOPTS={verse:{shift:-2,dens:-.1,contour:0},chorus:{shift:3,dens:.15,contour:0},pre:{shift:0,dens:.05,contour:1},bridge:{shift:1,dens:-.05,contour:-.5},intro:{none:true},outro:{none:true}};
 function makeMat(type,loop,blockBars,o,ctx){
-  const c4=loop.map(makeChord), chords=Array.from({length:blockBars},(_,b)=>c4[b%4]);
+  const P=loop.codes?loop:{loop,codes:loop}; loop=P.loop; const cs=P.codes.map(c=>typeof c==='number'?makeChord(c):chordOf(c)), chords=Array.from({length:blockBars},(_,b)=>cs[b%cs.length]);
   if(type==='outro') chords[blockBars-1]=makeChord(0);
   return {type,loop,blockBars,chords,melody:o.none?[]:bestMelody(chords,o,type,ctx||null)};
 }
@@ -4024,12 +4065,12 @@ function generate(seed,keepSel){
   const list=structureList(), types=new Set(list.map(s=>s[0]));
   const blk=t=>Math.min(8,Math.max(4,...list.filter(s=>s[0]===t).map(s=>s[1])));
   KX.gen=true; const kMat=(t,fn)=>{ const m=keyCtx(t,fn), K=(S.secKey||{})[t]; if(m){ if(K) m.kIv={iv:K.iv,mode:K.mode}; else delete m.kIv; } return m; };
-  const mats={}, vLoop=keyCtx('verse',()=>genLoop('verse'));
+  const mats={}, vLoop=keyCtx('verse',()=>chordPlan('verse',blk('verse')));
   mats.verse=kMat('verse',()=>makeMat('verse',vLoop,blk('verse'),S.structure==='loop'?{shift:0,dens:0,contour:0}:mo('verse')));
   let cLoop=vLoop;
-  if(types.has('chorus')){ cLoop=keyCtx('chorus',()=>genLoop('chorus',[vLoop])); mats.chorus=kMat('chorus',()=>makeMat('chorus',cLoop,blk('chorus'),mo('chorus'),brainCtx(mats))); }
-  if(types.has('pre')) mats.pre=kMat('pre',()=>makeMat('pre',genLoop('pre'),4,mo('pre'),brainCtx(mats)));
-  if(types.has('bridge')) mats.bridge=kMat('bridge',()=>makeMat('bridge',genLoop('bridge',[vLoop,cLoop]),blk('bridge'),mo('bridge'),brainCtx(mats)));
+  if(types.has('chorus')){ cLoop=keyCtx('chorus',()=>chordPlan('chorus',blk('chorus'),[vLoop.loop])); mats.chorus=kMat('chorus',()=>makeMat('chorus',cLoop,blk('chorus'),mo('chorus'),brainCtx(mats))); }
+  if(types.has('pre')) mats.pre=kMat('pre',()=>makeMat('pre',chordPlan('pre',4),4,mo('pre'),brainCtx(mats)));
+  if(types.has('bridge')) mats.bridge=kMat('bridge',()=>makeMat('bridge',chordPlan('bridge',blk('bridge'),[vLoop.loop,cLoop.loop]),blk('bridge'),mo('bridge'),brainCtx(mats)));
   if(types.has('intro')) mats.intro=kMat(types.has('chorus')?'chorus':'verse',()=>makeMat('intro',cLoop,4,mo('intro')));
   if(types.has('outro')) mats.outro=kMat('verse',()=>makeMat('outro',vLoop,4,mo('outro')));
   KX.gen=false;
@@ -4068,24 +4109,25 @@ function genMelody(chords,o){
   const RG=S.reg||st.register, lo=RG[0]+(o.shift||0), hi=RG[1]+(o.shift||0), mid=(lo+hi)/2;
   const dens=Math.max(0,Math.min(1,S.density+(o.dens||0)));
   const scale=[]; for(let m=lo;m<=hi;m++) if(steps.includes(mod(m-S.key,12))) scale.push(m);
-  const pool=rhythmPool(), maxLen=Math.max(...pool.map(r=>r.length)), target=1+dens*(maxLen-1);
-  const wR=r=>1/(1+Math.pow(r.length-target,2));
+  const own=rhythmPool(), maxLen=Math.max(...own.map(R_N)), target=1+dens*(maxLen-1), ownK=new Set(own.map(r=>r.join())), pool=plainSong()?own:own.concat(rhythmLib().filter(r=>!ownK.has(r.join())));
+  const wR=r=>(ownK.has(r.join())?3:1)/(1+Math.pow(R_N(r)-target,2));
   const pickR=()=>wpick(pool,pool.map(wR));
   const rA=o.motifR||pickR(), rB=pickR(), rC=pickR();
-  const endings=pool.filter(r=>r[r.length-1]>=B/2-1e-6);
+  const endings=pool.filter(r=>r[r.length-1]>=B/2-1e-6&&r[0]>-B/2);
   const rEnd=endings.length?wpick(endings,endings.map(wR)):[B];
   const level=x=>M.strong.some(s=>near(s,x))?2:M.felt.some(s=>near(s,x))?1:0;
   const notes=[], ct=(m,ch)=>ch.pcs.includes(m%12);
   let prev=scale.filter(m=>ct(m,chords[0])).sort((a,b)=>Math.abs(a-mid)-Math.abs(b-mid))[0]||scale[0];
   function bar(b,rhythm,ending){
-    let beat=0; const ch=chords[b];
+    let beat=0; const ch=chords[b], cp=ch.chrom&&ch.pcs?ch.pcs:null, skip=m=>cp&&!cp.includes(m%12)&&cp.some(q=>!steps.includes(mod(q-S.key,12))&&(mod(q-m,12)===1||mod(m-q,12)===1)); /* a chord from outside the key: leave out the scale note that rubs against it */
     rhythm.forEach((dur,i)=>{
+      if(dur<0){ beat-=dur; return; }
       const last=i===rhythm.length-1, lv=level(beat); let p;
       if(ending&&last){
         const opts=scale.filter(m=>ct(m,ch));
         p=opts.sort((a,c)=>(Math.abs(a-prev)-(a%12===S.key?4:0))-(Math.abs(c-prev)-(c%12===S.key?4:0)))[0];
       } else {
-        const c=scale.filter(m=>Math.abs(m-prev)<=9);
+        const c0=scale.filter(m=>Math.abs(m-prev)<=9), c1=cp?c0.filter(m=>!skip(m)):c0, c=c1.length?c1:c0;
         const w=c.map(m=>{
           const iv=Math.abs(m-prev);
           let x=iv===0?.7:iv<=2?3*(1-S.leap)+.4:iv<=5?1.2+2*S.leap:.3+1.6*S.leap;
@@ -4106,7 +4148,10 @@ function genMelody(chords,o){
     const tail=notes.filter(n=>n.start>=4*B).pop(); if(tail) prev=tail.m;
     bar(6,rB); bar(7,rEnd,true);
   } else { bar(0,rA); bar(1,rB); bar(2,rA); bar(3,rEnd,true); }
-  notes.sort((a,b)=>a.start-b.start); notes.rh={rA,rB,rC};
+  notes.sort((a,b)=>a.start-b.start);
+  /* a last note can ring over the bar line into a late entry, when the next chord holds it */
+  notes.forEach((n,i)=>{ const q=notes[i+1], e=n.start+n.dur, bl=Math.ceil(e/B-1e-6)*B, ch=chords[Math.round(bl/B)]; if(q&&bl-e<.4&&q.start-bl>=.5-1e-6&&ch&&ct(n.m,ch)&&rnd()<.5) n.dur=+(bl+Math.min(1,q.start-bl)*.5-n.start).toFixed(4); });
+  notes.rh={rA,rB,rC};
   return notes;
 }
 
@@ -4208,7 +4253,7 @@ function refArrange(){ const P=S.refPlan; S.refPending=false; if(!P||!S.song) re
   /* a section whose feel differs from the song's: half-time chorus, straight verse in a half-time song, a swung bridge */
   const G=GROOVES[S.meter]||{}, gOf0=f=>({'half-time':'halftime',straight:['half','swing','shuffle','train'].includes(GCLS[S.groove])?'backbeat':null,swung:'swing',shuffle:'shuffle'})[f], gOf=f=>{ const g=gOf0(f); if(!g||GCLS[g]===GCLS[S.groove]) return null; return groovePick(S.style,GCLS[g])||g; }; /* already that feel: keep the song's own groove */
   try{ const sg=gOf(P.feel); if(sg&&G[sg]&&sg!==S.groove) buildBeats(sg); }catch(e){} /* the song's own feel first (a straight song in a half-time style) */
-  try{ if(S.beats&&typeof roleBeat==='function') Object.entries(P.byType).forEach(([t,x])=>{ if(!x.feel||x.feel===P.feel||!S.beats[t]) return; const g=gOf(x.feel); if(g&&G[g]) S.beats[t]=roleBeat(parseGroove(g),t); }); }catch(e){}
+  try{ if(S.beats&&typeof roleBeat==='function') Object.entries(P.byType).forEach(([t,x])=>{ if(!x.feel||x.feel===P.feel||!S.beats[t]) return; const g=gOf(x.feel); if(g&&G[g]) S.beats[t]=grooveBeat(g,t); }); }catch(e){}
   const pt=S.refSong&&S.refSong.patch; if(pt&&S.parts.chords&&!/^h:/.test(S.parts.chords.sound||'')) S.parts.chords.sound=pt; }
 /* start a new take from one named real song of the era (the reference card and the tag lists) */
 function refStart(song){ if(!S.style) return; histCheck(true); H.quietUntil=0; stopPlay(); if(!newPage()) keepSong('Start from '+song); const k0=S.key; styleRoll(S.style,null,song); generate(Math.floor(Math.random()*1e6),true); takeFollow(k0); if(typeof syncControls==='function') try{ syncControls(); }catch(e){} H.nextLabel=`Start from ${song}`; histCheck(true); renderAll(); nativeRefresh(); if(!$('#startView').hidden) startShow(); if(typeof setRender==='function'&&!document.querySelector('.dock-pane[data-pane="style"]').hidden) setRender(); if(outAll('drums')) toast(`A new take built from ${song}. ${outText('drums')}`,{label:'Put drums in',fn:()=>outFix('drums')}); else toast(`A new take built from ${song}: its key, tempo, sections and feel`); }
@@ -4270,12 +4315,12 @@ var GL={in:false};
 function loadStyle(st,newSeed){
   S.style=st; S.key=st.key; S.mode=st.mode; S.bpm=st.bpm; S.sevenths=st.sevenths; S.density=st.density; S.leap=st.leap;
   S.meter=METERS[st.meter]?st.meter:'4/4'; S.comp=COMPS[st.comp]?st.comp:'pulse'; S.swing=st.swing||50;
-  S.tags=[]; S.tagChoices={}; S.matrix=st.matrix?st.matrix.map(r=>r.slice()):toArr(st.m); S.edited=false; if(newSeed){ tagFamily(st); styleRoll(st); } if(st.structure&&TEMPLATES.some(t=>t[0]===st.structure)&&newSeed) S.structure=st.structure;
+  S.tags=[]; S.tagChoices={}; S.matrix=st.matrix?st.matrix.map(r=>r.slice()):toArr(st.m); S.edited=false; if(newSeed){ tagFamily(st); styleRoll(st); } S.bassPick=undefined; if(newSeed&&!plainSong()) varietyRoll(st); if(st.structure&&TEMPLATES.some(t=>t[0]===st.structure)&&newSeed) S.structure=st.structure;
   S.parts.drums.on=!!st.drums; if(STYLE_KIT[st.id]) S.kit=STYLE_KIT[st.id]; applyStyleInstr(st); if(typeof perfUI==='function') perfUI(); buildBeats((newSeed&&groovePick(st))||st.groove||STYLE_GROOVE[st.id]); renderMixer();
   applyQuirkDefaults(st.id); if($('#qSliders')) renderQuirks();
   renderStyles(); $('#saveMx').hidden=true;
   syncControls(); stopPlay();
-  generate(newSeed?Math.floor(Math.random()*1e6):S.seed,true);
+  generate(newSeed?Math.floor(Math.random()*1e6):S.seed,true); if(newSeed) kitAutoRun();
 }
 function syncControls(){
   $('#keySel').value=S.key; $('#modeSel').value=S.mode; $('#bpm').value=S.bpm; $('#density').value=S.density; $('#leap').value=S.leap; $('#sevenths').checked=S.sevenths;
@@ -4633,7 +4678,7 @@ function drumHit(kind,t,vel,opt={}){
   if(kind==='kick'){const[f0,f1,d,cl]=K.kick;tone(f0,f1,d,.95*v);if(cl)noise(.012,3000,.25*cl*v);}
   else if(kind==='snare'){const[f,nz,d,hp]=K.snare;tone(f,f*.8,d*.6,.35*v,'triangle');noise(d,hp,.5*nz*v);}
   else if(kind==='clap'){[0,.011,.022].forEach(o=>noise(.02,1200,.45*v,'bandpass',t+o,1.2));noise(K.clap,1200,.3*v,'bandpass',t+.03,1);}
-  else if(kind==='hat'){const[d,hp]=S.groove==='swing'?RIDE:K.hat;noise(d,hp,.28*v*(S.groove==='swing'?.7:1));}
+  else if(kind==='hat'){const[d,hp]=isSwingG()?RIDE:K.hat;noise(d,hp,.28*v*(isSwingG()?.7:1));}
   else if(kind==='open'){const[d,hp]=K.open;noise(d,hp,.22*v);}
   else if(kind==='rim'){const[f,d]=K.rim;tone(f,f,d,.3*v,'square');noise(.01,2000,.15*v);}
   else if(kind==='crash'){const[d,hp]=K.crash;noise(d,hp,.22*v);}
@@ -4694,7 +4739,138 @@ const GPAL_SAD=['halftime','halfBrush','halfHop','halfSparse','backbeat','pop2']
 const GPAL={lana:GPAL_SAD,sadcore:GPAL_SAD,folk:['halftime','halfBrush','halfSparse','train','backbeat'],cinematic:['halftime','halfSparse','halfBrush','drive'],strangerthings:['halftime','halfSparse','drive','electro4'],
   darkpop:GPAL_HOP,rnb:GPAL_HOP,anthem:GPAL_POP,soul:['backbeat','motown','pop2','halftime','halfBrush'],chappell:GPAL_POP,country:['backbeat','pop2','train','rock8','halftime'],gaga:GPAL_DANCE,charli:GPAL_DANCE,edm:GPAL_DANCE,disco:GPAL_DANCE,
   fleetwood:GPAL_ROCK,rhcp:['backbeat','rock8','funk16','pop2','halftime'],psych:GPAL_ROCK,synth:['drive','rock8','backbeat','electro4','halftime'],tiersen:['waltz','waltzBrush','folk34'],jazz:['swing'],'gaga-joanne':GPAL_POP,'gaga-mayhem':['drive','rock8','backbeat','electro4','fourfloor','halftime'],'fleetwood-blues':['shuffle','backbeat']};
-function gPal(st){ const id=(st&&st.id)||'', base=(st&&st.groove)||STYLE_GROOVE[id]; return (GPAL[id]||GPAL[keyFam(id)]||[]).concat(base?[base]:[]).filter((g,i,a)=>a.indexOf(g)===i); }
+/* ---------- the pattern library (19 Dec, Jamie: "we need way more patterns"). One line per groove:
+   meter, id, name, feel (GCLS), what it suits (GTAG), then kick / snare / hat / open / rim / clap, and after | a second bar where it differs.
+   A groove with a second bar makes a two-bar beat. Written as feels, not copied from records. ---------- */
+const GTAG={halftime:'sad pop rock folk cine dance',halfBrush:'sad folk soul',halfHop:'hop sad dance',halfSparse:'sad folk cine rock',halfTrap:'hop',trap:'hop',backbeat:'pop rock folk soul sad',pop2:'pop sad hop rock',rock8:'rock pop folk',motown:'soul pop',funk16:'funk',boombap:'hop',drive:'synth cine rock',fourfloor:'dance',house2:'dance',disco2:'dance',electro4:'dance synth',train:'folk country',swing:'jazz',shuffle:'blues country'};
+const GLIB=`
+4 popSync|Pop, kick pushes into 3|straight|pop sad|x-----x---x-----/----x-------x---/o-o-o-o-o-o-o-o-
+4 popLate|Pop, late second kick|straight|pop sad folk|x-------o-x-----/----x-------x---/o-o-o-o-o-o-o-o-|x-------x-----o-
+4 popSix|Pop, light sixteenths|straight|pop soul|x-----o-x-------/----x-------x---/x-oox-oox-oox-oo
+4 popStomp|Pop stomp and clap|straight|pop country folk|x-x-----x-x-----/----x-------x---/o---o---o---o---///----x-------x---
+4 popTres|Pop, three-three-two kick|straight|pop latin|x--x--x-x--x--x-/----x-------x---/o-o-o-o-o-o-o-o-
+4 popTwoBar|Pop, two-bar kick|straight|pop rock sad|x-------x-------/----x-------x---/o-o-o-o-o-o-o-o-|x-----x---x---o-
+4 popAir|Pop, hats between the beats|straight|pop dance|x-----o-x-------/----x-------x---/--o---o---o---o-
+4 popAnswer|Pop, second bar answers|straight|pop sad|x--o----x-------/----x-------x---/o-o-o-o-o-o-o-o-|x-------x-o---o-/----x-------x--o
+4 popRim|Soft pop, rim instead of snare|straight|pop sad folk soul|x-----o-x-------//o-o-o-o-o-o-o-o-//----x-------x---
+4 popMarch|Pop, tight sixteenth hats|straight|pop dance|x---o---x-o-----/----x-------x---/oooooooooooooooo
+4 popBreath|Pop, space after the snare|straight|sad pop folk|x---------x-----/----x-------x---/o---o-o-o---o-o-
+4 popLift|Pop, open hat before the turn|straight|pop rock|x-----x-x-----o-/----x-------x---/o-o-o-o-o-o-o---/--------------x-
+4 rockPush|Rock, kick pushes|straight|rock country|x-----x-x-x-----/----x-------x---/x-o-x-o-x-o-x-o-
+4 rockTwo|Rock, two-bar kick|straight|rock pop|x-----x-x-------/----x-------x---/x-o-x-o-x-o-x-o-|x-x---x---x-----
+4 rockDouble|Rock, double kicks|straight|rock|x-x-----x-x---o-/----x-------x---/x-o-x-o-x-o-x-o-
+4 rockOpen|Rock, open quarter hats|straight|rock|x-------x-x-----/----x-------x---//x---x---x---x---
+4 rockGarage|Garage rock|straight|rock|x---o-x---x-o---/----x-------x---/x---x---x---x---
+4 rockStomp|Stomp, snare on every beat|straight|rock soul pop|x---x---x---x---/x---x---x---x---/o-o-o-o-o-o-o-o-
+4 rockPunk|Fast punk|straight|rock|x---x---x---x---/--x---x---x---x-/x---x---x---x---
+4 rockSurf|Surf beat|straight|rock|x-------x-x-----/----x-x-----x---/x-o-x-o-x-o-x-o-
+4 rockSoft|Soft rock, steady|straight|rock sad country|x-------x-----o-/----x-------x---/o-o-o-o-o-o-o-o-|x-----o-x-------
+4 rockHeavy|Heavy rock, late kicks|straight|rock|x--x--x---x--x--/----x-------x---/x---x---x---x---
+4 indieSkip|Indie, skipping kick|straight|rock pop synth|x--o----x--o----/----x-------x---/o-ooo-ooo-ooo-oo
+4 indieDance|Indie disco|straight|rock synth dance|x---x---x---x---/----x-------x---/o-ooo-ooo-ooo-oo/--o---o---o---o-
+4 indieTilt|Indie, tilted snare|straight|rock folk|x-----x---x-----/----x--o----x---/o-o-o-o-o-o-o-o-|x-------x-x-----/----x-------x-o-
+4 synthPulse|Synthwave pulse|straight|synth cine|x---o---x---o---/----x-------x---/oooooooooooooooo
+4 synthNight|Synthwave, gated two-bar|straight|synth|x-------x---o---/----x-------x---/o-o-o-o-o-o-o-o-|x-----x-x-------/----x-------x-x-
+4 bapDusty|Boom bap, dusty|straight|hop|x-o-------x-----/----x-------x---/o-o-o-o-o-o-o-o-|x--o---o--x-----
+4 bapSkip|Boom bap, skipping|straight|hop|x------x--x----o/----x-------x---/o-o-o-oo-o-o-o-o
+4 bapGhost|Boom bap with ghost notes|straight|hop funk soul|x-o-----o-x-----/----x--o----x--o/o-o-o-o-o-o-o-o-
+4 bapJazz|Boom bap, jazzy hats|straight|hop soul|x-----o--ox-----/----x-------x---/x-o-x-oox-o-x-oo|x--o----x-x-----/----x--o----x---
+4 neoPocket|Neo-soul pocket|straight|soul hop|x--o---x--o-----/----x-------x---/o-oo-oo-o-oo-oo-|x------x--o--o--/----x-------x--o
+4 neoRim|Neo-soul, rim and ghost|straight|soul hop sad|x------o--x-----/-------o-o------/o-o-o-o-o-o-o-o-//----x-------x---
+4 westBounce|West Coast bounce|straight|hop funk|x------xx-x-----/----x-------x---/o-o-o-o-o-o-o-o-///----x-------x---
+4 phonkDrift|Phonk with cowbell|straight|hop dance|x-----x-x--x----/----x-------x---/o-o-o-o-o-o-o-o-//x--x--x--x--x-x-
+4 soulMemphis|Memphis soul|straight|soul blues|x-----x-x-------/----x-------x---/o-o-o-o-o-o-o-o-
+4 soulFour|Soul, snare on every beat|straight|soul|x-----x---x---x-/x---x---x---x---/o-o-o-o-o-o-o-o-
+4 soulGospel|Gospel drive|straight|soul|x--x--x-x--x--x-/----x-------x---/x-o-x-o-x-o-x-o-
+4 funkPocket|Funk pocket|straight|funk soul|x-x---x---x--x--/----x--o-o-ox--o/o-o-o-o-o-o-o-o-
+4 funkOpen|Funk, open hat on the last and|straight|funk|x--x----o-x-----/----x--o----x---/oooooooooooooo--/--------------x-
+4 funkLinear|Linear funk|straight|funk|x--o--x---o--x--/----x--o-o--x--o/--o--o--o--o--o-
+4 funkTwo|Funk, two-bar conversation|straight|funk hop|x-x-------x-----/----x--o-o--x---/oooooooooooooooo|x--x--x---x--x--/----x--o----x-o-
+4 twoStep|Garage two-step|straight|dance hop|x---------x-----/----x-------x---/o-oo-oo-o-oo-oo-/------o-------o-|x------o--x-----
+4 breaks|Breakbeat|straight|dance hop|x-x-------xx----/----x--o-o--x--o/o-o-o-o-o-o-o-o-|x-x-------x-----/----x--o-o----x-
+4 dnbRoll|Drum and bass roller|straight|dance|x---------x-----/----x--o-o--x--o/x-o-x-o-x-o-x-o-
+4 folkClap|Folk stomp and clap|straight|folk country|x-------x-------//o---o---o---o---///----x-------x---|x-------x-x-----
+4 folkPush|Folk rock|straight|folk rock country|x-----o-x-------/----x-------x---/o-o-o-o-o-o-o-o-//--------------o-
+4 cinePulse|Cinematic, driving eighths|straight|cine synth|x-o-o-o-x-o-o-o-/------------x---//
+4 halfTwo|Half-time, kick before the snare|half|sad pop rock|x-----x---------/--------x-------/o-o-o-o-o-o-o-o-|x-----x-----x---
+4 halfHeart|Half-time heartbeat|half|sad cine folk|x--x------------/--------x-------/o---o---o---o---
+4 halfTurn|Half-time, kick at the turn|half|sad pop|x-------------o-/--------x-------/o-o-o-o-o-o-o-o-
+4 halfWide|Half-time, wide open hats|half|sad rock cine|x-----o---------/--------x-------/o---o---o---o---/----o-------o---
+4 halfRim|Half-time with rim taps|half|sad folk soul|x---------o-----/--------x-------/o-o-o-o-o-o-o-o-//--o--o----o--o--
+4 halfSway|Half-time sway, two bars|half|sad pop folk|x---------x-----/--------x-------/o-o-o-o-o-o-o-o-|x--o------x---o-
+4 halfTom|Half-time, two low kicks|half|cine sad rock|x-x-------------/--------x-------//o-------o-------
+4 halfGrunge|Half-time, heavy|half|rock|x-x---x---x-----/--------x-------/x---x---x---x---
+4 halfRock|Half-time rock, two bars|half|rock pop|x-----x---x-----/--------x-------/x-o-x-o-x-o-x-o-|x-x-------x---x-
+4 halfLilt|Half-time, light sixteenths|half|sad soul hop|x------o--x-----/--------x-------/x-oox-oox-oox-oo
+4 halfDream|Half-time dream, few hats|half|sad synth|x-----------o---/--------x-------/----o-------o---/--o-------o-----
+4 halfReggae|One drop|half|reggae|--------x-------/--------x-------/--o---o---o---o-
+4 halfStep|Steppers|half|reggae dance|x---x---x---x---/--------x-------/--o---o---o---o-
+4 trapBounce|Trap, bouncing kick|half|hop|x--x--x---------/--------x-------/o-o-o-o-o-o-o-o-///--------x-------|x--x------x--x--
+4 trapTwo|Trap, two-bar hats|half|hop|x-----x---x-----/--------x-------/o-o-o-o-o-oooo-o///|x-------o-x--x--//o-oooo-o-o-o-ooo
+4 trapSlow|Trap, slow and empty|half|hop sad|x---------x-----/--------x-------/o---o---o-o-o---
+4 trapPlugg|Plugg|half|hop|x------x----x---/--------x-------/o-o-ooo-o-o-o-o-///--------x-------
+4 drill|Drill|half|hop|x--x------x-----/--------x-------/o--o--o-o--o--o-|x-----x------x--/----------x-----
+4 cloud|Cloud rap|half|hop sad|x------o--------/--------x-------/o-o-o-ooo-o-o-o-//-----o-----o----
+4 hyper|Hyperpop stutter|half|dance hop|x--x--x-x--x--x-/--------x-------/oooooooooooooooo///--------x-------
+4 houseClassic|Classic house|four|dance|x---x---x---x---//-o-o-o-o-o-o-o-o/--x---x---x---x-//----x-------x---
+4 houseClave|House with clave|four|dance latin|x---x---x---x---//o-o-o-o-o-o-o-o-/--x---x---x---x-/x--x--x---x-x---/----x-------x---
+4 houseDeep|Deep house|four|dance soul|x---x---x---x---//oo-ooo-ooo-ooo-o/--o---o---o---o-/---o--o----o--o-/----x-------x---
+4 housePump|Pumping house, two bars|four|dance|x---x---x---x---//--o---o---o---o-/--x---x---x---x-//----x-------x---|x---x---x---x-x-/-------------o-o
+4 techno|Techno|four|dance|x---x---x---x---//--x---x---x---x-//-------o-------o
+4 technoRoll|Techno, rolling hats|four|dance synth|x---x---x---x---//xoooxoooxoooxooo/--o---o---o---o-
+4 trance|Trance lift|four|dance synth|x---x---x---x---//oooooooooooooooo/--x---x---x---x-//----x-------x---
+4 discoHat|Disco, skipping hats|four|dance soul|x---x---x---x---/----x-------x---/x-oox-oox-oox-oo/--o---o---o---o-
+4 discoNu|Nu-disco, two bars|four|dance soul|x---x---x---x---/----x-------x---/o-o-o-o-o-o-o-o-/--x---x---x---x-|x---x---x---x--o/----x--o----x-oo
+4 fourSoft|Soft four on the floor|four|dance sad synth|o---o---o---o---//--o---o---o---o-//----o-------o---
+4 fourRock|Four on the floor, rock snare|four|rock dance synth|x---x---x---x---/----x-------x---/x-o-x-o-x-o-x-o-
+4 jersey|Jersey club|four|dance hop|x---x---x--x--x-//o-o-o-o-o-o-o-o-///----x-------x---
+4 speedGar|Speed garage|four|dance|x---x---x---x---//-oo--oo--oo--oo-/--x---x---x---x-/------o--o------/----x-------x---
+4 dembowSlow|Dembow, slow and low|dembow|latin hop|x-------x-------/---x--x----x--x-/o---o---o---o---
+4 dembowBusy|Dembow, busy hats|dembow|latin dance|x---x---x---x---/---x--x----x--x-/oooooooooooooooo
+4 dancehall|Dancehall|dembow|latin hop|x-----x-x-----x-/---x--x----x--x-/o-o-o-o-o-o-o-o-
+4 afrobeats|Afrobeats|dembow|latin dance soul|x---o---x-----o-/---x--x----x----/o-ooo-ooo-ooo-oo//---o--o---o-o---
+4 moombah|Moombahton, two bars|dembow|latin dance|x---x---x---x---/---x--x----x--x-/--o---o---o---o-|/---x--x----x--xx
+4 bossa|Bossa nova|latin|latin jazz|x--xx--xx--xx--x//o-o-o-o-o-o-o-o-//x--x--x---x--x--
+4 rumba|Rumba ballad|latin|latin sad|x-----o-x-----o-//o-o-o-o-o-o-o-o-//x--x---x--x-x---
+4 samba|Samba|latin|latin|x--ox--ox--ox--o/o-o--o-oo-o--o-o/oooooooooooooooo
+4 swingSoft|Swing, brushes|swing|jazz|o-------o-------/----o-------o---/x---x-o-x---x-o-
+4 swingWalk|Swing, rim on 4|swing|jazz blues|o---o---o---o---//x---x-o-x---x-o-//------------x---
+4 swingComp|Swing with snare answers|swing|jazz|o---o---o---o---/------o---------/x---x-o-x---x-o-|/--------------o-
+4 shufBlues|Blues shuffle, four to the bar|shuffle|blues rock|x---x---x---x---/----x-------x---/x-o-x-o-x-o-x-o-
+4 shufLazy|Lazy shuffle|shuffle|blues country|x-------x-------/----x-------x---/o-o-o-o-o-o-o-o-|x-----o-x-------
+4 shufPush|Shuffle, pushed kick|shuffle|blues rock|x-----x---x-----/----x-------x---/x-o-x-o-x-o-x-o-
+4 trainBrush|Train beat, soft|train|folk country|o-------o-------/o-o-xoo-o-o-xoo-
+4 trainFast|Train beat, sixteenths|train|country folk|x---x---x---x---/ooooxoooooooxooo
+3 waltzPop|Pop waltz|waltz|pop sad|x-----------/----x-------/o-o-o-o-o-o-|x-------o---
+3 waltzHalf|Waltz, two bars as one|waltz|sad cine pop|x-----------/------------/o---o---o---|o-----------/x-----------
+3 waltzRock|Rock waltz|waltz|rock|x-----x-----/----x---x---/x-o-x-o-x-o-
+3 waltzJazz|Jazz waltz|waltz|jazz|o-----------/------o-----/x---x-o-x---
+3 waltzLilt|Waltz, lilting kick|waltz|folk sad|x-----o-----//o-o-o-o-o-o-//----o---o---
+3 waltzMusette|Musette|waltz|folk cine|x-----------//o---o---o---//----x---x---|x---------o-
+3 folk34b|Folk 3/4, rim answers|waltz|folk sad|x-------o---//o-o-o-o-o-o-//------o-----
+3 waltzDream|Waltz, almost still|waltz|sad cine|x-----------//----o---o---
+3 waltzDrive|Driving 3/4|waltz|rock cine synth|x---o---o---/--------x---/oooooooooooo
+6 ballad68b|6/8 ballad, kick turns|68|sad pop soul|x-------o---/------x-----/o-o-o-o-o-o-|x---------o-
+6 ballad68c|6/8, soft rim|68|sad folk|x-----------//o-o-o-o-o-o-//------x-----
+6 soul68|6/8 soul|68|soul blues|x---o-----o-/------x-----/x-o-o-x-o-o-
+6 rock68|6/8 rock|68|rock|x-----o-x---/------x-----/x-o-o-x-o-o-
+6 folk68|Jig feel|68|folk|x-----x-----//x-o-o-x-o-o-//----o-----o-
+6 float68|6/8, floating|68|sad cine|x-----------/------o-----/o-----o-----
+6 busy68|6/8, running sixteenths|68|pop rock|x---o-------/------x-----/oooooooooooo
+12 doowop|Doo-wop|128|soul pop sad|x-----------x-----------/------x-----------x-----/o-o-o-o-o-o-o-o-o-o-o-o-
+12 blues12b|12/8 blues, pushing kick|128|blues rock|x---------o-x---------o-/------x-----------x-----/x-o-o-x-o-o-x-o-o-x-o-o-
+12 gospel12|12/8 gospel|128|soul|x-----x---o-x-----x-----/------x-----------x-----/x-o-o-x-o-o-x-o-o-x-o-o-
+12 half12|12/8 half-time|128|sad soul cine|x---------------------o-/------------x-----------/o-o-o-o-o-o-o-o-o-o-o-o-
+12 slow12b|12/8, wide and slow|128|sad soul|x-------------------o---/------------x-----------/o-----o-----o-----o-----
+12 rock12|12/8 rock|128|rock|x-------o---x---o-------/------x-----------x-----/x-o-o-x-o-o-x-o-o-x-o-o-
+`;
+const G_METER={4:'4/4',3:'3/4',6:'6/8',12:'12/8'}, G_PARTS=['kick','snare','hat','open','rim','clap'];
+GLIB.trim().split('\n').forEach(line=>{ const m=/^(\d+) (\w+)\|([^|]+)\|([^|]+)\|([^|]+)\|([^|]*)(?:\|(.*))?$/.exec(line.trim()); if(!m) return; const [,mt,id,name,cls,tags,a,b]=m, rows=t=>Object.fromEntries((t||'').split('/').map((x,i)=>[G_PARTS[i],x]).filter(([k,x])=>k&&x)), g={name,...rows(a)}; if(b) g.b=rows(b); GROOVES[G_METER[mt]][id]=g; GCLS[id]=cls; GTAG[id]=tags; });
+/* what each style takes from the library; a style's own list (GPAL) stays first */
+const GSUIT={lana:'sad',sadcore:'sad',folk:'folk',cinematic:'cine',strangerthings:'synth cine',darkpop:'hop sad',rnb:'hop soul',anthem:'pop',soul:'soul',chappell:'pop',country:'country',gaga:'dance pop',charli:'dance',edm:'dance',disco:'dance',fleetwood:'rock folk',rhcp:'funk rock',psych:'rock',synth:'synth',tiersen:'folk cine sad',jazz:'jazz','gaga-joanne':'country pop rock','gaga-mayhem':'synth dance rock','fleetwood-blues':'blues','lana-honeymoon':'sad hop','lana-lfl':'sad hop'};
+function gSuit(id){ return String(GSUIT[id]||GSUIT[keyFam(id)]||'pop').split(' '); }
+function isSwingG(){ return GCLS[S.groove]==='swing'; }
+function gPal(st){ const id=(st&&st.id)||'', base=(st&&st.groove)||STYLE_GROOVE[id], T=gSuit(id), lib=Object.keys(GTAG).filter(g=>GCLS[g]&&GTAG[g].split(' ').some(t=>T.includes(t))); return (GPAL[id]||GPAL[keyFam(id)]||[]).concat(base?[base]:[],lib).filter((g,i,a)=>a.indexOf(g)===i); }
 /* a groove of this feel from the style's set: a new song's own, or a section's switch */
 function groovePick(st,cls,rnd){ rnd=rnd||Math.random; const G=GROOVES[S.meter]||{}, base=(st&&st.groove)||STYLE_GROOVE[(st||{}).id], want=cls||GCLS[base]; const L=gPal(st).filter(g=>G[g]&&(!want||GCLS[g]===want)); return L.length?L[Math.floor(rnd()*L.length)]:(G[base]?base:null); }
 const STYLE_GROOVE={sadcore:'halftime',anthem:'backbeat',rnb:'boombap',folk:'halftime',darkpop:'trap',synth:'drive',disco:'fourfloor',soul:'backbeat'};
@@ -4702,8 +4878,8 @@ const STYLE_KIT={sadcore:'lofi',anthem:'acoustic',rnb:'808',folk:'acoustic',dark
 const SEC_TIPS={intro:'Intros hold back: hats and a light kick hint at the groove before everything arrives.',verse:'Verses keep the groove steady and leave room for the vocal.',pre:'Pre-choruses build tension: the snare gets busier in the second half to push into the chorus.',chorus:'Choruses hit hardest: a crash on the first bar and open hats on the offbeats lift the energy.',bridge:'Bridges change the feel. Half-time drums make the song breathe before the last chorus.',outro:'Outros thin out and let the song land, with a crash to mark the ending.'};
 const stepsFor=mk=>Math.round(METERS[mk].B/.25);
 const feltSteps=()=>METERS[S.meter].felt.map(f=>Math.round(f/.25));
-function parseGroove(id){
-  const g=GROOVES[S.meter][id]||Object.values(GROOVES[S.meter])[0], n=stepsFor(S.meter), out={};
+function parseGroove(id,second){
+  const g0=GROOVES[S.meter][id]||Object.values(GROOVES[S.meter])[0], g=second&&g0.b?{...g0,...g0.b}:g0, n=stepsFor(S.meter), out={};
   allRows().forEach(r=>{ const s=g[r]||''; out[r]=Array.from({length:n},(_,i)=>s[i]==='x'?2:s[i]==='o'?1:0); });
   return out;
 }
@@ -4717,9 +4893,11 @@ function roleBeat(base,role){
   else b.crash=zero();
   return b;
 }
+/* one section's beat: two bars when the groove has a second bar that differs there, otherwise one */
+function grooveBeat(id,role){ const a=roleBeat(parseGroove(id),role), g=GROOVES[S.meter][id]; if(!g||!g.b) return a; const b=roleBeat(parseGroove(id,true),role); if(b.crash) b.crash=b.crash.map(()=>0); if(Object.keys(a).every(r=>r==='crash'||a[r].join()===b[r].join())) return a; const o={}; Object.keys(a).forEach(r=>{ o[r]=a[r].concat(b[r]); }); return o; }
 function buildBeats(groove){
   const G=GROOVES[S.meter]; S.groove=G[groove]?groove:Object.keys(G)[0];
-  const was=S.beats, n=stepsFor(S.meter), base=parseGroove(S.groove); S.beats={}; ['intro','verse','pre','chorus','bridge','outro'].forEach(r=>{ S.beats[r]=roleBeat(base,r); if(was&&was[r]) ROWS.filter(q=>!BASE_ROWS.includes(q)).forEach(q=>{ S.beats[r][q]=Array.from({length:n},(_,i)=>(was[r][q]||[])[i]||0); }); });
+  const was=S.beats, n=stepsFor(S.meter), mk=r=>grooveBeat(S.groove,r); S.beats={}; ['intro','verse','pre','chorus','bridge','outro'].forEach(r=>{ S.beats[r]=mk(r); if(was&&was[r]) ROWS.filter(q=>!BASE_ROWS.includes(q)).forEach(q=>{ S.beats[r][q]=Array.from({length:n},(_,i)=>(was[r][q]||[])[i]||0); }); });
 }
 function stepLabel(i){ const M=METERS[S.meter];
   if(!M.compound){ const q=i%4, beat=Math.floor(i/4)+1; return q===0?String(beat):['','e','&','a'][q]; }
@@ -4827,7 +5005,7 @@ async function drumFile(file,row){ if(!isAudioFile(file)){ toast('That isn’t a
 function drumFiles(files,row){ const L=[...files]; (async()=>{ for(let i=0;i<L.length;i++) await drumFile(L[i],i?null:row); })(); }
 /* 25 Nov: a sample loaded onto a part went back to the style's sound on save, undo, a key change or a section move. Its audio is stored beside the loops */
 function partSmpLoad(d,other){ S.partSmp=d.partSmp?JSON.parse(JSON.stringify(d.partSmp)):undefined; const P=S.partSmp||{}; if(other) Object.keys(S.samples).forEach(k=>{ if(PARTS[k]&&(!P[k]||S.samples[k].id!==P[k].id)) delete S.samples[k]; }); Object.entries(P).forEach(async([k,q])=>{ if(!S.parts[k]||!(d.parts&&d.parts[k]&&d.parts[k].smp)) return; S.parts[k].sound='sample'; if(S.samples[k]&&S.samples[k].id===q.id) return; const data=await loopFetch(q.id); if(!data&&S.partSmp&&S.partSmp[k]&&S.partSmp[k].id===q.id&&typeof audMiss==='function') audMiss(q.name||'A part’s sample',{id:q.id,kind:'part'}); if(!data||!S.partSmp||!S.partSmp[k]||S.partSmp[k].id!==q.id) return; ensureAudio(); try{ S.samples[k]={buf:await ac.decodeAudioData(data.slice?data.slice(0):data),name:q.name,id:q.id}; renderMixer(); arrRender(); nativeRefresh(); }catch(e){} }); }
-function drumSmpLoaded(){ Object.values(S.drumSmp||{}).forEach(async q=>{ if(DS.buf[q.id]) return; const data=await loopFetch(q.id); if(!data){ if(typeof audMiss==='function'&&Object.values(S.drumSmp||{}).some(x=>x.id===q.id)) audMiss(q.name||'A drum sample',{id:q.id,kind:'drum'}); return; } ensureAudio(); try{ DS.buf[q.id]=trimBuf(await ac.decodeAudioData(data.slice?data.slice(0):data)); renderSeq(); }catch(e){} }); }
+function drumSmpLoaded(){ Object.values(S.drumSmp||{}).forEach(async q=>{ if(DS.buf[q.id]) return; if(q.kit&&await kitFetch(q.id)){ renderSeq(); nativeRefresh(); return; } const data=await loopFetch(q.id); if(!data){ if(typeof audMiss==='function'&&Object.values(S.drumSmp||{}).some(x=>x.id===q.id)) audMiss(q.name||'A drum sample',{id:q.id,kind:'drum'}); return; } ensureAudio(); try{ DS.buf[q.id]=trimBuf(await ac.decodeAudioData(data.slice?data.slice(0):data)); renderSeq(); }catch(e){} }); }
 function rowClose(){ const p=$('#rowPop'); if(p) p.hidden=true; if(ROWUI.sel){ ROWUI.sel=null; document.querySelectorAll('#seq .seq-row.sel').forEach(x=>x.classList.remove('sel')); } }
 function rowOpen(r,el){ let p=$('#rowPop'); if(!p){ p=document.createElement('div'); p.id='rowPop'; p.className='th-card row-pop'; p.setAttribute('role','menu'); document.body.append(p); p.addEventListener('click',e=>{ const b=e.target.closest('[data-rowdo]'); if(!b) return; const k=b.dataset.rowdo, q=ROWUI.sel; if(k==='hear'){ ensureAudio(); drumHit(q,ac.currentTime+.01,rowLvl(q)||1,rowHitOpt(q)); return; } if(rowMenuDo(k,q,b)) return; rowClose(); if(k==='load') pickSample('d_'+q); if(k==='clear') beatStep(`Remove the sample on ${rowInfo(q)[0]}`,()=>{ const m={...S.drumSmp}; delete m[q]; S.drumSmp=m; }); if(k==='del') rowDelete(q); }); }
   ROWUI.sel=r; document.querySelectorAll('#seq .seq-row').forEach(x=>x.classList.toggle('sel',x.dataset.row===r)); const smp=drumSmp(r), nm=rowInfo(r)[0]; p.innerHTML=`<button data-rowdo="hear" role="menuitem">▶ Hear it</button>${rowMenuHTML(r)}<button data-rowdo="load" role="menuitem">${smp?'Replace the sample…':'Load a sample…'}</button>${smp&&BASE_ROWS.includes(r)?'<button data-rowdo="clear" role="menuitem">Back to the kit sound</button>':''}<button data-rowdo="del" class="dang" role="menuitem">Delete ${esc(nm)}</button>`; const q=el.getBoundingClientRect(); p.hidden=false; p.style.left=Math.max(8,q.left)+'px'; p.style.top=Math.min(innerHeight-p.offsetHeight-8,q.bottom+4)+'px'; ensureAudio(); drumHit(r,ac.currentTime+.01,1); }
@@ -4948,7 +5126,7 @@ function initStudio2(){
   $('#beatLoop').dataset.loop='beat'; $('#beatLoop').dataset.label='Loop beat';
   $('#beatLoop').onclick=()=>toggleLoop('beat',beatCycle,beatDraw);
   $('#beatClear').onclick=()=>{ const t=S.beatSel; ROWS.forEach(r=>S.beats[t][r]=Array((S.beats[t][r]||[]).length||patSteps(t)).fill(0)); ['beatVel','beatOff','beatX'].forEach(k=>{ if(S[k]){ delete S[k][t]; if(!Object.keys(S[k]).length) S[k]=undefined; } }); renderSeq(); };
-  $('#beatReset').onclick=()=>{ const t=S.beatSel; S.beats[t]=roleBeat(parseGroove(S.groove),t); ['beatVel','beatOff','beatX'].forEach(k=>{ if(S[k]){ delete S[k][t]; if(!Object.keys(S[k]).length) S[k]=undefined; } }); renderSeq(); };
+  $('#beatReset').onclick=()=>{ const t=S.beatSel; S.beats[t]=grooveBeat(S.groove,t); ['beatVel','beatOff','beatX'].forEach(k=>{ if(S[k]){ delete S[k][t]; if(!Object.keys(S[k]).length) S[k]=undefined; } }); renderSeq(); };
   $('#seq').addEventListener('click',e=>{
     const ld=e.target.closest('[data-load]'); if(ld) return pickSample(ld.dataset.load);
     const rs=e.target.closest('[data-rowsel]'); if(rs){ if(ROWUI.sel===rs.dataset.rowsel) rowClose(); else rowOpen(rs.dataset.rowsel,rs); return; }
@@ -6323,7 +6501,7 @@ function projectData(){ if(typeof verSync==='function') verSync();
   const mats={}; Object.entries(S.song.mats).forEach(([t,m])=>mats[t]={prog:m.chords.map(codeOf),cv:m.chords.map(c=>c.custom||null),loop:m.loop,blockBars:m.blockBars,...(m.kIv?{kIv:{...m.kIv}}:{}),melody:m.melody.map(n=>({m:n.m,start:+n.start.toFixed(4),dur:+n.dur.toFixed(4),...(n.art?{art:n.art}:{}),...(n.artU?{artU:1}:{}),...(n.vel!=null?{vel:n.vel}:{})}))});
   const parts={}; Object.entries(S.parts).forEach(([k,p])=>parts[k]={on:S.solo&&S.soloWas&&k in S.soloWas?S.soloWas[k]:p.on,vol:p.vol,sound:p.sound==='sample'?'style':p.sound,...(p.sound==='sample'?{smp:1}:{})});
   return {v:1,extra:S.extra&&S.extra.length?JSON.parse(JSON.stringify(S.extra)):undefined,style:S.style.id,key:S.key,mode:S.mode,bpm:S.bpm,sevenths:S.sevenths,density:S.density,leap:S.leap,meter:S.meter,comp:S.comp,swing:S.swing,
-    structure:S.structure,structSeed:S.structSeed,seed:S.seed,matrix:S.matrix,mats,sections:S.song.sections.map(s=>s.mat?[s.type,s.bars,s.name,s.mat]:[s.type,s.bars,s.name]),beats:S.beats,beatVel:S.beatVel,beatOff:S.beatOff,beatX:S.beatX&&Object.keys(S.beatX).length?S.beatX:undefined,rowSet:S.rowSet&&Object.keys(S.rowSet).length?S.rowSet:undefined,bassOwn:S.bassOwn,trackMin:S.trackMin,trackOrder:S.trackOrder,trackGone:S.trackGone,trackColor:S.trackColor,drumRows:S.drumRows,rowNames:S.rowNames,drumSmp:S.drumSmp,groove:S.groove,kit:S.kit,fill:S.fill,parts,
+    structure:S.structure,structSeed:S.structSeed,seed:S.seed,matrix:S.matrix,mats,sections:S.song.sections.map(s=>s.mat?[s.type,s.bars,s.name,s.mat]:[s.type,s.bars,s.name]),beats:S.beats,beatVel:S.beatVel,beatOff:S.beatOff,beatX:S.beatX&&Object.keys(S.beatX).length?S.beatX:undefined,rowSet:S.rowSet&&Object.keys(S.rowSet).length?S.rowSet:undefined,bassOwn:S.bassOwn,bassPick:S.bassPick,trackMin:S.trackMin,trackOrder:S.trackOrder,trackGone:S.trackGone,trackColor:S.trackColor,drumRows:S.drumRows,rowNames:S.rowNames,drumSmp:S.drumSmp,groove:S.groove,kit:S.kit,fill:S.fill,parts,
     vers:S.vers&&S.vers.length?S.vers:undefined,credits:S.credits,pitchFor:S.pitchFor,game:S.game,recipe:S.recipe,loops:S.loops&&S.loops.length?S.loops:undefined,rowLvl:S.rowLvl&&Object.keys(S.rowLvl).length?S.rowLvl:undefined,partSmp:S.partSmp&&Object.keys(S.partSmp).length?S.partSmp:undefined,audio:S.audio&&S.audio.length?S.audio:undefined,snaps:S.snaps,snapOn:S.snapOn,scaleLock:S.scaleLock,ghost:S.ghost,qOn:S.qOn,q:S.q,qPreset:S.qPreset,sel:S.sel,mix:S.mix,auto:S.auto,smart:S.smart,autoGen:S.autoGen,mixGen:S.mixGen,mixOwn:S.mixOwn,autoNotes:S.autoNotes,moveSalt:S.moveSalt,smartArt:S.smartArt,artSalt:S.artSalt,lyrics:S.lyrics,showLyrics:S.showLyrics,perf:S.perf,energy:S.song.sections.map(s=>s.energy==null?null:s.energy),lift:S.lift,energyOn:S.energyOn,polish:S.polish,polishTrim:S.polishTrim,mixDest:S.mixDest||'stream',listen:S.listen||undefined,busAdd:S.busAdd&&S.busAdd.length?S.busAdd:undefined,busGone:S.busGone&&Object.keys(S.busGone).length?S.busGone:undefined,versions:S.versions,transOn:S.transOn,trans:S.trans,transOwn:S.transOwn,transLen:S.transLen||{},trSmp:S.trSmp||[],trLanes:S.trLanes|0,trLaneOff:S.trLaneOff||{},secNotes:S.secNotes||{},room:S.room,roomMix:S.roomMix,tags:S.tags||[],tagChoices:S.tagChoices||{},secMute:S.secMute||{},refOut:S.refOut||undefined,emotion:S.emotion||'',secEmotion:S.secEmotion||{},vibes:S.vibes||[],emoGen:S.emoGen||{},takes:takesData(),takeComp:S.takeComp||{},alts:S.alts||null,hostState:hostStSave(),hostOf:S.hostOf&&Object.keys(S.hostOf).length?S.hostOf:undefined,hostOld:S.hostOld&&Object.keys(S.hostOld).length?S.hostOld:undefined,hostLearn:S.hostLearn||{},hostFx:S.hostFx||{},secLayer:S.secLayer||{},arp:S.arp&&Object.keys(S.arp).length?S.arp:undefined,ext:S.ext&&Object.keys(S.ext).length?S.ext:undefined,macros:S.macros&&S.macros.length?S.macros:undefined,autoObj:S.autoObj&&S.autoObj.length?S.autoObj.map(o=>{ const c={...o}; delete c._hit; return c; }):undefined,autoBy:S.autoBy&&Object.keys(S.autoBy).length?S.autoBy:undefined,autoMac:S.autoMac&&Object.keys(S.autoMac).length?S.autoMac:undefined,volTrim:S.volTrim&&Object.keys(S.volTrim).length?S.volTrim:undefined,velH:S.velH||undefined,secKey:S.secKey&&Object.keys(S.secKey).length?S.secKey:undefined,refSong:S.refSong||undefined,reg:S.reg||undefined};
 }
 function applyMats(mats){ KX.gen=true; try{
@@ -6334,7 +6512,7 @@ function applyProject(d){ let recWas=null; try{ recWas=SHELL.part; }catch(e){} c
   if(Array.isArray(d.tags)&&d.tags.length) tagResolve(d.tags,d.tagChoices||{});
   const st=STYLES.find(x=>x.id===d.style)||STYLES[0]; S.style=st; S.tags=Array.isArray(d.tags)?d.tags.slice():[]; S.tagChoices=d.tagChoices||{};
   Object.assign(S,{key:d.key,mode:d.mode,bpm:d.bpm,sevenths:d.sevenths,density:d.density,leap:d.leap,meter:METERS[d.meter]?d.meter:'4/4',comp:COMPS[d.comp]?d.comp:'pulse',swing:d.swing||50,structure:d.structure,structSeed:d.structSeed,matrix:d.matrix.map(r=>r.slice())});
-  S.kit=KITS[d.kit]?d.kit:'808'; S.fill=!!d.fill; S.groove=d.groove; S.beats=JSON.parse(JSON.stringify(d.beats)); S.beatVel=d.beatVel?JSON.parse(JSON.stringify(d.beatVel)):undefined; S.beatOff=d.beatOff?JSON.parse(JSON.stringify(d.beatOff)):undefined; S.beatX=d.beatX?JSON.parse(JSON.stringify(d.beatX)):undefined; S.rowSet=d.rowSet?JSON.parse(JSON.stringify(d.rowSet)):undefined; S.bassOwn=d.bassOwn?JSON.parse(JSON.stringify(d.bassOwn)):undefined; if(ROLLP){ ROLLP.key=null; ROLLP.draft=null; } S.trackMin=d.trackMin?{...d.trackMin}:undefined; S.trackOrder=Array.isArray(d.trackOrder)?[...d.trackOrder]:undefined; S.trackGone=d.trackGone?{...d.trackGone}:undefined; S.trackColor=d.trackColor?{...d.trackColor}:undefined; S.drumRows=Array.isArray(d.drumRows)?d.drumRows.slice():undefined; S.rowNames=d.rowNames?{...d.rowNames}:undefined; S.drumSmp=d.drumSmp?JSON.parse(JSON.stringify(d.drumSmp)):undefined; drumSmpLoaded();
+  S.kit=KITS[d.kit]?d.kit:'808'; S.fill=!!d.fill; S.groove=d.groove; S.beats=JSON.parse(JSON.stringify(d.beats)); S.beatVel=d.beatVel?JSON.parse(JSON.stringify(d.beatVel)):undefined; S.beatOff=d.beatOff?JSON.parse(JSON.stringify(d.beatOff)):undefined; S.beatX=d.beatX?JSON.parse(JSON.stringify(d.beatX)):undefined; S.rowSet=d.rowSet?JSON.parse(JSON.stringify(d.rowSet)):undefined; S.bassOwn=d.bassOwn?JSON.parse(JSON.stringify(d.bassOwn)):undefined; S.bassPick=d.bassPick?{...d.bassPick}:undefined; if(ROLLP){ ROLLP.key=null; ROLLP.draft=null; } S.trackMin=d.trackMin?{...d.trackMin}:undefined; S.trackOrder=Array.isArray(d.trackOrder)?[...d.trackOrder]:undefined; S.trackGone=d.trackGone?{...d.trackGone}:undefined; S.trackColor=d.trackColor?{...d.trackColor}:undefined; S.drumRows=Array.isArray(d.drumRows)?d.drumRows.slice():undefined; S.rowNames=d.rowNames?{...d.rowNames}:undefined; S.drumSmp=d.drumSmp?JSON.parse(JSON.stringify(d.drumSmp)):undefined; drumSmpLoaded();
   S.extra=d.extra?JSON.parse(JSON.stringify(d.extra)):[]; xSync(); Object.entries(d.parts||{}).forEach(([k,p])=>{ if(!S.parts[k]) return; const q={...p}, smp=q.smp; delete q.smp; Object.assign(S.parts[k],q); if(typeof q.sound==='string'&&/ \(stand-in\)$/.test(q.sound)&&typeof standInId==='function') S.parts[k].sound=standInId([q.sound.replace(/ \(stand-in\)$/,'')])||S.parts[k].sound; /* songs saved while a stand-in wrote 'i:strings (stand-in)' */ if(smp&&!other&&S.samples[k]) S.parts[k].sound='sample'; }); if(S.solo&&!other){ S.soloWas=Object.fromEntries(Object.keys(S.parts).map(k=>[k,S.parts[k].on])); Object.keys(S.parts).forEach(k=>{ S.parts[k].on=k===S.solo; }); } partSmpLoad(d,other);
   S.qOn=!!d.qOn; S.q={...QOFF,...d.q}; S.qPreset=d.qPreset||'custom';
   S.structure='__saved'; TEMPLATES_SAVED=d.sections.map(([t,b,n,k])=>k?[t,b,n,k]:[t,b,n]);
@@ -8800,10 +8978,10 @@ function songSoundHints(){ const out=new Set(), lib=typeof FEEL!=='undefined'&&F
   lib.instruments.filter(i=>ids.has(i.id)).forEach(i=>(i.semitoneStandIn||[]).forEach(x=>{ const m=/^i:([a-z0-9]+)/.exec(x); if(m&&INSTR[m[1]]) out.add('i:'+m[1]); })); return out; }
 /* New song means a new song: keep only your style choices (style, tags, vibes, feel). Key and tempo are picked again near the style's,
    and the old song's words, recordings, loops, beat edits, versions, notes and plug-in settings are left behind (Undo brings them back). */
-function freshSong(seed){ const r=mulberry(((seed>>>0)^0xa11ce)>>>0), st=S.style; if(!styleRoll(st,r)){ S.key=Math.floor(r()*12); S.bpm=Math.max(50,Math.min(200,Math.round((st.bpm||S.bpm)*(.92+r()*.16)))); } if(typeof syncControls==='function') try{ syncControls(); }catch(e){}
+function freshSong(seed){ const r=mulberry(((seed>>>0)^0xa11ce)>>>0), st=S.style; if(!styleRoll(st,r)){ S.key=Math.floor(r()*12); S.bpm=Math.max(50,Math.min(200,Math.round((st.bpm||S.bpm)*(.92+r()*.16)))); } S.bassPick=undefined; if(!plainSong()) varietyRoll(st,r); if(typeof syncControls==='function') try{ syncControls(); }catch(e){}
   S.lyrics={}; S.secEmotion={}; S.emoGen={}; S.secNotes={}; S.versions={}; S.alts=null; S.takeComp={}; takesSync([],true); S.audio=[]; S.loops=undefined; S.snaps=undefined; S.credits=undefined; S.pitchFor=undefined; S.trans={}; S.transOwn={}; S.transLen={}; S.trSmp=[]; S.trLanes=0; S.trLaneOff={}; S.transOn=true; S.transMuted=false; if($('#transOn')) $('#transOn').checked=true;
   S.bassOwn=undefined; S.beatVel=undefined; S.beatOff=undefined; S.beatX=undefined; S.rowSet=undefined; S.drumRows=undefined; S.rowNames=undefined; S.drumSmp=undefined; S.rowLvl={}; S.hostState={}; S.hostOf={}; S.hostOld={}; S.hostLearn={}; S.hostFx={}; S.macros=[]; S.autoBy={}; S.autoMac={}; S.game=undefined; S.lift=0; S.energyOn=true; S.sel=0;
-  try{ if(STYLE_KIT[st.id]) S.kit=STYLE_KIT[st.id]; buildBeats(groovePick(st,null,r)||st.groove||STYLE_GROOVE[st.id]); }catch(e){} try{ drumSmpLoaded(); }catch(e){} try{ loopsLoaded(); }catch(e){} }
+  try{ if(STYLE_KIT[st.id]) S.kit=STYLE_KIT[st.id]; buildBeats(groovePick(st,null,r)||st.groove||STYLE_GROOVE[st.id]); }catch(e){} try{ drumSmpLoaded(); }catch(e){} try{ loopsLoaded(); }catch(e){} try{ kitAutoRun(seed); }catch(e){} }
 function freshBand(seed){ const st=S.style, P=stylePool(st), r=mulberry(((seed>>>0)^0x5eed5)>>>0), hint=songSoundHints(), pick=L=>{ const w=L.map(x=>hint.has(x)?3:1), t=w.reduce((a,b)=>a+b,0); let u=r()*t; for(let i=0;i<L.length;i++){ u-=w[i]; if(u<=0) return L[i]; } return L[L.length-1]; };
   S.styleSound=S.styleSound||{}; ['lead','chords','bass'].forEach(p=>{ const L=(P[p]||[(STYLE_INSTR[st.id]||{})[p]||'style']).filter(x=>x==='style'||INSTR[x.slice(2)]), v=L.length?pick(L):'style'; S.parts[p].sound=v; S.styleSound[p]=v; }); if(S.parts.lead.sound!=='style'&&S.parts.lead.sound===S.parts.chords.sound){ S.parts.lead.sound='style'; S.styleSound.lead='style'; }
   // the old song's extra parts, mixer and moves don't come along
@@ -8872,6 +9050,116 @@ function initLyrics(){
 S.perf=S.perf||{bass:'style',voice:true,human:true,vary:true};
 const STYLE_BASS={sadcore:'held',anthem:'eighths',rnb:'syncop',folk:'rootfifth',darkpop:'held',synth:'eighths',disco:'octave',soul:'walk'};
 const BASS_LABEL={style:'Style default',held:'Held roots',root:'Quarter roots',eighths:'Driving eighths',octave:'Disco octaves',rootfifth:'Root–fifth',syncop:'Syncopated (R&B)',walk:'Walking'};
+/* ---------- bass lines (19 Dec). meter, id, name, what it suits, then notes: start beat, which note, length.
+   r root, o octave up, f fifth, d fifth below, t third, s seventh (or fifth), n a step into the next chord, N the next chord's root; g after a note = a soft ghost. ---------- */
+const BLIB={}, BLIB_SRC=`
+4 bpush|Pushed roots|pop rock sad country|0r1.4 1.5r1.4 3r.9
+4 blate|Long root, early change|pop sad soul|0r3.4 3.5N.45
+4 bturn|Long root, step into the next|sad folk pop country|0r2.9 3n.9
+4 bdot|Root, fifth, root|pop folk rock|0r1.4 1.5f1.4 3r.9
+4 btres|Three-three-two|pop latin dance|0r1.4 1.5r1.4 3f.9
+4 bhalf|Two long notes|sad folk cine soul|0r1.9 2r1.9
+4 boct2|Root, then octave|sad pop cine synth|0r1.9 2o1.9
+4 barp|Slow broken chord|sad folk cine|0r.9 1f.9 2o.9 3f.9
+4 barp2|Root, fifth, octave|sad pop folk|0r1.9 2f.9 3o.9
+4 bheart|Heartbeat|sad cine hop|0r.7 .75r2.2
+4 brun|Eighths with a run|rock pop|0r.42 .5r.42 1r.42 1.5r.42 2r.42 2.5r.42 3f.42 3.5n.42
+4 bgallop|Gallop|rock synth cine|0r.42 .5r.2 .75r.2 1r.42 1.5r.2 1.75r.2 2r.42 2.5r.2 2.75r.2 3r.42 3.5r.2 3.75r.2
+4 bquart|Quarters with a fifth|rock country blues|0r.86 1r.86 2r.86 3f.86
+4 bpick|Eighths, octave on the push|rock synth pop|0r.42 .5r.42 1r.42 1.5o.42 2r.42 2.5r.42 3o.42 3.5r.42
+4 bmelod|Singing bass|rock folk soul pop|0r1.4 1.5t.4 2f.9 3o.4 3.5f.4
+4 bpop16|Pop bounce|pop dance soul|0r.6 .75r.2 1.5o.4 2r.6 2.75r.2 3.5o.4
+4 boff|House offbeats|dance|.5r.4 1.5r.4 2.5r.4 3.5r.4
+4 boffoct|Offbeat octaves|dance synth|0r.3 .5o.35 1.5o.35 2r.3 2.5o.35 3.5o.35
+4 broll|House roll|dance|0r.3 .75r.2 1.5r.3 2r.3 2.75o.2 3.5r.3
+4 bdeep|Deep house|dance soul|0r.6 1.5s.3 1.75o.6 2.75f.3 3.5r.4
+4 bacid|Sixteenth synth|dance synth|0r.2 .25r.2 .5o.2 .75r.2 1r.2 1.25r.2 1.5o.2 1.75r.2 2r.2 2.25r.2 2.5o.2 2.75r.2 3r.2 3.25f.2 3.5o.2 3.75r.2
+4 bdisco|Disco walk|dance soul|0r.4 .5o.35 1f.4 1.5o.35 2r.4 2.5o.35 3t.4 3.5n.4
+4 bmotown|Motown|soul pop|0r.9 1f.4 1.5o.4 2r.4 2.5t.4 3f.4 3.5n.4
+4 bsoul|Soul pocket|soul hop|0r1.2 1.5r.4 2t.4 2.5f.9 3.5n.4
+4 bfunk|Funk stabs|funk soul|0r.3 .75r.2g 1.5o.25 2.5r.3 3.25f.2 3.75n.2
+4 bslap|Slap octaves|funk dance|0r.25 .5o.2 1.25r.2g 1.75o.2 2r.3 2.75f.2 3.5o.2
+4 bfunk2|Funk, on the one|funk|0r.9 1.75r.2g 2.25s.2 2.5o.4 3.25s.2 3.5f.3
+4 bneo|Neo-soul, lazy|soul hop|0r1.6 1.75s.5 2.5f.9 3.75n.2
+4 bsub|Sub with a pickup|hop sad|0r2.6 2.75r.4 3.25n.6
+4 b808|808, pushed|hop|0r1.4 1.75r.6 2.5r1.3
+4 b808b|808, octave answer|hop dance|0r2.4 2.5r.4 3o.4 3.5r.4
+4 bdrill|Drill slide|hop|0r1.2 1.5r.9 2.5N1.3
+4 bboom|Boom bap|hop soul|0r.9 1.5r.4 2.25f.4 2.75r.9
+4 breggae|Reggae, off the one|reggae|.5r.4 1r.9 2.5f.4 3t.8
+4 bdub|Dub|reggae dance|0r.9 1.5f.4 2r1.4
+4 btumb|Tumbao|latin|0r1.4 1.5f1.4 3N.9
+4 bbossa|Bossa|latin jazz|0r1.4 1.5f.4 2f1.4 3.5r.4
+4 bcount|Root and low fifth|country folk|0r.9 2d.9
+4 bcountrun|Country with a walk-up|country folk blues|0r.9 1d.9 2r.9 3t.4 3.5n.4
+4 bbox|Blues box|blues rock jazz|0r.9 1t.9 2f.9 3s.9
+4 bshuf|Shuffle pairs|blues country|0r.5 .5r.3 1f.5 1.5f.3 2s.5 2.5s.3 3f.5 3.5n.3
+3 wheld2|Root, step into the next|sad pop cine|0r1.9 2n.9
+3 wroot|Oom-pah-pah|folk waltz|0r.9 1f.8 2f.8
+3 wfifth|Root and fifth|pop folk sad|0r1.9 2f.9
+3 wdot|Two against three|pop rock cine|0r1.4 1.5f1.4
+3 wwalk|Walking three|jazz folk|0r.9 1t.9 2f.9
+3 warp|Broken chord|sad folk cine|0r.9 1f.9 2o.9
+6 cpair|Two to the bar, root and fifth|pop folk sad soul|0r1.4 1.5f1.4
+6 cpick|With a pickup|pop sad rock soul|0r1.4 1.5r.9 2.5n.45
+6 croll|Rolling|folk sad rock|0r.45 .5f.45 1o.45 1.5r.45 2f.45 2.5o.45
+6 clong|Long, then a step|sad cine|0r2.4 2.5n.45
+12 dwalk|Slow walk|soul blues jazz|0r1.4 1.5t1.4 3f1.4 4.5s1.4
+12 dpair|Root, then fifth|pop sad soul rock|0r2.9 3f1.4 4.5n1.4
+12 dshuf|Twelve-eight shuffle|blues rock soul|0r.9 1r.4 1.5f.9 2.5f.4 3r.9 4r.4 4.5s.9 5.5n.4
+12 dlong|Long notes|sad cine|0r2.9 3r2.9`;
+BLIB_SRC.trim().split('\n').forEach(l=>{ const m=/^(\d+) (\w+)\|([^|]+)\|([^|]+)\|(.+)$/.exec(l.trim()); if(!m) return; BLIB[m[2]]={meter:G_METER[m[1]],name:m[3],tags:m[4],ns:m[5].split(' ').map(t=>{ const q=/^([\d.]+)([a-zN])([\d.]+)(g)?$/.exec(t); return {x:+q[1],n:q[2],dur:+q[3],soft:!!q[4]}; })}; BASS_LABEL[m[2]]=m[3]; });
+BASS_LABEL.lock='Follows the kick drum';
+/* the bass patterns for this song's metre, for the menus */
+function bassOpts(){ return Object.entries(BASS_LABEL).filter(([k])=>!BLIB[k]||BLIB[k].meter===S.meter); }
+/* what 'Style default' means in this song: a new song picks one line for verses and a busier one for choruses (S.bassPick); older songs have none and keep the style's */
+function bassDef(si){ const own=STYLE_BASS[S.style.id]||'held', P=S.bassPick; if(!P) return own; const s=S.song&&S.song.sections[si==null?S.sel:si], k=s&&/chorus|pre/.test(s.type)?P.c:P.v; return k&&BASS_LABEL[k]&&(!BLIB[k]||BLIB[k].meter===S.meter)?k:own; }
+function bassSuits(){ const T=gSuit(S.style.id), barS=METERS[S.meter].B*60/(S.bpm||90); return Object.keys(BLIB).filter(k=>BLIB[k].meter===S.meter&&BLIB[k].tags.split(' ').some(t=>T.includes(t))&&BLIB[k].ns.length/barS<=5.2); }
+function bassBusy(k){ return BLIB[k]?BLIB[k].ns.length:({held:2,root:4,eighths:8,octave:8,rootfifth:2.4,syncop:4,walk:4,lock:3.5})[k]||3; }
+function bassLock(bar,r,up,B){ const D=S.beats&&S.beats[bar.type||(S.song.sections[bar.si]||{}).type]?drumBar(bar.type||S.song.sections[bar.si].type,bar.b%patBars(bar.type||S.song.sections[bar.si].type)):null, hits=D?(D.pat.kick||[]).map((v,i)=>v?i*.25:-1).filter(x=>x>=0):[]; if(!hits.length) return null; if(hits[0]>0) hits.unshift(0); return hits.map((x,i)=>{ const e=i+1<hits.length?hits[i+1]:B; return {x,dur:Math.min(1.9,Math.max(.2,(e-x)*.92)),m:i&&i===hits.length-1&&hits.length>3?up(7):r,vel:i?.85:1}; }); }
+
+/* ---------- chord rhythms (19 Dec): id, name, what it suits, hits as start:length ---------- */
+const CLIB={}, CLIB_SRC=`
+half|Two to the bar|sad pop folk soul|0:1.9 2:1.9
+breath|Long, then a breath|sad cine folk|0:2.6 3:.8
+early|Early change|sad pop rock soul|0:1.4 1.5:2.4
+ballad|Ballad: long, short, short|sad pop folk|0:1.9 2:.9 3:.9
+latepush|Long, push at the end|pop sad soul synth|0:3.3 3.5:.45
+quarters|Quarters, short|pop rock soul|0:.5 1:.5 2:.5 3:.5
+charleston|Charleston|jazz soul|0:1.2 1.5:.4
+anticip|Jazz push|jazz soul|0:.5 1.5:.4 3.5:.45
+skank|Offbeat skank|reggae dance pop|.5:.3 1.5:.3 2.5:.3 3.5:.3
+chops|Backbeat chops|soul funk reggae hop|1:.3 3:.3
+housep|House piano|dance|0:.4 .75:.4 1.5:.7 2.5:.4 3.25:.6
+houseoff|House offbeats|dance synth|.5:.4 1.5:.4 2.5:.4 3.5:.4
+tres2|Double tresillo|pop dance latin|0:.7 .75:.7 1.5:.45 2:.7 2.75:.7 3.5:.45
+gospel|Gospel pushes|soul blues|0:.9 1:.4 1.5:.4 2:.9 3:.4 3.5:.4
+chug|Rock chug|rock synth|0:.4 .5:.2 .75:.2 1:.4 1.5:.2 1.75:.2 2:.4 2.5:.2 2.75:.2 3:.4 3.5:.2 3.75:.2
+rockhits|Rock hits and holds|rock pop country|0:.45 .5:.45 1.5:2.3
+bossac|Bossa comping|latin jazz|0:.4 1.5:.4 2.5:.9
+funkc|Funk scratches|funk|0:.2 .75:.2 1.5:.2 2.25:.2 3.5:.2
+lofi|Lo-fi, lazy two|hop sad soul|0:1.6 1.75:1.9
+trapc|Sparse stabs|hop|0:.9 2.5:.5
+countryc|Boom-chick|country folk|.5:.35 1:.35 1.5:.35 2.5:.35 3:.35 3.5:.35
+strum2|Strum, island|folk pop|0:.42 1:.42 1.5:.42 2.5:.42 3:.2 3.5:.42
+strum3|Strum, driving|folk country rock pop|0:.42 .5:.2 1:.42 1.5:.42 2:.42 2.5:.2 3:.42 3.5:.42
+pulse8|Pulse, pushed|synth cine pop|0:.45 .5:.45 1:.45 1.5:.95 2.5:.45 3:.45 3.5:.45`;
+CLIB_SRC.trim().split('\n').forEach(l=>{ const [id,name,tags,h]=l.split('|'); CLIB[id]={name,tags,h:h.split(' ').map(t=>t.split(':').map(Number))}; COMPS[id]=name; });
+function compLib(type,mk){ const C=CLIB[type]; if(!C) return null; const M=METERS[mk], B=M.B; if(M.compound) return compPattern('pulse',mk); const out=C.h.filter(([a])=>a<B-1e-6).map(([on,d])=>({on,dur:Math.min(d,B-on-.02),lab:''})); return out.length?out:null; }
+/* a new song's bass lines and chord rhythm, picked from what suits its style. Called with a new style or a new song, never for a song you have open */
+function varietyRoll(st,rnd){ rnd=rnd||Math.random; if(!st) return; const T=gSuit(st.id), pick=L=>L[Math.floor(rnd()*L.length)], own=STYLE_BASS[st.id]||'held', L=bassSuits(); if(S.meter==='4/4') L.push('lock'); L.push(own,own); let a=pick(L), b=pick(L); if(bassBusy(a)>bassBusy(b)) [a,b]=[b,a]; S.bassPick={v:a,c:b};
+  if(S.meter==='4/4'||S.meter==='3/4'){ const C=Object.keys(CLIB).filter(k=>CLIB[k].tags.split(' ').some(t=>T.includes(t))&&CLIB[k].h.length*(S.bpm||90)/240<=5), base=COMPS[st.comp]?st.comp:'pulse'; S.comp=rnd()<.3||!C.length?base:pick(C); } }
+
+/* ---------- melody rhythms (19 Dec): lengths in beats, a minus is a rest. Before this every bar of every melody began on beat 1; these come in late,
+   leave space, and lead into the next bar. The style's own rhythms still weigh more. ---------- */
+const RLIB=[[-1,1,1,1],[-.5,.5,1,2],[-.5,.5,.5,.5,2],[-1,.5,.5,2],[-1.5,.5,1,1],[-.5,1,.5,2],[-2,1,1],[-.5,1.5,2],[-1,1,2],[-1,3],[-2,2],[-.5,.5,1,.5,1.5],[-.5,.5,.5,1,1.5],[-1,1,.5,.5,1],[-1,.5,1,1.5],[-1.5,.5,.5,1.5],[-.5,1,1,1.5],[-2,.5,.5,1],[-.5,.5,.5,.5,1,1],
+ [1,-1,1,1],[1.5,.5,-1,1],[2,-1,.5,.5],[3,-.5,.5],[2,-1.5,.5],[2.5,-.5,.5,.5],[1,-.5,.5,2],[1,-.5,.5,1,1],[.5,.5,-1,1,1],[1.5,-1,.5,1],[1,1,-1,1],[.5,1,-.5,1,1],[2.5,-1,.5],[1.5,1.5,-.5,.5],[1,1,-1.5,.5],
+ [1,.5,1,1.5],[.5,.5,.5,1,1.5],[.5,1,1,1.5],[1.5,1,1.5],[.75,.75,.5,2],[.75,.75,.5,1,1],[.75,.25,1,2],[1.5,.5,.5,1.5],[1,1.5,.5,1],[2,.5,1.5],[2,.5,.5,1],[1,1,.5,1.5],[.5,.5,1,.5,.5,1],[.5,.5,.5,.5,1,1],[1,.5,.5,.5,.5,1],[1,.5,.5,1,1],[1.5,1.5,.5,.5],[.5,1.5,.5,1.5],[.5,1.5,1,1],[1,3],[.5,3.5],[.75,.75,1.5,1],[.5,.5,1.5,1.5],[1,2,1],[1.5,2.5],[2.5,1.5]];
+const RLIB3=[[-1,1,1],[-.5,.5,1,1],[-.5,.5,2],[-1,2],[-1.5,.5,1],[2,-.5,.5],[1,-.5,.5,1],[1.5,1.5],[1,1.5,.5],[.5,1.5,1],[.5,.5,.5,.5,1],[2.5,.5],[-.5,1,1.5],[1.5,-.5,.5,.5]];
+const RLIB6=[[-.5,.5,.5,1.5],[-1,.5,1.5],[-.5,1,1.5],[-1.5,1.5],[1.5,-.5,.5,.5],[2.5,.5],[1.5,.5,1],[.5,1,.5,1],[1,.5,.5,.5,.5],[2,-.5,.5],[1.5,-1,.5]];
+const R_N=r=>r.reduce((a,x)=>a+(x>0?1:0),0);
+function rhythmLib(){ return S.meter==='4/4'?RLIB:S.meter==='3/4'?RLIB3:S.meter==='6/8'?RLIB6:[]; }
+
 /* micro-timing in seconds (+ = behind the beat), velocity jitter, ghost-note density, hat accent depth */
 const STYLE_FEEL={
   sadcore:{kick:0,snare:.014,hat:.006,jit:.005,vj:.10,ghost:0,acc:.25},
@@ -8915,15 +9203,18 @@ function occurrenceOf(i){ while(i>0&&secCont(i)) i--; const t=S.song.sections[i]
 
 /* 3. bass lines per style */
 function dropTrim(ns,bar){ const DF=typeof dropFrom==='function'?dropFrom(bar):null; if(DF==null) return ns; return ns.filter(n=>n.x<DF-1e-6).map(n=>({...n,dur:Math.min(n.dur,DF-n.x)})); }
-function bassStyle(){ const p=S.perf&&S.perf.bass||'style'; return p==='style'?(STYLE_BASS[S.style.id]||'held'):p; }
+function bassStyle(si){ const p=S.perf&&S.perf.bass||'style'; return p==='style'?bassDef(si):p; }
 function bassNotes(bar){ if(S.bassOwn){ const own=S.bassOwn[secKey(bar.si)]; if(own){ const B=METERS[S.meter].B; return own.filter(n=>n.start>=bar.b*B-1e-6&&n.start<(bar.b+1)*B-1e-6).map(n=>({x:n.start-bar.b*B,dur:n.dur,m:n.m,vel:n.vel!=null?n.vel:.9})); } } return bassGen(bar); }
 function bassGen(bar){
   const c=bar.ch; if(!c||c.rest||c.bass==null) return [];
-  const M=METERS[S.meter], B=M.B, r=c.bass, kind=S.energyOn&&energyOf(bar.si)<.33?'held':bassStyle(), nx=bar.nextCh&&!bar.nextCh.rest?bar.nextCh.bass:null, four=B===4&&!M.compound;
+  const M=METERS[S.meter], B=M.B, r=c.bass, kind=S.energyOn&&energyOf(bar.si)<.33?'held':bassStyle(bar.si), nx=bar.nextCh&&!bar.nextCh.rest?bar.nextCh.bass:null, four=B===4&&!M.compound;
   const held=()=>M.strong.map((x,k)=>{ const e=k+1<M.strong.length?M.strong[k+1]:B; return {x,dur:(e-x)*.92,m:r,vel:k===0?1:.9}; });
-  if(kind==='held'||!four&&kind!=='root') return held();
+  const lib=BLIB[kind]&&BLIB[kind].meter===S.meter?BLIB[kind]:null;
+  if(kind==='held'||!four&&kind!=='root'&&!lib&&kind!=='lock') return held();
   const pcs=c.pcs||[], rp=mod(r,12), has=iv=>pcs.includes(mod(rp+iv,12)), third=has(3)?3:has(4)?4:has(2)?2:has(5)?5:7, fifth=has(7)?7:has(6)?6:has(8)?8:7;
   const up=iv=>{ const m=r+iv; return m>55?m-12:m; };
+  if(kind==='lock') return bassLock(bar,r,()=>up(fifth),B)||held();
+  if(lib){ const sev=has(10)?10:has(11)?11:has(9)?9:fifth, to=nx!=null?nx:r, N=to-r>7?to-12:r-to>7?to+12:to, low=r+fifth-12; return lib.ns.map((n,i)=>({x:n.x,dur:n.dur,m:n.n==='r'?r:n.n==='o'?r+12:n.n==='f'?up(fifth):n.n==='d'?(low>=33?low:r+fifth):n.n==='t'?up(third):n.n==='s'?up(sev):n.n==='N'?N:(N===r?up(fifth):N+(N>r?-1:1)),vel:n.soft?.45:i===0?1:near(n.x%1,0)?.88:.78})); }
   if(kind==='root'){ const out=[]; for(let x=0;x<B;x++) out.push({x,dur:.86,m:r,vel:x===0?1:.82}); return out; }
   if(kind==='eighths'){ const out=[]; for(let x=0;x<B;x+=.5) out.push({x,dur:.42,m:(bar.last&&x===B-.5&&nx!=null)?up(fifth):r,vel:near(x%1,0)?.95:.72}); return out; }
   if(kind==='octave'){ const out=[]; for(let x=0;x<B;x+=.5) out.push({x,dur:.36,m:near(x%1,.5)?r+12:r,vel:near(x%1,.5)?.8:1}); return out; }
@@ -8955,9 +9246,21 @@ const FILLS=[
  {id:'stop',name:'Stop',fl:'rock dance light ballad hop',sz:[-1,2,3],rows:['snare'],noKick:1,keep:['hat'],make:L=>[{r:'kick',k:0,v:2,m:.8},{r:'snare',k:L-1,v:2,m:.9}]},
  {id:'unison',name:'Kick and snare together',fl:'rock',sz:[2,3],rows:['snare','kick'],make:L=>fRamp(L,2,(k,p)=>[{r:'snare',k,m:.7+.4*p},{r:'kick',k,m:.7+.3*p}])},
  {id:'trip',name:'Triplet roll',fl:'light ballad rock',sz:[1,2],rows:['snare'],make:L=>fRamp(L,4,(k,p)=>[0,1/3,2/3].map((dx,j)=>({r:k>=L-4&&j===2?'tomL':'snare',k,dx,m:.55+.5*p})))},
+ {id:'tomfour',name:'Toms, one a beat',fl:'rock ballad light',sz:[3],rows:[],make:L=>fRamp(L,4,(k,p)=>[{r:['tomH','tomH','tomM','tomL'][Math.min(3,k/4)],k,m:.7+.35*p},{r:['tomH','tomM','tomL','tomL'][Math.min(3,k/4)],k:Math.min(L-1,k+2),m:.6+.35*p}])},
+ {id:'kst',name:'Kick, snare, tom',fl:'rock hop',sz:[1,2],rows:['snare','kick'],make:L=>fRamp(L,1,(k,p)=>[{r:['snare','tomL','kick'][k%3],k,m:.65+.4*p}])},
+ {id:'herta',name:'Fast four into the one',fl:'rock hop light',sz:[1],rows:['snare'],make:L=>[{r:'snare',k:0,m:.75},{r:'snare',k:1,m:.7},{r:'snare',k:1,dx:.125,m:.6},{r:'tomH',k:Math.max(2,L-2),m:.9},{r:'tomL',k:L-1,m:1}]},
+ {id:'accents',name:'Roll with accents',fl:'rock light',sz:[2,3],rows:['snare'],make:L=>fRamp(L,1,(k,p)=>[{r:'snare',k,v:k%3===0?2:1,m:k%3===0?.8+.3*p:.4+.25*p}])},
+ {id:'push3',name:'Three-three-two hits',fl:'rock dance hop',sz:[2,3],rows:['snare','kick'],make:L=>fRamp(L,1,(k,p)=>[0,3,6].includes(k%8)?[{r:'snare',k,v:2,m:.75+.3*p},{r:'kick',k,m:.8}]:[])},
+ {id:'flams',name:'Two big hits',fl:'ballad light',sz:[1,2],rows:['snare'],make:L=>[{r:'snare',k:Math.max(0,L-4),m:.8},{r:'tomL',k:Math.max(0,L-4),dx:.04,m:.7},{r:'snare',k:L-2,v:2,m:.95},{r:'tomL',k:L-2,dx:.04,m:.85}]},
+ {id:'tresroll',name:'Triplet hat roll',fl:'hop',sz:[.5,1,2],rows:['hat'],make:L=>fRamp(L,2,(k,p)=>[0,1/6,1/3].map(dx=>({r:'hat',k,dx,m:.35+.4*p})))},
+ {id:'snaretrap',name:'Snare stutter',fl:'hop dance',sz:[1,2],rows:['snare'],make:L=>fRamp(L,1,(k,p)=>k<L/2?(k%2?[]:[{r:'snare',k,m:.45}]):[{r:'snare',k,m:.5+.4*p},{r:'snare',k,dx:.125,m:.4+.4*p}])},
+ {id:'kickout4',name:'Kick roll',fl:'dance hop',sz:[1,2],rows:['kick'],make:L=>fRamp(L,1,(k,p)=>[{r:'kick',k,m:.5+.4*p}])},
+ {id:'clapup',name:'Claps, doubling up',fl:'dance',sz:[2,3],rows:['clap'],make:L=>fRamp(L,1,(k,p)=>(k<L/2?k%4===0:k<L*.75?k%2===0:true)?[{r:'clap',k,m:.5+.5*p}]:[])},
+ {id:'hatlift',name:'Hats open up',fl:'light ballad rock dance',sz:[.5,1],rows:['hat','open'],make:L=>[{r:'hat',k:0,m:.7},{r:'open',k:L-1,m:1}]},
+ {id:'tomsoft',name:'Soft toms',fl:'ballad light',sz:[.5,1,-1],rows:[],make:L=>[{r:'tomM',k:Math.max(0,L-3),m:.5},{r:'tomL',k:L-1,m:.65}]},
  {id:'choke',name:'Crash and stop',fl:'rock dance light ballad hop',sz:[-1],rows:['crash'],noKick:1,keep:[],make:L=>[{r:'crash',k:0,v:2,m:.8}]},
 ];
-function fillFlav(){ const g=S.groove, c=GCLS[g]; if(['trap','halfTrap','halfHop','boombap'].includes(g)) return 'hop'; return c==='four'?'dance':c==='half'?'ballad':c==='straight'?'rock':'light'; }
+function fillFlav(){ const g=S.groove, c=GCLS[g]; if(['trap','halfTrap','halfHop','boombap'].includes(g)||/^(bap|trap|neo|west|phonk|drill|cloud)/.test(g)) return 'hop'; return c==='four'?'dance':c==='half'?'ballad':c==='straight'?'rock':'light'; }
 /* each bar's fill is worked out once per version of the song, so 'the fill before' is the one that really played */
 const FILLC={sig:'',m:new Map()};
 function fillSig(){ return [S.seed,S.moveSalt,S.groove,S.fill,perfOn('human'),S.meter,S.energyOn,ROWS.join(),S.song.sections.map(x=>x.type+x.bars+':'+(x.energy==null?'':x.energy)+(x.name||'')).join('|')].join(';'); }
@@ -9015,7 +9318,7 @@ function chordPerfKind(){ const s=S.parts.chords.sound||''; if(s==='i:nylon'||s=
 function perfUI(){ const box=$('#perfBox'); if(!box) return; const P=S.perf;
   box.innerHTML=`<h3 class="mix-h">Performance</h3><p class="muted" style="font-size:.84rem;max-width:74ch">How the parts are <em>played</em>, not what they are. These change every render and the MIDI export.</p>
   <div class="perf-grid">
-    <label class="perf-row"><span>Bass line</span><select id="perfBass">${Object.entries(BASS_LABEL).map(([k,v])=>`<option value="${k}"${P.bass===k?' selected':''}>${v}${k==='style'?' ('+BASS_LABEL[STYLE_BASS[S.style.id]||'held']+')':''}</option>`).join('')}</select></label>
+    <label class="perf-row"><span>Bass line</span><select id="perfBass">${bassOpts().map(([k,v])=>`<option value="${k}"${P.bass===k?' selected':''}>${v}${k==='style'?' ('+BASS_LABEL[bassDef()]+')':''}</option>`).join('')}</select></label>
     <label class="perf-row"><input type="checkbox" id="perfVoice"${P.voice?' checked':''}> <span>Voice-led chords <small class="muted">each chord moves to the nearest notes of the next</small></span></label>
     <label class="perf-row"><input type="checkbox" id="perfHuman"${P.human?' checked':''}> <span>Human drummer <small class="muted">${esc(feelText())}</small></span></label>
     <label class="perf-row"><input type="checkbox" id="perfVary"${P.vary?' checked':''}> <span>Vary repeated sections <small class="muted">anticipations and neighbour notes on 2nd+ choruses, shown in the roll</small></span></label>
@@ -9460,7 +9763,7 @@ function matHasChords(m){ return m.chords.some(c=>!c.rest); }
 function fillState(){ const sec=S.song.sections[S.sel], m=matOf(sec), pat=(S.beats||{})[sec.type]||{}, own=S.bassOwn&&S.bassOwn[secKey(S.sel)];
   return {melody:melOf(m).length>0, chords:matHasChords(m), bass:matHasChords(m)||!!(own&&own.length), drums:ROWS.some(r=>(pat[r]||[]).some(v=>v))}; }
 /* chords under a melody: each bar takes the scale chord that holds the most of its notes (longer and on-the-beat notes count more), nudged toward moves the style likes */
-function harmonize(m,seed){ const B=METERS[S.meter].B, bl=m.blockBars, r=mulberry(seed), out=[]; if(!melOf(m).length){ rnd=mulberry(seed); const loop=genLoop(m.type||'verse'); return Array.from({length:bl},(_,b)=>makeChord(loop[b%4])); }
+function harmonize(m,seed){ const B=METERS[S.meter].B, bl=m.blockBars, r=mulberry(seed), out=[]; if(!melOf(m).length){ rnd=mulberry(seed); if(!teachOn()){ const ty=String(m.type||'verse').split('~')[0], P=chordPlan(/verse|pre|chorus|bridge/.test(ty)?ty:'verse',bl); return P.codes.map(c=>typeof c==='number'?makeChord(c):chordOf(c)); } const loop=genLoop(m.type||'verse'); return Array.from({length:bl},(_,b)=>makeChord(loop[b%4])); }
   let prev=null; for(let b=0;b<bl;b++){ const ns=m.melody.filter(n=>n.start<(b+1)*B-1e-6&&n.start+n.dur>b*B+1e-6); let best=0,bs=-1e9; for(let d=0;d<7;d++){ const c=makeChord(d); let sc=0; ns.forEach(n=>{ const st=Math.max(n.start,b*B), len=Math.min(n.start+n.dur,(b+1)*B)-st, x=st-b*B, w=Math.max(.1,len)*(near(x,0)?2:near(x%1,0)?1.3:1); sc+=c.pcs.includes(mod(n.m,12))?w:-.7*w; });
       if(prev!=null){ const row=S.matrix[prev], sum=row.reduce((a,q)=>a+q,0); sc+=(sum?row[d]/sum:0)*1.5; if(d===prev) sc-=.4; } else if(d===0) sc+=.6; if(!ns.length&&prev!=null&&d===prev) sc+=.5; sc+=r()*1.1; if(sc>bs){ bs=sc; best=d; } }
     out.push(makeChord(best)); prev=best; } return out; }
@@ -9469,7 +9772,7 @@ function fillWrite(part,scope,seed){ const keys=fillMats(scope), B=METERS[S.mete
   if(part==='chords') keys.forEach((k,i)=>{ const m=S.song.mats[k]; m.chords=harmonize(m,seed+i*101); m.loop=m.chords.slice(0,4).map(c=>c.d); });
   if(part==='melody') keys.forEach((k,i)=>{ const m=S.song.mats[k], ch=matHasChords(m)?m.chords:harmonize({...m,melody:[]},seed+i*101); rnd=mulberry(seed+i*7); const o={...mo(m.type||'verse')}; delete o.none; m.melody=bestMelody(ch,o,m.type||'verse',null); melMark([k]); });
   if(part==='drums'){ const G=Object.keys(GROOVES[S.meter]), mine=STYLE_GROOVE[S.style.id], g=FILL.tries===0&&G.includes(mine)?mine:G[(G.indexOf(S.groove)+1+Math.floor(mulberry(seed)()*(G.length-1)))%G.length], was=JSON.parse(JSON.stringify(S.beats||{})), types=new Set(fillSecs(keys).map(i=>S.song.sections[i].type)); const g0=S.groove; buildBeats(g); Object.keys(S.beats).forEach(t=>{ if(!types.has(t)&&was[t]) S.beats[t]=was[t]; }); if(scope!=='all') S.groove=g0; }
-  if(part==='bass'){ S.perf=S.perf||{}; S.parts.bass.on=true; S.bassOwn=S.bassOwn||{}; const cur=bassStyle(), kinds=FILL_BASS.map(k=>k==='style'?(STYLE_BASS[S.style.id]||'held'):k).filter((k,i,a)=>a.indexOf(k)===i), order=[...kinds.filter(k=>k!==cur),cur], kind=order[FILL.tries%order.length];
+  if(part==='bass'){ S.perf=S.perf||{}; S.parts.bass.on=true; S.bassOwn=S.bassOwn||{}; const cur=bassStyle(), SU=teachOn()?[]:bassSuits(), kinds=[...FILL_BASS.slice(0,2),...SU,...FILL_BASS.slice(2)].map(k=>k==='style'?bassDef():k).filter((k,i,a)=>a.indexOf(k)===i), order=[...kinds.filter(k=>k!==cur),cur], kind=order[FILL.tries%order.length];
     if(FILL.scope==='all'){ S.perf.bass=kind; fillSecs(keys).forEach(si=>delete S.bassOwn[secKey(si)]); }
     const was=S.perf.bass; S.perf.bass=kind;
     fillSecs(keys).forEach(si=>{ const m=matOf(S.song.sections[si]); if(FILL.scope==='all'&&matHasChords(m)) return; delete S.bassOwn[secKey(si)]; const v=sectionView(si), ch=matHasChords(m)?v.chords:harmonize(m,seed+si), sec=S.song.sections[si], L=[]; for(let b=0;b<sec.bars;b++){ const c=ch[b%ch.length]; bassGen({si,b,ch:c,nextCh:ch[(b+1)%ch.length],last:b===sec.bars-1,type:sec.type}).forEach(n=>L.push({start:b*B+n.x,dur:n.dur,m:n.m,vel:n.vel})); } S.bassOwn[secKey(si)]=L; });
@@ -10266,7 +10569,7 @@ function initDaw(){ initDawDrag(); renderSongDrag(); renderMout();
 
 /* ---------- bass roll: see (and hear) the bass line under the melody ---------- */
 var BRC={key:null,notes:[],rects:[]};
-function bassRollNotes(){ const key=S.sel+'|'+(S.perf&&S.perf.bass)+'|'+S.meter; if(BRC.key===key) return BRC.notes; const B=METERS[S.meter].B, out=[];
+function bassRollNotes(){ const key=S.sel+'|'+(S.perf&&S.perf.bass)+'|'+JSON.stringify(S.bassPick||0)+(bassStyle()==='lock'?JSON.stringify((S.beats||{})[S.song.sections[S.sel].type]&&S.beats[S.song.sections[S.sel].type].kick):'')+'|'+S.meter; if(BRC.key===key) return BRC.notes; const B=METERS[S.meter].B, out=[];
   barList('section').forEach(bar=>{ dropTrim(bassNotes(bar),bar).forEach(n=>out.push({m:n.m,start:bar.b*B+swingT(n.x),end:bar.b*B+swingT(n.x+n.dur),vel:n.vel,b:bar.b})); }); BRC.key=key; BRC.notes=out; return out; }
 function renderBassRoll(beatPos){ const cv=$('#bassRoll'); if(!cv||!S.piece) return; const s=sizeCanvas(cv); if(!s) return; const {g,W,H}=s, B=METERS[S.meter].B, TB=S.piece.bars*B, X=b=>b/TB*W, ns=bassRollNotes(), col=partColor('bass');
   g.clearRect(0,0,W,H); const ms=ns.map(n=>n.m), lo=(ms.length?Math.min(...ms):36)-2, hi=(ms.length?Math.max(...ms):48)+2, top=6, rh=(H-top-6)/(hi-lo+1), Y=m=>top+(hi-m)*rh;
@@ -10279,7 +10582,7 @@ function renderBassRoll(beatPos){ const cv=$('#bassRoll'); if(!cv||!S.piece) ret
   if(beatPos!=null){ g.globalAlpha=1; g.strokeStyle=css('--ratio'); g.beginPath(); g.moveTo(X(beatPos)+.5,0); g.lineTo(X(beatPos)+.5,H); g.stroke(); }
   g.globalAlpha=1; if(beatPos==null) bassInfo(ns); }
 function bassInfo(ns){ const el=$('#bassInfo'); if(!el) return; const st=bassStyle(); el.textContent=!S.parts.bass.on?'The bass is switched off (Sounds panel).':`${BASS_LABEL[st]||st} · ${ns.length} notes · ${ns.length?noteName(Math.min(...ns.map(n=>n.m)))+'–'+noteName(Math.max(...ns.map(n=>n.m))):''} · follows the chords; click a note to hear it`;
-  const sel=$('#bassPat'); if(sel&&document.activeElement!==sel){ sel.innerHTML=Object.entries(BASS_LABEL).map(([k,v])=>`<option value="${k}"${(S.perf.bass||'style')===k?' selected':''}>${v}${k==='style'?' ('+(BASS_LABEL[STYLE_BASS[S.style.id]||'held'])+')':''}</option>`).join(''); } }
+  const sel=$('#bassPat'); if(sel&&document.activeElement!==sel){ sel.innerHTML=bassOpts().map(([k,v])=>`<option value="${k}"${(S.perf.bass||'style')===k?' selected':''}>${v}${k==='style'?' ('+(BASS_LABEL[bassDef()])+')':''}</option>`).join(''); } }
 function initBassRoll(){ const cv=$('#bassRoll'); cv.addEventListener('pointerdown',e=>{ const r=cv.getBoundingClientRect(), x=e.clientX-r.left, y=e.clientY-r.top, q=BRC.rects.find(q=>x>=q.x&&x<=q.x+q.w&&y>=q.y-2&&y<=q.y+q.h+2); if(!q||S.playing) return; ensureAudio(); if(!master) master=newMaster('song'); playPart('bass',q.n.m,ac.currentTime+.01,.5,1,{}); });
   $('#bassPat').onchange=e=>{ S.perf.bass=e.target.value; invalidateViews(); S.piece=sectionView(S.sel); if(!S.playing) renderRoll(); if(typeof perfUI==='function') perfUI(); toast('Bass pattern: '+BASS_LABEL[e.target.value]); }; }
 /* ---------- native bridge: active only inside the Semitone desktop app / DAW plugin (JUCE web view) ---------- */
@@ -11065,7 +11368,7 @@ function partBarRender(){ const b=$('#partBar'), lp=$('#layPart'), p=rollPart();
   const q=p||(S.editLayer==='chords'?'chords':'lead'), nm=trName(q)||q, x=rollX(), secs=S.song.sections; b.hidden=false;
   const dice=x&&x.linkTo?'<button class="btn xs" data-xp="unlink" title="Unlink: give it its own notes">Unlink</button>':`<button class="btn xs rb-dice" data-rb="take" title="Another take of ${esc(nm)} in ${esc(secs[S.sel].name)}: Semitone writes it again" aria-label="Another take of ${esc(nm)}"><svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><rect x="1.5" y="1.5" width="13" height="13" rx="3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="5" cy="5" r="1.25" fill="currentColor"/><circle cx="11" cy="5" r="1.25" fill="currentColor"/><circle cx="8" cy="8" r="1.25" fill="currentColor"/><circle cx="5" cy="11" r="1.25" fill="currentColor"/><circle cx="11" cy="11" r="1.25" fill="currentColor"/></svg></button>`;
   let extra=''; if(q==='drums') extra=drumBarHTML();
-  else if(q==='bass'&&!x){ const own=!!(S.bassOwn||{})[secKey(S.sel)]; extra=own?`<button class="btn xs" data-pb="follow" title="Your notes in ${esc(secs[S.sel].name)}">Follow the chords again</button>`:`<label class="inline-sel" title="Follows the chords until you change a note here"><span class="label">Pattern</span><select id="pbPat" aria-label="Bass pattern">${Object.entries(BASS_LABEL).map(([k,v])=>`<option value="${k}"${(S.perf.bass||'style')===k?' selected':''}>${v}</option>`).join('')}</select></label>`; }
+  else if(q==='bass'&&!x){ const own=!!(S.bassOwn||{})[secKey(S.sel)]; extra=own?`<button class="btn xs" data-pb="follow" title="Your notes in ${esc(secs[S.sel].name)}">Follow the chords again</button>`:`<label class="inline-sel" title="Follows the chords until you change a note here"><span class="label">Pattern</span><select id="pbPat" aria-label="Bass pattern">${bassOpts().map(([k,v])=>`<option value="${k}"${(S.perf.bass||'style')===k?' selected':''}>${v}</option>`).join('')}</select></label>`; }
   else if(x&&x.pair) extra=`<label class="inline-sel" title="The style for the ${x.role==='pianoL'?'left':'right'} hand only. The other hand keeps its own."><span class="label">${x.role==='pianoL'?'Left hand':'Right hand'}</span><select id="pbPiano" aria-label="Piano style for the ${x.role==='pianoL'?'left':'right'} hand"><option value="">Fits the song${x.variant?'':` (${esc(PN_STYLES[pnAuto()])})`}</option>${Object.entries(PN_STYLES).map(([k,v])=>`<option value="${k}"${x.variant===k?' selected':''}>${esc(v)}</option>`).join('')}</select></label>${(()=>{ const o=xList().find(q=>q.pair===x.pair&&q.id!==x.id); return o&&(o.variant||'')!==(x.variant||'')?`<button type="button" class="btn xs" id="pbPianoBoth" title="Give the other hand this style too">Both hands</button>`:''; })()}`;
   const on=i=>x?(!x.sections||x.sections.includes(i)):!(S.secMute&&S.secMute[q]&&S.secMute[q][i]);
   const plays=`<button type="button" class="btn xs rb-plays-c" data-rbplays title="Which sections ${esc(nm)} plays in">Plays in ▾</button><span class="rb-plays"><span class="label rb-pl">Plays in</span>${secs.map((s,i)=>`<button class="btn xs tog" ${x?`data-xsec="${i}"`:`data-rbsec="${i}"`} aria-pressed="${on(i)}" title="${on(i)?`${esc(nm)} plays in ${esc(s.name)}: click to leave it out`:`${esc(nm)} is left out of ${esc(s.name)}: click to bring it back`}">${esc(s.name)}</button>`).join('')}</span>`;
@@ -12754,6 +13057,7 @@ const SET_STRUCT=[['loop','Single idea'],['radio','Verse–chorus'],['prechorus'
 const SET_MODEFEEL={ionian:'bright',aeolian:'sad',dorian:'hopeful minor',phrygian:'dark',lydian:'dreamy',mixolydian:'bluesy',harmonic:'dramatic',locrian:'unstable'};
 const SET_MINOR=new Set(['aeolian','dorian','phrygian','harmonic','locrian','minpent']);
 const SET_COMP_HITS={sustain:[[0,8]],pulse:[[0,1.7],[2,1.7],[4,1.7],[6,1.7]],eighths:[0,1,2,3,4,5,6,7].map(i=>[i,.8]),push:[[0,2.6],[3,2.6],[6,1.8]],stabs:[[.5,.35],[2.5,.35],[3.5,.35],[6,.35]],strum:[[0,.5],[1.5,.35],[2,.5],[3,.35],[4,.5],[6,.5]]};
+Object.entries(CLIB).forEach(([k,c])=>{ SET_COMP_HITS[k]=c.h.map(([a,d])=>[a*2,Math.max(.35,d*1.8)]); });
 function setSecKind(s){ if(!s) return 'verse'; if(s.type==='intro'||s.type==='outro') return 'intro'; if(s.type==='chorus'&&/hook|refrain/i.test(s.name||'')) return 'refrain'; return s.type==='bridge'?'bridge':s.type==='pre'?'pre':s.type==='chorus'?'chorus':'verse'; }
 function setBlocks(list){ const tot=list.reduce((a,x)=>a+x[1],0)||1; return `<span class="ss-blocks" aria-hidden="true">${list.map(x=>`<i style="flex:${x[1]/tot};background:var(--st-section-colors-${setSecKind({type:x[0],name:x[2]})})"></i>`).join('')}</span>`; }
 function setTpl(id){ const t=TEMPLATES.find(x=>x[0]===id); return t&&t[2]; }
@@ -12816,7 +13120,7 @@ function setPerfHTML(){ const P=S.perf||{}, pk=chordPerfKind(); return setCard('
   ${setSw('voice',P.voice,'Voice-led chords','each chord moves to the nearest notes')}${setSw('human',P.human,'Human drummer',esc(feelText()))}
   ${setSw('vary',P.vary,'Vary repeats','small changes on later choruses')}${setSw('sevenths',S.sevenths,'Seventh chords','adds 7ths to the loop')}
   ${setSw('pedal',pk==='pedal','Sustain pedal',pk==='pedal'?'piano chords ring into the next':pk==='strum'?'guitar chords are strummed instead':'comes with a piano chord sound',' disabled')}
-  <label class="ss-sw ss-bass"><span class="ss-tg on" aria-hidden="true"></span><span><b>Bass: ${esc(BASS_LABEL[(P.bass==='style'||!P.bass)?(STYLE_BASS[S.style.id]||'held'):P.bass]||'')}</b><select data-setbass aria-label="Bass pattern">${Object.entries(BASS_LABEL).map(([k,v])=>`<option value="${k}"${(P.bass||'style')===k?' selected':''}>${v}</option>`).join('')}</select></span></label></div>`); }
+  <label class="ss-sw ss-bass"><span class="ss-tg on" aria-hidden="true"></span><span><b>Bass: ${esc(BASS_LABEL[(P.bass==='style'||!P.bass)?bassDef():P.bass]||'')}</b><select data-setbass aria-label="Bass pattern">${bassOpts().map(([k,v])=>`<option value="${k}"${(P.bass||'style')===k?' selected':''}>${v}</option>`).join('')}</select></span></label></div>`); }
 function setEnergyHTML(){ const secs=S.song.sections, tot=secs.reduce((a,s)=>a+s.bars,0)||1, W=600, Hh=110; let x=0; const pts=[], pk=[], peaks=[];
   secs.forEach((s,i)=>{ const w=s.bars/tot*W, m=(sectionView(i).melody||[]).map(n=>n.m), top=m.length?Math.max(...m):null; peaks.push({type:s.type,top}); pts.push([x+w/2,Hh-10-energyOf(i)*(Hh-24)]); pk.push(top); x+=w; });
   const all=pk.filter(v=>v!=null), lo=Math.min(...all,60), hi=Math.max(...all,72), py=v=>Hh-10-(v-lo)/Math.max(1,hi-lo)*(Hh-24);
@@ -15873,6 +16177,7 @@ const ACTS=[
  // Song
  {group:'Song',label:'Key change for this section…',name:()=>S.song&&S.song.sections[S.sel]?`Key change for ${S.song.sections[S.sel].name}…`:'Key change for this section…',run:()=>{ cmdShowCompose(); secKeyAsk(S.sel,document.querySelector(`#timeline .sec[data-i="${S.sel}"]`)); },words:'modulate modulation key change lift transpose section new key'},
  {group:'Song',label:'Rename this section…',name:()=>S.song&&S.song.sections[S.sel]?`Rename ${S.song.sections[S.sel].name}…`:'Rename this section…',run:()=>{ cmdShowCompose(); secRenameAsk(S.sel); },words:'rename section name call'},
+ {group:'Song',label:'Drum kit from my samples…',run:()=>{ cmdShowCompose(); shellDock('beat'); kitOpen(); },words:'splice samples drum kit kick snare hat folder library sounds'},
  {group:'Song',label:'Producer pass',run:()=>actClick('#passBtn',()=>{ if(TL.d) passOpen(); }),words:'producer pass production arrange'},
  {group:'Song',label:'Song doctor',run:()=>{ cmdShowCompose(); shellDock('doctor'); },words:'doctor check a&r feedback problems',old:['Open Song doctor','A&R check']},
  {group:'Song',label:'Review the song',run:()=>reviewShow(),words:'review listen notes feedback'},
@@ -16123,7 +16428,7 @@ function rollCtxItems(){ return [['Paste',()=>actRun('Paste'),0,kb('mod+v')],['S
 function rulMenu(x,y){ const q=rulAt(x); if(!q) return; const sec=S.song.sections[q.si], B=METERS[S.meter].B, bar=sec.startBar+Math.min(sec.bars-1,Math.floor(q.beat/B)), say=L=>toast(`Loop: bars ${L.a+1} to ${L.b}. Space plays it round and round.`);
   ctxOpen(x,y,[['Play from here',()=>rulSeek(x,true)],['Move the playhead here',()=>rulSeek(x,false)],'-',[`Set loop: bar ${bar+1}`,()=>{ lselSet(bar,bar+1); say(S.loopSel); }],[`Set loop: ${sec.name}`,()=>{ lselSet(sec.startBar,sec.startBar+sec.bars); say(S.loopSel); }],...(S.loopSel?[['Clear the loop',()=>lselClear()]]:[])]); }
 /* Esc: the top-most page or window closes; a pop-over on top closes itself first */
-const ESC_POPS=['#lsPop','#ctxMenu','#recipePop','#tagView','#lenEd','#arpPop','.cl-menu','#autAddPop','#pcWin','#drumPop','#rtMap'];
+const ESC_POPS=['#kitPop','#lsPop','#ctxMenu','#recipePop','#tagView','#lenEd','#arpPop','.cl-menu','#autAddPop','#pcWin','#drumPop','#rtMap'];
 function escSeen(q){ const e=document.querySelector(q); return !!e&&!e.hidden&&e.getClientRects().length>0; }
 function escClick(id){ const b=$('#'+id); if(b) b.click(); }
 const ESC_PAGES=[
@@ -18051,6 +18356,64 @@ function secKeySet(si,iv){ const sc=S.song.sections[si]; if(!sc) return; const k
   H.restoring=true; try{ applyProject(d); } finally{ H.restoring=false; H.reset=false; } if(was) play(was); const s2=S.song.sections[si], nm=secKeyName(si); H.quietUntil=0; H.nextLabel=iv?`${s2.name} in ${nm}`:`${s2.name} back in the song key`; histCheck(true); renderAll();
   toast(iv?`${s2.name} is now in ${nm}${shared?' (only this one: it has its own chords and melody now)':''}. Every part came with it.`:`${s2.name} is back in ${nm}.`); }
 
+/* ---------- drum kits from your own sample folder (19 Dec, Jamie: "it should even be able to reach into splice library and use drum samples").
+   You choose the folder once; kitScan keeps a copy of its drum one-shots (never loops, effects or long files) in the page's own storage, with what each
+   one is, the words in its file and pack names, how bright and how long it is. kitMake picks a kit that suits the style, leaning towards one pack.
+   A picked sample goes into the song like one you loaded yourself (S.drumSmp, loopStore), levelled to sit where Semitone's own drum sat, so the song
+   opens anywhere. Nothing in your folder is changed, and nothing is uploaded. ---------- */
+const KIT={list:null,db:'semitone_kits',busy:null,lock:{},turn:0,ROWS:['kick','snare','clap','hat','open','rim','crash']};
+const KIT_LV={kick:.52,snare:.2,clap:.1,hat:.058,open:.09,rim:.1,crash:.115,ride:.07}, KIT_MAX={kick:2.5,snare:2.5,clap:2,hat:.9,open:2.5,rim:1.2,crash:7,ride:5};
+const KIT_WORDS={pop:'pop clean modern bright tight punch sweet acoustic',sad:'soft warm lofi dusty vinyl deep cinematic pop round slow dark brush roomy',rock:'rock live metal acoustic room garage indie drummer raw big stomp',indie:'indie live dusty vintage',folk:'acoustic folk organic live wood western brush soft',country:'western acoustic country live wood',hop:'trap hip hop hiphop lofi drill rap carti detroit boom berserk flint dusty 808',dance:'house techno electro disco berlin club 909 dance bassline garage edm rave deep',synth:'80 80s eighties gated analog synth retro linn non lin 606 707 machine lexicon',soul:'soul rnb neo vintage warm motown dusty lovesick nightism',funk:'funk disco vintage tight live dry',jazz:'jazz brush live acoustic dry soft ride',blues:'live acoustic vintage raw room',cine:'cinematic epic deep big low noir gothic dark boom',latin:'dembow dancehall reggaeton latin afro caribbean',reggae:'dancehall reggae dub'};
+function kitKind(path){ const P=String(path).replace(/\\/g,'/').split('/'), file=P.pop().replace(/\.[^.]+$/,''), norm=x=>' '+x.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[^a-z0-9#&]+/g,' ').replace(/(\d)([a-z])/g,'$1 $2').replace(/([a-z])(\d)/g,'$1 $2').trim()+' ', f=norm(file), dirs=P.slice(-5).map(norm), all=dirs.join('|')+f;
+  if(/ loops?\b|loops? |toploop|songstarter| stems? |construction| fills? /.test(all.replace(/ one shots?/g,''))||/ \d{2,3} bpm | bpm \d{2,3} /.test(f)) return null;
+  if(/ (fx|sfx|impacts?|risers?|sweeps?|downlifters?|uplifters?|reversed?|rev|glass|textures?|ambien\w*|foley|vocals?|vox|bass|synths?|atom|atomic) /.test(all.replace(/ bass drum/g,' kick'))) return null;
+  const one=t=>{ if(/ (kicks?|kik|bd) | bass ?drum/.test(t)) return 'kick'; if(/ (rims?|rimshots?|side ?sticks?|cross ?sticks?) /.test(t)) return 'rim'; if(/ (snares?|snr|sd) /.test(t)) return 'snare'; if(/ (claps?|snaps?|clp) /.test(t)) return 'clap'; if(/ (rides?) /.test(t)) return 'ride';
+    if(/ (crash(es)?|cymbals?) /.test(t)) return 'crash'; if(/ (hi ?hats?|hihats?|hats?|hh|ohh|chh) /.test(t)) return / (open|opened|ohh|oh|long) /.test(t)?'open':'hat'; if(/ open ?(hh|hats?) /.test(t)) return 'open'; return null; };
+  const other=/ (stomps?|toms?|percs?|percussion|congas?|bongos?|shakers?|tamb\w*|cowbells?|claves?|timbales?|triangle|bells?|wood ?blocks?|cabasa|maracas?|gong|chain|whip|sticks?) /; const k=one(f); if(k) return k; if(other.test(f)) return null; for(let i=dirs.length-1;i>=Math.max(0,dirs.length-2);i--){ const q=one(dirs[i]); if(q) return q==='hat'&&/ open /.test(f)?'open':q; if(other.test(dirs[i])) return null; } return null; }
+function kitPack(path){ const P=String(path).replace(/\\/g,'/').split('/'), b=P.findIndex(x=>/ Kits$/i.test(x)), k=P.findIndex(x=>/^packs$/i.test(x)); return (b>=0&&b<P.length-2?P[b+1]:k>=0&&k<P.length-2?P[k+1]:P[Math.max(0,P.length-2)]||'').replace(/^(Genre|Special|Live Drum|Percussion) Kit - |^Analog Drum Machine - /,'').replace(/ \d+ BPM.*$/,''); }
+function kitDb(){ return new Promise((res,rej)=>{ try{ const r=indexedDB.open(KIT.db,1); r.onupgradeneeded=()=>{ r.result.createObjectStore('m',{keyPath:'id'}); r.result.createObjectStore('a'); }; r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }catch(e){ rej(e); } }); }
+async function kitLibLoad(){ try{ const db=await kitDb(); KIT.list=await new Promise((res,rej)=>{ const q=db.transaction('m').objectStore('m').getAll(); q.onsuccess=()=>res(q.result||[]); q.onerror=()=>rej(q.error); }); db.close(); }catch(e){ KIT.list=[]; } kitBtnSync(); return KIT.list; }
+function kitHash(t){ let a=2166136261, b=5381; for(let i=0;i<t.length;i++){ const c=t.charCodeAt(i); a=Math.imul(a^c,16777619); b=(Math.imul(b,33)+c)|0; } return (a>>>0).toString(36)+(b>>>0).toString(36); }
+/* how loud (the loudest 30 ms), how bright (0 dull, 1 bright) and how long it rings */
+function kitMeasure(buf){ const x=monoOf(buf), sr=buf.sampleRate, w=Math.max(1,Math.round(sr*.03)); let best=0, acc=0, pk=0, z=0, d=0, e=0; for(let i=0;i<x.length;i++){ acc+=x[i]*x[i]-(i>=w?x[i-w]*x[i-w]:0); if(acc>best) best=acc; const a=Math.abs(x[i]); if(a>pk) pk=a; if(i){ const q=x[i]-x[i-1]; d+=q*q; } e+=x[i]*x[i]; } for(let i=x.length-1;i>0;i--) if(Math.abs(x[i])>pk*.03){ z=i; break; } return {lv:+Math.sqrt(best/w).toFixed(4),pk:+pk.toFixed(4),br:+Math.min(1,Math.sqrt(d/(e||1))*(sr/44100)).toFixed(3),len:+(z/sr).toFixed(3)}; }
+async function kitScan(files){ if(KIT.busy) return; ensureAudio(); const all=[...files].filter(f=>isAudioFile(f)&&f.size<1.5e6&&f.size>400).map(f=>({f,path:f.webkitRelativePath||f.name})).map(o=>({...o,kind:kitKind(o.path)})).filter(o=>o.kind); if(!all.length){ toast('No drum sounds found in that folder. Choose the folder your samples are in, such as Documents › Splice.'); return; }
+  KIT.busy={n:0,of:all.length}; kitRender(); let db, bad=0, full=false; const got=[];
+  try{ db=await kitDb(); const have=new Map((KIT.list||[]).map(m=>[m.id,m]));
+    for(let i=0;i<all.length&&!full;i+=6){ await Promise.all(all.slice(i,i+6).map(async o=>{ const id='sk'+kitHash(o.path+'|'+o.f.size); if(have.has(id)){ got.push(have.get(id)); return; } try{ const ab=await o.f.arrayBuffer(), buf=trimBuf(await ac.decodeAudioData(ab.slice(0))), q=kitMeasure(buf); if(q.lv<.002||q.len>KIT_MAX[o.kind]||buf.duration>9){ bad++; return; }
+          const m={id,kind:o.kind,name:o.path.split('/').pop().replace(/\.[^.]+$/,'').slice(0,60),pack:kitPack(o.path),w:o.path.split('/').slice(-4).join(' ').replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().replace(/[^a-z0-9]+/g,' '),...q};
+          await new Promise((res,rej)=>{ const t=db.transaction(['m','a'],'readwrite'); t.objectStore('a').put(ab,id); t.objectStore('m').put(m); t.oncomplete=res; t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); }); got.push(m); }catch(e){ if(e&&/quota/i.test(e.name||'')) full=true; else bad++; } })); KIT.busy.n=Math.min(all.length,i+6); kitProg(); }
+  }catch(e){ KIT.busy=null; kitRender(); toast('Semitone couldn’t keep those sounds. Close and open it again, then choose the folder again.'); return; }
+  try{ db.close(); }catch(e){} const ids=new Set(got.map(m=>m.id)); KIT.list=[...got,...(KIT.list||[]).filter(m=>!ids.has(m.id))]; KIT.busy=null; kitBtnSync(); kitRender(); toast(full?`Storage is full. ${KIT.list.length} drum sounds are ready to use.`:`${KIT.list.length} drum sounds are ready to use.`); }
+function kitAuto(v){ if(v!==undefined) try{ localStorage.setItem('ss_kitauto',v?'1':'0'); }catch(e){} try{ return localStorage.getItem('ss_kitauto')!=='0'; }catch(e){ return true; } }
+function kitScore(m,T){ const w=' '+m.w+' '; let s=1; T.forEach((t,i)=>(KIT_WORDS[t]||'').split(' ').forEach(x=>{ if(x&&w.includes(' '+x+' ')) s+=i?1.1:1.6; })); const soft=T.some(t=>/sad|folk|jazz|cine/.test(t)), hard=T.some(t=>/hop|dance|rock/.test(t)); if(soft) s*=1.35-.7*Math.min(1,m.br*(m.kind==='hat'||m.kind==='open'?.5:1.2)); if(soft&&/ (distorted|dirty|hard|metal|rave|berserk|trap) /.test(w)) s*=.25; if(!hard&&/ (metal|berserk|hardstyle) /.test(w)) s*=.3; if(m.kind==='kick'&&m.len>1.2&&!T.includes('hop')) s*=.35; return s; }
+/* a kit for this style: {row: sample}. rows in keep stay as they are */
+function kitPick(rnd,keep){ rnd=rnd||Math.random; const L=KIT.list||[], T=gSuit(S.style.id), swing=isSwingG(), out={}, take=(row,kind)=>{ const now=((S.drumSmp||{})[row]||{}).id; let C=L.filter(m=>m.kind===kind&&m.id!==now); if(!C.length) C=L.filter(m=>m.kind===kind); if(!C.length) return; const packs=Object.values(out).map(m=>m.pack); C=C.map(m=>({m,s:kitScore(m,T)*(packs.includes(m.pack)?2.6:1)})).sort((a,b)=>b.s-a.s).slice(0,14); let r=rnd()*C.reduce((a,c)=>a+c.s*c.s,0); for(const c of C){ r-=c.s*c.s; if(r<=0){ out[row]=c.m; return; } } out[row]=C[0].m; };
+  KIT.ROWS.forEach(row=>{ if(keep&&keep[row]) return; take(row,row==='hat'&&swing&&L.some(m=>m.kind==='ride')?'ride':row); }); return out; }
+function kitPut(out){ const m={...(S.drumSmp||{})}; Object.entries(out).forEach(([r,q])=>{ m[r]={id:q.id+(q.kind==='ride'?'r':''),name:q.name.slice(0,28),kit:q.pack||'Your samples'}; }); S.drumSmp=m; }
+/* the audio of a kit sample, levelled, and a copy kept with the song's other audio */
+async function kitFetch(id){ const m=(KIT.list||[]).find(q=>q.id===id||q.id+'r'===id); if(!m) return false; try{ const db=await kitDb(), ab=await new Promise((res,rej)=>{ const q=db.transaction('a').objectStore('a').get(m.id); q.onsuccess=()=>res(q.result); q.onerror=()=>rej(q.error); }); db.close(); if(!ab) return false; ensureAudio(); const buf=trimBuf(await ac.decodeAudioData(ab.slice(0))), g=Math.min((KIT_LV[m.kind]||.1)/(m.lv||.1),.97/(m.pk||1)); for(let c=0;c<buf.numberOfChannels;c++){ const d=buf.getChannelData(c); for(let i=0;i<d.length;i++) d[i]*=g; } DS.buf[id]=buf; const wav=wavEncode(buf,{bits:24}); loopStore(id,wav instanceof Blob?await wav.arrayBuffer():wav.buffer||wav); return true; }catch(e){ return false; } }
+function kitReady(){ return Promise.all(Object.values(S.drumSmp||{}).filter(q=>q.kit&&!DS.buf[q.id]).map(q=>kitFetch(q.id))).then(()=>{ renderSeq(); nativeRefresh(); kitRender(); }); }
+function kitMake(){ if(!(KIT.list||[]).length){ kitChoose(); return; } const keep={}; KIT.ROWS.forEach(r=>{ if(KIT.lock[r]) keep[r]=1; }); beatStep('Kit from my samples',()=>kitPut(kitPick(null,keep))); return kitReady().then(()=>kitAudition()); }
+function kitSwap(row){ const keep={}; KIT.ROWS.forEach(r=>{ if(r!==row) keep[r]=1; }); beatStep(`Another ${rowInfo(row)[0].toLowerCase()}`,()=>kitPut(kitPick(null,keep))); return kitReady().then(()=>kitHear(row)); }
+function kitOff(){ beatStep('Back to Semitone’s kit',()=>{ const m={...(S.drumSmp||{})}; Object.keys(m).forEach(r=>{ if(m[r].kit) delete m[r]; }); S.drumSmp=m; }); KIT.lock={}; kitRender(); }
+function kitHear(r){ ensureAudio(); drumHit(r,ac.currentTime+.02,rowLvl(r)||1,rowHitOpt(r)); }
+function kitAudition(){ if(typeof S.playing!=='undefined'&&S.playing) return; ensureAudio(); const t=ac.currentTime+.05; [['kick',0],['hat',0],['hat',.25],['snare',.5],['hat',.5],['hat',.75],['kick',.85],['open',1],['clap',1.5]].forEach(([r,x])=>drumHit(r,t+x,(r==='hat'?.7:1)*(rowLvl(r)||1),rowHitOpt(r))); }
+/* a new song starts with a kit from your samples, unless you turned that off, you are in a Teacher song, or you put your own samples on the drums */
+function kitAutoRun(seed){ if(!(KIT.list||[]).length||!kitAuto()||teachOn()) return; if(Object.values(S.drumSmp||{}).some(q=>!q.kit)) return; kitPut(kitPick(seed==null?null:mulberry((seed^0x51c7)>>>0))); kitReady(); }
+function kitChoose(){ let i=$('#kitDir'); if(!i){ i=document.createElement('input'); i.type='file'; i.id='kitDir'; i.multiple=true; i.hidden=true; i.setAttribute('webkitdirectory',''); i.onchange=()=>{ const F=[...i.files]; i.value=''; if(F.length){ kitOpen(); kitScan(F); } }; document.body.append(i); } i.click(); }
+function kitBtnSync(){ const b=$('#kitMine'); if(b) b.textContent='My samples…'; }
+function kitProg(){ const b=$('#kitBar'); if(b&&KIT.busy){ b.value=KIT.busy.n/KIT.busy.of; $('#kitBarT').textContent=`Listening to ${KIT.busy.n} of ${KIT.busy.of} drum sounds`; } }
+function kitRender(){ const p=$('#kitPop'); if(!p||p.hidden) return; const n=(KIT.list||[]).length, M=S.drumSmp||{}, used=KIT.ROWS.some(r=>M[r]&&M[r].kit);
+  p.innerHTML=`<div class="kt-h"><b>Kit from my samples</b><button class="btn sm" data-kit="close" aria-label="Close">✕</button></div>`+(KIT.busy?`<p id="kitBarT" role="status">Listening to ${KIT.busy.n} of ${KIT.busy.of} drum sounds</p><progress id="kitBar" max="1" value="${KIT.busy.n/KIT.busy.of}"></progress>`:!n?`<p>Choose the folder your samples are in, such as Documents › Splice. Semitone finds the kicks, snares, claps and hats in it and builds a kit that suits each song. Your files stay where they are.</p><button class="btn primary" data-kit="dir">Choose folder…</button>`:
+  `<div class="kt-a"><button class="btn primary" data-kit="make">${used?'Another kit':'Make a kit'}</button>${used?'<button class="btn" data-kit="all">▶ Hear it</button><button class="btn" data-kit="off">Back to Semitone’s kit</button>':''}</div>`+(used?`<div class="kt-l">${KIT.ROWS.map(r=>{ const q=M[r], nm=rowInfo(r)[0]; return `<div class="kt-r"><span class="kt-n">${esc(nm)}</span><span class="kt-s" title="${q?esc(q.name+(q.kit?' · '+q.kit:'')):''}">${q?esc(q.name):'Semitone’s own'}</span><button class="btn sm" data-kit="hear" data-r="${r}" aria-label="Hear the ${esc(nm)}">▶</button><button class="btn sm" data-kit="swap" data-r="${r}" title="Swap this drum for another">Swap</button><button class="btn sm" data-kit="lock" data-r="${r}" aria-pressed="${!!KIT.lock[r]}" title="Keep this drum when you ask for another kit">Keep</button></div>`; }).join('')}</div>`:'')+
+  `<label class="check"><input type="checkbox" data-kit="auto" ${kitAuto()?'checked':''}> Use my samples in new songs</label><div class="kt-f"><span>${n} drum sounds</span><button class="btn sm" data-kit="dir">Choose folder again…</button></div>`); }
+function kitOpen(){ let p=$('#kitPop'); if(!p){ p=document.createElement('div'); p.id='kitPop'; p.className='th-card kit-pop'; p.setAttribute('role','dialog'); p.setAttribute('aria-label','Kit from my samples'); document.body.append(p);
+    p.addEventListener('click',e=>{ const b=e.target.closest('[data-kit]'); if(!b) return; const k=b.dataset.kit, r=b.dataset.r; if(k==='close') kitClose(); else if(k==='dir') kitChoose(); else if(k==='make') kitMake(); else if(k==='all') kitAudition(); else if(k==='off') kitOff(); else if(k==='hear') kitHear(r); else if(k==='swap') kitSwap(r); else if(k==='lock'){ KIT.lock[r]=!KIT.lock[r]; kitRender(); } else if(k==='auto') kitAuto(b.checked); });
+    document.addEventListener('pointerdown',e=>{ if(!p.hidden&&!p.contains(e.target)&&!e.target.closest('#kitMine,#toast,.toast')) kitClose(); }); }
+  p.hidden=false; kitRender(); const b=$('#kitMine'), q=b&&b.getBoundingClientRect(), w=p.offsetWidth, h=p.offsetHeight, vis=q&&q.width; p.style.left=Math.max(8,Math.min(innerWidth-w-8,vis?q.left:(innerWidth-w)/2))+'px'; p.style.top=Math.max(8,vis?(q.top-h-6>8?q.top-h-6:Math.min(innerHeight-h-8,q.bottom+6)):(innerHeight-h)/2)+'px'; }
+function kitClose(){ const p=$('#kitPop'); if(p) p.hidden=true; }
+function kitInit(){ const b=$('#kitMine'); if(b) b.onclick=()=>{ const p=$('#kitPop'); p&&!p.hidden?kitClose():kitOpen(); }; kitLibLoad().then(()=>{ if(Object.values(S.drumSmp||{}).some(q=>q.kit&&!DS.buf[q.id])) drumSmpLoaded(); }); }
+
 /* ---------- routing + boot ---------- */
 function route(){
   if(location.hash==='#classroom'){ let last='learn'; try{ last=localStorage.getItem('ss_lesson')||'learn'; }catch(e){} if(!['learn','time','read','play','ear'].includes(last)) last='learn'; history.replaceState(null,'','#'+last); }
@@ -18073,6 +18436,6 @@ new MutationObserver(()=>setTimeout(redraw,30)).observe(document.documentElement
 initTheme(); initParts(); initStyleLibrary(); initTags(); initPass(); initFeel(); initSounds(); initHosts(); initDoctor(); nativeTakeInit(); extInit(); initTools(); buildStyles(); bindControls(); initExtras(); initTime(); initStudio2(); initQuirks(); initRead(); initPlay(); initProjects(); initOrch2(); initOrch(); initRoom(); initB3(); initEar(); initKeyFind(); initPractice(); initWeird(); initArt(); initMix(); initSmartView(); initCArt(); initCLane(); initSug(); initInstr(); initLyrics(); initPerf(); initEnergy(); initFinish(); initLive(); initSel(); initEdit2(); earUI(); initPro(); initDaw(); initBassRoll(); renderODrag(); try{ initTidy(); }catch(e){ console.warn('tidy',e); } try{ initInfo(); }catch(e){ console.warn('info',e); } nativeInit(); document.querySelectorAll('[data-meter]').forEach(el=>el.innerHTML=meterHTML()); $('#oPolishSel').value=O.polish||'off'; $('#oPolishSel').onchange=e=>{ O.polish=e.target.value; }; $('#oShowArt').onchange=drawAllORolls; renderNoteBar(); buildKeyboard(); buildClock();
 S.seed=4127; loadStyle(STYLES[0],false);
 if(!window.__JUCE__){ const b=$('#boot'); if(b) b.remove(); }
-renderInterval(); renderClock(); renderFacts(); initHeader(); initShell(); exportInit(); initStepPaint(); initTrackTools(); initClipKeys(); initPartBar(); initRollRail(); initRollKeys(); initTrackOrder(); initMixTidy(); initTimelineGrid(); initMenuBar(); setwInit(); escInit(); lsInit(); initBars(); initBarsHint(); initKeysRec(); initTrLane(); trsInit(); rbInit(); lselInit(); mxInit(); pwInit(); route(); if(location.hash==='#mix') HEAD.lens='mix'; lensShow(HEAD.lens); initHistory();
+renderInterval(); renderClock(); renderFacts(); initHeader(); initShell(); exportInit(); initStepPaint(); initTrackTools(); initClipKeys(); initPartBar(); initRollRail(); initRollKeys(); initTrackOrder(); initMixTidy(); initTimelineGrid(); initMenuBar(); setwInit(); escInit(); lsInit(); kitInit(); initBars(); initBarsHint(); initKeysRec(); initTrLane(); trsInit(); rbInit(); lselInit(); mxInit(); pwInit(); route(); if(location.hash==='#mix') HEAD.lens='mix'; lensShow(HEAD.lens); initHistory();
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(redraw);
 </script>
