@@ -33,6 +33,11 @@ private:
     void loopGet (const juce::String& id);
     void loopSend (const juce::String& id, const juce::File& f, const juce::String& event);
     void clipFile();
+    // 19 Dec: the loop finder lists your samples folder (names, lengths, stored tempo) and hands over a file when you use it
+    static juce::File loopFolder();
+    void libList();
+    void libPick();
+    void libGet (const juce::var& v);
     void takeStart();
     void takeOpenInput (bool granted);
     int inputsOn (juce::DynamicObject& o);   // switches on inputs 1 + 2 (takes and outside synths)

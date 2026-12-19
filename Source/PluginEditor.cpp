@@ -227,6 +227,80 @@ void SemitoneEditor::loopSend (const juce::String& id, const juce::File& f, cons
 
 void SemitoneEditor::loopGet (const juce::String& id) { const auto f = loopFile (id); if (f.existsAsFile()) loopSend (id, f, "st_loop_data"); }
 
+// The loop finder's folder: the one you picked, else where Splice keeps its samples. Nothing in it is ever changed.
+juce::File SemitoneEditor::loopFolder()
+{
+    const auto picked = juce::JSON::parse (prefsFile().loadFileAsString()).getProperty ("loopFolder", "").toString();
+    if (picked.isNotEmpty() && juce::File::isAbsolutePath (picked) && juce::File (picked).isDirectory()) return juce::File (picked);
+    const auto docs = juce::File::getSpecialLocation (juce::File::userDocumentsDirectory), home = juce::File::getSpecialLocation (juce::File::userHomeDirectory);
+    for (const auto& f : { docs.getChildFile ("Splice"), home.getChildFile ("Splice"), home.getChildFile ("Music").getChildFile ("Splice") })
+        if (f.isDirectory()) return f;
+    return {};
+}
+
+void SemitoneEditor::libList()
+{
+    const auto dir = loopFolder();
+    juce::Component::SafePointer<SemitoneEditor> self (this);
+    juce::Thread::launch ([self, dir]
+    {
+        juce::Array<juce::var> files;
+        if (dir.isDirectory())
+        {
+            juce::AudioFormatManager fm;
+            fm.registerBasicFormats();
+            for (const auto& e : juce::RangedDirectoryIterator (dir, true, "*.wav;*.aif;*.aiff;*.mp3;*.flac;*.ogg", juce::File::findFiles))
+            {
+                if (files.size() >= 20000) break;
+                const auto size = e.getFileSize();
+                if (size < 60000 || size > 60000000) continue;
+                std::unique_ptr<juce::AudioFormatReader> r (fm.createReaderFor (e.getFile()));
+                if (r == nullptr || r->sampleRate <= 0) continue;
+                const double secs = (double) r->lengthInSamples / r->sampleRate;
+                if (secs < 1.2 || secs > 90.0) continue;
+                double bpm = 0;
+                if (r->metadataValues.getValue (juce::WavAudioFormat::acidOneShot, "0") != "1")
+                    bpm = r->metadataValues.getValue (juce::WavAudioFormat::acidTempo, "0").getDoubleValue();
+                files.add (juce::Array<juce::var> { e.getFile().getRelativePathFrom (dir).replaceCharacter ('\\', '/'), (double) size, secs, bpm });
+            }
+        }
+        juce::MessageManager::callAsync ([self, dir, files]
+        {
+            if (self == nullptr) return;
+            auto* o = new juce::DynamicObject();
+            o->setProperty ("dir", dir.getFullPathName());
+            o->setProperty ("files", files);
+            self->browser.emitEventIfBrowserIsVisible ("st_lib", juce::var (o));
+        });
+    });
+}
+
+void SemitoneEditor::libPick()
+{
+    chooser = std::make_unique<juce::FileChooser> ("Choose the folder your samples are in", loopFolder());
+    juce::Component::SafePointer<SemitoneEditor> self (this);
+    chooser->launchAsync (juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectDirectories, [self] (const juce::FileChooser& fc)
+    {
+        const auto f = fc.getResult();
+        if (self == nullptr || ! f.isDirectory()) return;
+        auto* o = new juce::DynamicObject();
+        o->setProperty ("key", "loopFolder"); o->setProperty ("value", f.getFullPathName());
+        self->setPref (juce::var (o));
+        self->libList();
+    });
+}
+
+// Only files inside that folder, so the page can't ask for anything else.
+void SemitoneEditor::libGet (const juce::var& v)
+{
+    const auto id = v.getProperty ("id", "").toString(), path = v.getProperty ("path", "").toString();
+    const auto dir = loopFolder();
+    const auto f = dir.isDirectory() ? dir.getChildFile (path) : juce::File();
+    if (path.isNotEmpty() && f.isAChildOf (dir) && f.existsAsFile() && f.getSize() < 60000000) { loopSend (id, f, "st_lib_data"); return; }
+    auto* o = new juce::DynamicObject(); o->setProperty ("id", id);
+    browser.emitEventIfBrowserIsVisible ("st_lib_failed", juce::var (o));
+}
+
 // ⌘V: the file Splice's "Copy modified sample" left on the clipboard.
 void SemitoneEditor::clipFile()
 {
@@ -256,6 +330,7 @@ void SemitoneEditor::sendInit (bool again)
     o->setProperty ("convert", true);   // st_convert: pick audio files and save them as WAV
     o->setProperty ("drumHit", true);   // this build's engine takes a drum hit's own pan, pitch and length (controllers 85-88, Synth::handle)
     o->setProperty ("extSynth", proc.host != nullptr);   // 10 Dec: st_ext / st_ext_list: a part on an outside synth (MIDI out + an audio input), the app only
+    o->setProperty ("lib", true); // st_lib_list / st_lib_pick -> st_lib {dir, files: [[path, bytes, seconds, tempo]]}; st_lib_get {id, path} -> st_lib_data chunks or st_lib_failed
     o->setProperty ("bounceBack", true); // st_bounce take (into the Takes folder, done says file), back (the WAV's bytes to the page as st_bounce_data) and pre (before the master)
     o->setProperty ("host", juce::PluginHostType().getHostDescription());
     o->setProperty ("projectB64", forPage (song));
@@ -386,6 +461,9 @@ juce::WebBrowserComponent::Options SemitoneEditor::makeOptions()
             if (dir.isDirectory()) dir.revealToUser();
         })
         .withEventListener ("st_loop_put", [this] (const juce::var& v) { loopPut (v); })
+        .withEventListener ("st_lib_list", [this] (const juce::var&) { libList(); })
+        .withEventListener ("st_lib_pick", [this] (const juce::var&) { libPick(); })
+        .withEventListener ("st_lib_get", [this] (const juce::var& v) { libGet (v); })
         .withEventListener ("st_loop_get", [this] (const juce::var& v) { loopGet (v.getProperty ("id", "").toString()); })
         .withEventListener ("st_clip_file", [this] (const juce::var&) { clipFile(); })
         .withEventListener ("st_host_scan", [this] (const juce::var&) { if (proc.host) proc.host->startScan(); })
