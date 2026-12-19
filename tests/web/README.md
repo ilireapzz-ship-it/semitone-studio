@@ -19,6 +19,8 @@ node tests/web/regression.test.js
 | `parts.test.js` | Add a part menu, Write it for me, linked layers, unlink, one undo step, MIDI and engine, saved songs, pass grammar, song doctor checks, channel limit |
 | `section-reorder.test.js` | drag a section block sideways to move it (notes and lyrics follow, one undo step, plain label, moved section selected), Alt copies, Esc cancels, a click still selects, edge auto-scroll, a 1-bar block at 1000×650, plug-in: sideways reorders, leaving the row is the DAW drag |
 | `borrowed.test.js` | Capture, scale lock, ghosts, mix snapshots, moving and copying sections, ⌘K saved actions |
+| `loop-sampler.test.js` | pack-style file names and the tempo and root inside a WAV, half and double speed chosen when a loop is dropped, double-click opens the sampler, Resample / Stretch / Pro stretch, pitch and fine, keep character, fades, reverse, normalize, trim on the picture, tempo ÷2 ×2, one undo step each, saved, plays across bars, small windows (`SAMPLER_SHOTS=folder` saves pictures) |
+| `loop-stretch.test.js` | the sampler's sound code alone in Node (no browser): length, pitch, hit timing within 1 ms, level, stereo picture, Keep character |
 | `loops.test.js` | loops hidden until used, tempo and key from name or audio, stretch and key fit, plays, saved, folds away, Bridge status and loop points |
 | `screens.test.js` | Start, Words (syllables, stress, rhyme letters, rhymes), Versions (saved, compare, copy), Ideas shelf |
 | `pitch.test.js` | range check, nearest key, pack files, real PDFs, loudness match, credits, hearing another key without changing the song |
