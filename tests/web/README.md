@@ -25,6 +25,7 @@ node tests/web/regression.test.js
 | `loop-edit.test.js` | changing one chop (pitch, reverse, swap, speed, key) leaves the others untouched, marks, Clear, Undo and Redo in the window, new cuts, rolls, saving, Swap sides, Follow chords, a clean join when a loop repeats, window sizes |
 | `loop-finder.test.js` | tempo, key and kind from file names and file data, the finder's list, hearing, adding and Pick one for me, in the page and in the app |
 | `loop-library.test.js` | the loop library panel: hover, click and pin, half and full height, following the pull bar, the three tabs, fit colours and style order, dragging onto a section, small windows |
+| `loop-track.test.js` | the Loops track: mute, solo, volume and undo; in the app with a plug-in on a part, the loop keeps playing when something else is muted, is prepared while the song plays, and no silent copy is reused |
 | `window-size.test.js` | windowed and maximised: the top bar fits at every size with your own shortcuts on it, and a pulled split keeps its share |
 | `loop-stretch.test.js` | the sampler's sound code alone in Node (no browser): length, pitch, hit timing within 1 ms, level, stereo picture, Keep character |
 | `loops.test.js` | loops hidden until used, tempo and key from name or audio, stretch and key fit, plays, saved, folds away, Bridge status and loop points |
