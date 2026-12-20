@@ -39,7 +39,7 @@ const {chromium}=require('playwright'), path=require('path');
  await p.click('.arr-cell.clip[data-arrpart="chords"][data-arrsec="1"]'); await p.waitForTimeout(120); await p.keyboard.press('Delete'); await p.waitForTimeout(150);
  ok(await p.evaluate(()=>S.secMute.chords[1]===true),'Delete on a clip takes it out of that section');
  // right click: our menu, never the browser's
- const rc=async sel=>{ await p.click(sel,{button:'right'}); await p.waitForTimeout(80); return p.evaluate(()=>[...document.querySelectorAll('#ctxMenu button')].map(b=>b.textContent)); };
+ const rc=async sel=>{ await p.keyboard.press('Escape'); await p.click(sel,{button:'right'}); await p.waitForTimeout(80); return p.evaluate(()=>[...document.querySelectorAll('#ctxMenu button')].map(b=>b.textContent)); };
  let m=await rc('.arr-row[data-track="drums"] [data-partpop]'); ok(m.includes('Delete Drums'),'track menu',m);
  m=await rc('#timeline .sec[data-i="1"]'); ok(m.some(x=>/^Delete /.test(x)),'section menu',m);
  m=await rc('.arr-cell.clip[data-arrpart="drums"][data-arrsec="1"]'); ok(m.some(x=>/^Remove Drums from/.test(x))&&m.includes('Delete Drums')&&m.some(x=>/section$/.test(x)),'clip menu',m);
