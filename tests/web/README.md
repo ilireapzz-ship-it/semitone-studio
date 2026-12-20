@@ -25,6 +25,7 @@ node tests/web/regression.test.js
 | `loop-edit.test.js` | changing one chop (pitch, reverse, swap, speed, key) leaves the others untouched, marks, Clear, Undo and Redo in the window, new cuts, rolls, saving, Swap sides, Follow chords, a clean join when a loop repeats, window sizes |
 | `loop-finder.test.js` | tempo, key and kind from file names and file data, the finder's list, hearing, adding and Pick one for me, in the page and in the app |
 | `loop-library.test.js` | the loop library panel: hover, click and pin, half and full height, following the pull bar, the three tabs, fit colours and style order, dragging onto a section, small windows |
+| `one-shots.test.js` | loops, one-shots and Not sure in the library: how files are told apart, one-shots onto drums, loops refused on drums, marking a file yourself |
 | `loop-clips.test.js` | loops as clips: drag onto a section keeps the first part, drag left for the later part, the greyed rest, Shift+drag, Esc, double speed and Fill, Delete and Ctrl+X take the one you clicked, copy and paste, Smart fit off (free placing, pulling the sides, repeating, slicing), sections moved, copied, split and deleted, older songs, the app's clips, the 3px scroll bar. Reads which loop bar sounds from a real render. Add `smart`, `fl` or `song` to run one part |
 | `timeline-copy.test.js` | right-click Copy, Cut and Paste for recordings, whole sections (with what is recorded in them), notes, transitions and dropped-in sounds; Ctrl+C and Ctrl+V; Undo |
 | `loop-track.test.js` | the Loops track: mute, solo, volume and undo; in the app with a plug-in on a part, the loop keeps playing when something else is muted, is prepared while the song plays, and no silent copy is reused |
@@ -90,7 +91,7 @@ The `teach-*` ownership tests (written by the team's ownership verifier from the
 - `beat-master.test.js`: drum rows (drop, add, delete, undo), master volume, meters, sidechain.
 - `track-tools.test.js`: folding tracks into tags, colours, the × buttons, Delete key, right-click menus, editable velocity.
 - `one-roll.test.js`: bass and added parts on the same piano roll as melody (move, stretch, add, delete, velocity, undo, linked layers).
-- `drum-roll.test.js`: the step grid and drum piano roll edit one pattern (add, drag, velocity, delete, undo, both directions).
+- `drum-roll.test.js`: the piano roll for one drum (pitch by height, lit keys, Move all hits, Only this one, hits in later bars, undo).
 - `toolbar.test.js`: snap and free move, Select, Draw, Erase, Slice, Quantize, the timeline grid and the menu bar.
 - `roll-feel.test.js`: hearing notes on click, entry and drag, moving a selection as one, the piano keys, plug-ins opening. Also Shift and drag to duplicate, one undo for it, Shift-click still selecting, and an empty click moving the play marker (a note click not).
 - `startup.test.js`: big songs reach the page in base64, unchanged, so opening never locks up.
