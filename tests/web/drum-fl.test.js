@@ -58,7 +58,7 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  await p.click('#seq .step[data-r="kick"][data-g="22"]'); await p.waitForTimeout(150);
  const bars=await p.evaluate(()=>[0,1,2,3].map(k=>EV(k,'kick').map(e=>e.i).join()));
  ok(bars[0]==='0,8'&&bars[1]==='0,6,8'&&bars[2]==='0,8'&&bars[3]==='0,6,8','a hit added in bar 2 plays in every second bar',bars);
- const rollTB=await p.evaluate(async()=>{ drumRollOpen(); await new Promise(r=>setTimeout(r,250)); const o={TB:S.rl.TB,rects:S.rects.length}; shellDock('beat'); return o; }); ok(rollTB.TB===8&&rollTB.rects===25,'the drum piano roll shows both bars',rollTB);
+ const rollTB=await p.evaluate(async()=>{ drumRollOpen('kick'); await new Promise(r=>setTimeout(r,250)); const o={TB:S.rl.TB,rects:S.rects.length,lit:S.beats.verse.kick.filter(Boolean).length}; shellDock('beat'); return o; }); ok(rollTB.TB===8&&rollTB.rects===rollTB.lit&&rollTB.lit>3,'the drum piano roll shows both bars',rollTB);
  await p.click('#beatBars [data-bb="1"]'); await p.waitForTimeout(200); ok(await p.evaluate(()=>S.beats.verse.kick.length===16&&patBars('verse')===1),'back to 1 bar keeps the first bar');
  await undo(); await undo(); await undo(); ok(await p.evaluate(()=>S.beats.verse.kick.length===16&&!S.beats.verse.kick[6]),'undo steps back through all of it');
 
@@ -136,24 +136,24 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  await p.click('#padRep [data-prep="0"]'); await p.click('#beatView [data-bv="steps"]'); await p.waitForTimeout(150); ok(await p.evaluate(()=>!$('#beatSteps').hidden&&$('#beatPads').hidden),'back to Steps');
 
  // ---- the drum piano roll: lanes, hit tools, ghosts
- await p.evaluate(()=>{ S.bpm=120; S.beatX=undefined; S.beatVel=undefined; S.beatOff=undefined; const n=16, z=()=>Array(n).fill(0); ROWS.forEach(r=>S.beats.verse[r]=z()); S.beats.verse.kick[0]=2; S.beats.verse.snare[4]=2; S.beats.verse.hat[8]=1; histCheck(true); drumRollOpen(); }); await p.waitForTimeout(350);
- const bar=await p.evaluate(()=>({lane:!!$('#dLaneSel'),tools:!!document.querySelector('[data-dr="tools"]'),fits:(()=>{ const q=$('#dLaneSel').getBoundingClientRect(), t=document.querySelector('[data-dr="tools"]').getBoundingClientRect(), L=$('.roll-lane').getBoundingClientRect(); return q.width>80&&document.elementFromPoint(q.left+q.width/2,q.top+q.height/2)===$('#dLaneSel')&&t.right<=L.right&&q.top>=L.top&&t.bottom<=L.bottom; })(),grid:!!document.querySelector('[data-pb="steps"]'),rows:S.rl.hi-S.rl.lo+1,n:ROWS.length}));
- ok(bar.lane&&bar.tools&&bar.fits&&bar.grid&&bar.rows===bar.n,'the drum roll has a row per drum, a lane menu and Drum tools',bar);
+ await p.evaluate(()=>{ S.bpm=120; S.beatX=undefined; S.beatVel=undefined; S.beatOff=undefined; const n=16, z=()=>Array(n).fill(0); ROWS.forEach(r=>S.beats.verse[r]=z()); S.beats.verse.kick[0]=2; S.beats.verse.snare[4]=2; S.beats.verse.hat[8]=1; histCheck(true); drumRollOpen('snare'); }); await p.waitForTimeout(350);
+ const bar=await p.evaluate(()=>({lane:!!$('#dLaneSel'),tools:!!document.querySelector('[data-dr="tools"]'),fits:(()=>{ const q=$('#dLaneSel').getBoundingClientRect(), t=document.querySelector('[data-dr="tools"]').getBoundingClientRect(), L=$('.roll-lane').getBoundingClientRect(); return q.width>80&&document.elementFromPoint(q.left+q.width/2,q.top+q.height/2)===$('#dLaneSel')&&t.right<=L.right&&q.top>=L.top&&t.bottom<=L.bottom; })(),grid:!!document.querySelector('[data-pb="steps"]'),one:S.rects.length===1&&$('#d1Row').value==='snare'}));
+ ok(bar.lane&&bar.tools&&bar.fits&&bar.grid&&bar.one,'the drum roll shows one drum, with a lane menu and Drum tools',bar);
  await p.selectOption('#dLaneSel','pan'); await p.waitForTimeout(150);
- const lx=await p.evaluate(()=>{ const cv=$('#rollLaneC'), R=cv.getBoundingClientRect(), n=rollArr().find(q=>drumRow(q.m)==='snare'); return {x:R.left+VEL.X(n.start),t:R.top,h:R.height}; });
+ const lx=await p.evaluate(()=>{ const cv=$('#rollLaneC'), R=cv.getBoundingClientRect(), n=rollArr()[0]; return {x:R.left+VEL.X(n.start),t:R.top,h:R.height}; });
  await p.mouse.move(lx.x,lx.t+lx.h-4); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(250);
  ok(await p.evaluate(()=>S.beatX.verse.snare[4].p<-.8)&&/pan/.test(await lastLabel())&&(await ev(0,'snare'))[0].pan<-.8,'the Pan lane: a click low in the lane sends that hit left, in the song too',await lastLabel());
- await p.selectOption('#dLaneSel','tune'); await p.mouse.move(lx.x,lx.t+18); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(200);
+ await p.evaluate(()=>{ S.selSet=new Set([rollArr()[0]]); S.selNote=rollArr()[0]; songNudge(0,7); }); await p.waitForTimeout(200);
  await p.selectOption('#dLaneSel','len'); await p.mouse.move(lx.x,lx.t+lx.h/2+8); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(200);
- const sx=await p.evaluate(()=>S.beatX.verse.snare[4]); ok(sx.t>6&&sx.l>.2&&sx.l<.8&&sx.p<-.8,'Pitch and Length lanes change the same hit',sx);
+ const sx=await p.evaluate(()=>S.beatX.verse.snare[4]); ok(sx.t>6&&sx.l>.2&&sx.l<.8&&sx.p<-.8,'height sets the pitch and the Length lane the ring of the same hit',sx);
  await p.selectOption('#dLaneSel','vel'); await p.waitForTimeout(100);
- const cell=(row,i)=>p.evaluate(([row,i])=>{ const R=$('#roll').getBoundingClientRect(), L=S.rl; return {x:R.left+(i+.5)*.25/L.TB*L.W,y:R.top+L.top+(ROWS.indexOf(row)+.5)*L.rh}; },[row,i]);
+ const cell=(row,i)=>p.evaluate(([row,i])=>{ drumRollPick(row); const R=$('#roll').getBoundingClientRect(), L=S.rl; return {x:R.left+(i+.5)*.25/L.TB*L.W,y:R.top+L.top+(L.hi-60+.5)*L.rh}; },[row,i]);
  c=await cell('kick',0); await p.mouse.click(c.x,c.y); await p.waitForTimeout(150); await p.click('[data-dr="tools"]'); await p.waitForTimeout(150);
  ok(await p.evaluate(()=>!$('#drumPop').hidden&&/1 hit picked/.test($('#drumPop').textContent)),'Hit tools opens for the picked hit');
  await p.click('#drumPop [data-dt="flam"]'); await p.click('#drumPop [data-dt="rep2"]'); await p.waitForTimeout(200);
  ok(await p.evaluate(()=>JSON.stringify(S.beatX.verse.kick[0])==='{"n":2,"f":1}')&&(await ev(0,'kick')).length===3,'Flam and Roll from the drum roll land on the hit');
  await p.click('#drumPop [data-dt="st:e8"]'); await p.waitForTimeout(250);
- ok(await p.evaluate(()=>S.beats.verse.kick.map((v,i)=>v?i:-1).filter(i=>i>=0).join()==='0,2,4,6,8,10,12,14'&&$('#drumPop').hidden&&S.rects.length===10)&&/Kick on eighths/.test(await lastLabel()),'Stamp writes a ready-made rhythm on that drum',await lastLabel());
+ ok(await p.evaluate(()=>S.beats.verse.kick.map((v,i)=>v?i:-1).filter(i=>i>=0).join()==='0,2,4,6,8,10,12,14'&&$('#drumPop').hidden&&S.rects.length===8)&&/Kick on eighths/.test(await lastLabel()),'Stamp writes a ready-made rhythm on that drum',await lastLabel());
  await p.click('[data-dr="tools"]'); await p.waitForTimeout(150); const g0=await p.evaluate(()=>DRUMUI.ghost); await p.click('#drumPop [data-dr="ghost"]'); await p.waitForTimeout(100); ok(g0===true&&await p.evaluate(()=>DRUMUI.ghost===false),'Ghosts (where the melody and bass land) is on to start and can be turned off');
  await p.click('#drumPop [data-dr="ghost"]'); await p.keyboard.press('Escape');
 

@@ -29,7 +29,7 @@ let fails=0; const ok=(c,m,x)=>{ if(!c){ fails++; console.log('FAIL',m,x===undef
  await p.keyboard.press('c'); ok(await p.evaluate(()=>S.rollTool==='slice'&&S.slice===true),'C is the Slice tool'); await p.keyboard.press('v');
  await p.evaluate(()=>setLayer('chords')); ok(await p.evaluate(()=>!$('[data-tool="draw"]').disabled&&$('[data-tool="slice"]').disabled&&$('#tbQuant').disabled&&!$('#snapBtn').disabled),'note-only tools rest on Chords; Draw works there (25 Nov)'); await p.evaluate(()=>setLayer('melody'));
  // free-timed drum hit plays where it was put and survives saving
- const d=await p.evaluate(()=>{ snapSet(.25,false); drumRollOpen(); const n=rollArr()[0]; S.selNote=n; S.selSet=new Set([n]); n.start=+(n.start+.07).toFixed(4); refreshAfterEdit(true); const t=S.song.sections[S.sel].type, ev=drumPerf(barList('song').find(b=>b.si===S.sel)), r=drumRow(n.m); return {saved:!!projectData().beatOff,off:Object.values(S.beatOff[t])[0],row:r,hit:ev.filter(e=>e.r===r).map(e=>e.x)}; });
+ const d=await p.evaluate(()=>{ snapSet(.25,false); drumRollOpen(); const n=rollArr()[0]; S.selNote=n; S.selSet=new Set([n]); n.start=+(n.start+.07).toFixed(4); refreshAfterEdit(true); const t=S.song.sections[S.sel].type, ev=drumPerf(barList('song').find(b=>b.si===S.sel)), r=drumOne(); return {saved:!!projectData().beatOff,off:Object.values(S.beatOff[t])[0],row:r,hit:ev.filter(e=>e.r===r).map(e=>e.x)}; });
  ok(d.saved&&Math.abs(Object.values(d.off)[0]-.07)<1e-6,'a drum hit can sit off the grid',d);
  await p.evaluate(()=>{ snapSet(.25,true); setLayer('melody'); }); await p.waitForTimeout(100);
  // timeline grid
