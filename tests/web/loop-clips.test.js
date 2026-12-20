@@ -59,7 +59,7 @@ async function fl(b){ const p=await open(b), h=H(p); const was=await h.clips(); 
   await h.click([3,2]); await p.keyboard.press('Delete'); await p.waitForTimeout(150); ok(eq((await h.clips()).map(c=>c.sec),[1]),'Delete takes only that copy'); await h.click([1,2]); await p.keyboard.press('Control+d'); await p.waitForTimeout(150); ok(eq((await h.clips()).map(c=>[c.sec,c.bar]),[[1,0],[1,7]]),'Ctrl+D puts the next one right after it',await h.clips());
   await p.evaluate(()=>{ S.loops[0].clips.splice(1); lcSync(S.loops[0]); arrRender(); lcSlice(lcPlaces(S.loops[0])[0],trsBeatOfSec(1)+8); }); ok(eq((await h.clips()).map(c=>[c.bar,c.n,c.o]),[[0,2,0],[2,5,2]])&&eq(await heard(p,4,8),[1,2,3,4,1,2,3,0]),'the cut tool makes two pieces that sound the same',await h.clips());
   /* the switch is remembered, and a song opened with it on keeps free loops */
-  await p.evaluate(()=>lcSmart(true)); ok(eq((await h.clips()).map(c=>[c.bar,c.n]),[[0,2],[2,5]])&&await p.evaluate(()=>!document.querySelector('.lc-e')),'switching Smart fit back on moves nothing'); await p.close(); }
+  await p.evaluate(()=>lcSmart(true)); ok(eq((await h.clips()).map(c=>[c.bar,c.n]),[[0,2],[2,5]])&&await p.evaluate(()=>!!document.querySelector('.lc-e')),'switching Smart fit back on moves nothing, and the edges stay (21 Dec: resize works in Smart fit too)'); await p.close(); }
 
 async function song(b){ let p=await open(b), h=H(p); const sound=n=>heard(p,0,n);
   /* sections moved, copied, split, deleted */
