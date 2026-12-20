@@ -30,6 +30,9 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  await p.click('#toast .toast-act'); await wait(700); ok(await J(n=>S.loops.length===n+1&&S.loops[n].secs.includes(S.sel),n0),'with a button that adds it to the section');
  await J(()=>drumFile(__f('PK_100_drum_loop.wav',4.8,90),'snare')); await wait(300); ok(await J(()=>S.drumSmp.snare.name==='PK_snare_1'&&document.querySelectorAll('#toast .toast-act').length===2),'a loop file from the computer is refused too, with a way to say it’s a one-shot');
  await p.locator('#toast .toast-act').nth(1).click(); await wait(500); ok(await J(()=>/PK_100/.test(S.drumSmp.snare.name)),'and you can overrule it');
+ // ---- kept for next time, and out of the way on Home
+ ok(await J(()=>{ const n=LPL.unsure.length; LPL.unsure=[]; lplLoadList(); return n===1&&LPL.unsure.length===1&&/mystery/.test(LPL.unsure[0].name); }),'Not sure is still there after closing and reopening');
+ await J(()=>{ LPL.keep=true; lplOpen(null,{still:true}); homeShow(); }); await wait(150); ok(await J(()=>!$('#startView').hidden&&!$('#lplPop').getClientRects().length),'a library kept open doesn’t cover Home'); await p.keyboard.press('Alt+F8'); await wait(150); ok(await J(()=>$('#startView').hidden&&$('#lplPop').getClientRects().length>0),'and it is back with the song');
  // ---- not sure
  await p.click('[data-lplmode="unsure"]'); await p.click('[data-unmark="one"]'); await wait(500); ok(await J(()=>!LPL.unsure.length&&KIT.list.some(m=>/mystery/.test(m.name)&&m.kind==='other')&&libKind('y/PK_mystery.wav',5)==='one'),'saying One-shot moves it there, and it is remembered');
  await p.click('[data-lplmode="shots"]'); await J(()=>libSay(KIT.list.find(m=>/mystery/.test(m.name)),'loop')); await wait(900); ok(await J(()=>!shotList().some(m=>/mystery/.test(m.name))&&LPL.list.some(m=>/mystery/.test(m.name))),'and This is a loop moves it back to Loops',await J(()=>$('#toast').textContent));
