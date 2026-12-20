@@ -966,8 +966,10 @@ public:
                 polish.set (current->polish, sr);
                 bendRange = current->bendRange;
             }
+            stripSet();
         }
         if (! current || n <= 0) return;
+        stripK = 1.0f - (float) std::exp (-1.0 / (.01 * sr));   // ~10 ms, at whatever rate the engine runs now
         const uint32_t pmask = plugFx ? plugFxMask.load() : 0u;
         // an export of some parts alone (stems): the others keep playing, unheard, so the heard ones sound exactly as in the mix
         const uint32_t solo = soloMask;
@@ -1099,6 +1101,7 @@ public:
                     r += xr * current->extLevel[c] * chGain[c] * pr;
                 }
             float chorusIn[3] { 0, 0, 0 };
+            stripTick();
             for (auto& v : voices)
             {
                 if (! v.active) continue;
@@ -1106,12 +1109,13 @@ public:
                 if (! v.active) continue;
                 const int ci = v.ch & 15;
                 if (! heard ((size_t) ci)) continue;
-                if (! v.isDrum && v.p.chorus > 0) { chorusIn[(size_t) (v.p.chorus - 1)] += v.outL * (busMode ? 1.0f : v.p.level * chGain[(size_t) ci]); if (busMode) { chorusCh[(size_t) (v.p.chorus - 1)] = ci; busLevel[(size_t) ci] = v.p.level; busPan[(size_t) ci] = v.p.pan; busStereo[(size_t) ci] = true; } continue; }
-                if (via ((size_t) ci)) { busL[(size_t) ci] += v.outL; busR[(size_t) ci] += v.outR; busLevel[(size_t) ci] = v.p.level; busPan[(size_t) ci] = v.p.pan; busStereo[(size_t) ci] = v.p.stereo; continue; }
+                const float vLv = stripHas[(size_t) ci] ? stripNow[(size_t) ci] : v.p.level, vPan = stripHas[(size_t) ci] ? stripPanNow[(size_t) ci] : v.p.pan;
+                if (! v.isDrum && v.p.chorus > 0) { chorusIn[(size_t) (v.p.chorus - 1)] += v.outL * (busMode ? 1.0f : vLv * chGain[(size_t) ci]); if (busMode) { chorusCh[(size_t) (v.p.chorus - 1)] = ci; busLevel[(size_t) ci] = vLv; busPan[(size_t) ci] = vPan; busStereo[(size_t) ci] = true; } continue; }
+                if (via ((size_t) ci)) { busL[(size_t) ci] += v.outL; busR[(size_t) ci] += v.outR; busLevel[(size_t) ci] = vLv; busPan[(size_t) ci] = vPan; busStereo[(size_t) ci] = v.p.stereo; continue; }
                 float pl, pr;
-                panGains (hasPan[(size_t) ci] ? chPan[(size_t) ci] : v.p.pan, v.p.stereo, pl, pr);
-                l += v.outL * v.p.level * chGain[(size_t) ci] * pl; chSum[(size_t) ci] += v.outL * v.p.level * chGain[(size_t) ci];
-                r += v.outR * v.p.level * chGain[(size_t) ci] * pr;
+                panGains (hasPan[(size_t) ci] ? chPan[(size_t) ci] : vPan, v.p.stereo, pl, pr);
+                l += v.outL * vLv * chGain[(size_t) ci] * pl; chSum[(size_t) ci] += v.outL * vLv * chGain[(size_t) ci];
+                r += v.outR * vLv * chGain[(size_t) ci] * pr;
             }
             for (size_t c = 0; c < 3; ++c)
             {
@@ -1257,6 +1261,29 @@ private:
         lastBeat = now;
     }
 
+    void stripSet()
+    {
+        const std::array<bool, 16> was = stripHas;
+        stripHas.fill (false);
+        if (current)
+        {
+            for (const auto& p : current->parts)
+                if (p.ch >= 0 && p.ch < 16) { stripTo[(size_t) p.ch] = p.level; stripPanTo[(size_t) p.ch] = p.pan; stripHas[(size_t) p.ch] = true; }
+            if (current->drumCh >= 0 && current->drumCh < 16) { const auto c = (size_t) current->drumCh; stripTo[c] = current->drumLevel; stripPanTo[c] = current->drumPan; stripHas[c] = true; }
+        }
+        for (size_t c = 0; c < 16; ++c) if (stripHas[c] && ! was[c]) { stripNow[c] = stripTo[c]; stripPanNow[c] = stripPanTo[c]; }   // a new channel starts where it is
+    }
+
+    void stripTick()
+    {
+        for (size_t c = 0; c < 16; ++c)
+        {
+            if (! stripHas[c]) continue;
+            stripNow[c] += (stripTo[c] - stripNow[c]) * stripK;
+            stripPanNow[c] += (stripPanTo[c] - stripPanNow[c]) * stripK;
+        }
+    }
+
     void updateLanes (double beat)
     {
         chGain.fill (1); hasPan.fill (false); masterGain = 1;
@@ -1356,6 +1383,11 @@ private:
     std::array<float, 16> chGain { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, chPan {};
     std::array<bool, 16> hasPan {}, busStereo {};
     std::array<float, 16> busL {}, busR {}, busLevel {}, busPan {};
+    // each channel's strip level and pan as the mixer has them now, glided over ~10 ms. Held notes follow them (a voice's own copy
+    // is from its note-on), so a fader or knob is heard at once, as in the page, not only from the next note.
+    std::array<float, 16> stripTo {}, stripNow {}, stripPanTo {}, stripPanNow {};
+    std::array<bool, 16> stripHas {};
+    float stripK = 1;
     std::array<const float*, 16> extL {}, extR {};
     std::array<int, 3> chorusCh { -1, -1, -1 };
     FxBank* fxBus = nullptr;

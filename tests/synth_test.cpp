@@ -133,7 +133,7 @@ int main()
     // the electric piano's sound is whole harmonics of the note, none in between (real FM ratio 1:1)
     {
         Synth sy; sy.prepare (SR); sy.setPatch (single (fm));
-        auto r = run (sy, { { 0, on (0, 69, 92) } }, (int) (SR * 1.2));
+        auto r = run (sy, { { 0, on (0, 69, 92) } }, (int) (SR * 1.3));   // the window below ends at 1.24 s
         const int a = (int) (SR * .9), len = 16384;
         const double h1 = toneAt (r.l, a, len, 440), h2 = toneAt (r.l, a, len, 880), sub = toneAt (r.l, a, len, 440 / 3.0), between = toneAt (r.l, a, len, 660);
         CHECK (h1 > sub * 20 && h1 > between * 20, "electric piano not harmonic: 440=%g 147=%g 660=%g", h1, sub, between);
@@ -149,6 +149,24 @@ int main()
         const double f = pitchOf (r.l, (int) (SR * .15), 8192);
         CHECK (std::abs (cents (f, a440 * std::pow (2.0, 2 / 12.0))) < 4, "bend gave %.2f Hz", f);
         printf ("ok: pitch bend %.2f Hz\n", f);
+    }
+
+    // 2b. a held note follows its strip's fader at once (21 Dec, Jamie: "the volume knob ... laggy and not instantaneous"):
+    // before, a voice kept the level it had at note-on, so a new volume was only heard from the next note
+    {
+        Synth sy; sy.prepare (SR); sy.setPatch (single (sine));
+        auto a = run (sy, { { 0, on (0, 69, 92) } }, (int) (SR * .4));
+        auto q = sine; q.level = .25f; q.pan = -.6f; sy.setPatch (single (q));
+        auto b = run (sy, {}, (int) (SR * .2));
+        const float was = rmsOf (a.l, (int) (SR * .3), (int) (SR * .4)) + rmsOf (a.r, (int) (SR * .3), (int) (SR * .4));
+        const float now = rmsOf (b.l, (int) (SR * .06), (int) (SR * .2)) + rmsOf (b.r, (int) (SR * .06), (int) (SR * .2));
+        float jump = 0; jump = std::max (std::abs (b.l[0] - a.l.back()), jump); for (size_t i = 1; i < b.l.size(); ++i) jump = std::max (jump, std::abs (b.l[i] - b.l[i - 1]));
+        float step = 0; for (size_t i = 1; i < a.l.size(); ++i) if (i > (size_t) (SR * .1)) step = std::max (step, std::abs (a.l[i] - a.l[i - 1]));
+        const float lr = rmsOf (b.l, (int) (SR * .06), (int) (SR * .2)) / std::max (1.0e-9f, rmsOf (b.r, (int) (SR * .06), (int) (SR * .2)));
+        CHECK (std::abs (20 * std::log10 (now / was) + 12.04) < .6, "a held note after the fader moved -12 dB: %.2f dB", 20 * std::log10 (now / was));
+        CHECK (jump <= step * 1.05f, "the move clicks: %.5f against the note's own %.5f", jump, step);
+        CHECK (lr > 1.5f, "the held note did not follow the pan: L/R %.2f", lr);
+        printf ("ok: a held note follows the fader (%.2f dB) and the pan (L/R %.2f), no click\n", 20 * std::log10 (now / was), lr);
     }
 
     // 3. a note starts on the exact sample, whatever the block size
