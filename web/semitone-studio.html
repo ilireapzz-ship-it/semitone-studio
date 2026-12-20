@@ -19233,10 +19233,12 @@ function earTick(force){ if(HEAR.busy||earBlocked(force)) return; const w=earWan
 async function earListen(){ for(let i=0;i<400;i++){ if(HEAR.busy){ await HEAR.pr; continue; } if(earBlocked(true)) return false; earTick(true); if(!HEAR.busy) return earAll(); } return earAll(); }
 function earDone(){ if(typeof sessLater==='function') sessLater(); const dm=$('#drMix'); if(dm&&HEAD.lens==='mix'&&!dm.contains(document.activeElement)){ dm.innerHTML=mixToolsHTML(); requestAnimationFrame(rtToolFit); } earTryRun(); }
 /* ---- what the ears tell the rest of Semitone ---- */
+/* a plug-in or outside synth is playing too, which Semitone can't hear: then nothing is said about how loud the whole song is */
+function earWhole(){ return !lvChans().some(c=>(isPlug(c)||extOn(c))&&!isAu(c)&&!isLt(c)&&!partMuted(c)); }
 function earFresh(){ return earAll()&&HEAR.cur===H.cur; }
 function earLeadId(){ const L=earIds().filter(c=>lvRole(c)==='lead'); return L.find(isAu)||L[0]||null; }
 function earRead(){ if(!earAll()) return null; const R0=HEAR.rd; if(R0&&R0.v===HEAR.ver&&R0.p===LV.plan&&R0.b===LV.byp) return R0; const A=earSong(), ends=[...A.at.slice(1),A.n], G=earMoves(), lead=earLeadId(), secs=S.song.sections, loud=A.at.map((a,i)=>{ let t=0; for(const c in A.parts) for(let s=a;s<ends[i];s++) t+=earPow(A.parts[c],s); return lvDb(t/Math.max(1,ends[i]-a)); }), cov=lead?A.at.map((a,i)=>({si:i,...earCover(A,lead,a,ends[i],G)})):[];
-  const tot=cov.reduce((a,x)=>a+x.n,0), all=tot?cov.reduce((a,x)=>a+x.cov*x.n,0)/tot:null, ch=secs.findIndex(x=>x.type==='chorus'), vs=secs.findIndex(x=>x.type==='verse'), lift=ch>=0&&vs>=0&&loud[ch]>-100&&loud[vs]>-100?loud[ch]-loud[vs]:null; let bass=null; const bp=A.parts.bass; if(bp){ let lo=0, up=0; for(let s=0;s<A.n;s++){ lo+=bp[s*HEAR_NB]/HEAR_W[0]; up+=bp[s*HEAR_NB+1]/HEAR_W[1]+bp[s*HEAR_NB+2]/HEAR_W[2]; } if(lo+up>1e-6) bass=lvDb(up)-lvDb(lo+up); }
+  const tot=cov.reduce((a,x)=>a+x.n,0), all=tot?cov.reduce((a,x)=>a+x.cov*x.n,0)/tot:null, ch=secs.findIndex(x=>x.type==='chorus'), vs=secs.findIndex(x=>x.type==='verse'), lift=earWhole()&&ch>=0&&vs>=0&&loud[ch]>-100&&loud[vs]>-100?loud[ch]-loud[vs]:null; let bass=null; const bp=A.parts.bass; if(bp){ let lo=0, up=0; for(let s=0;s<A.n;s++){ lo+=bp[s*HEAR_NB]/HEAR_W[0]; up+=bp[s*HEAR_NB+1]/HEAR_W[1]+bp[s*HEAR_NB+2]/HEAR_W[2]; } if(lo+up>1e-6) bass=lvDb(up)-lvDb(lo+up); }
   return HEAR.rd={v:HEAR.ver,p:LV.plan,b:LV.byp,A,ends,lead,loud,cov,all,ch,vs,lift,bass}; }
 function earMoves(){ return LV.byp||!LV.raw||!LV.plan?null:LV.raw.R; }
 function earWorst(R){ return R.cov.filter(x=>x.n>=8&&x.cov>=.3&&x.who).sort((a,b)=>b.cov*b.n-a.cov*a.n)[0]||null; }
