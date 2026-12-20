@@ -34,9 +34,9 @@ private:
     void loopSend (const juce::String& id, const juce::File& f, const juce::String& event);
     void clipFile();
     // 19 Dec: the loop finder lists your samples folder (names, lengths, stored tempo) and hands over a file when you use it
-    static juce::File loopFolder();
+    static juce::Array<juce::File> loopFolders (const juce::String& src);   // src: splice, cloud (FL Cloud) or other
     void libList();
-    void libPick();
+    void libPick (const juce::String& src);
     void libGet (const juce::var& v);
     void takeStart();
     void takeOpenInput (bool granted);

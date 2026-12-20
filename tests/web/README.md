@@ -24,6 +24,7 @@ node tests/web/regression.test.js
 | `loop-pads.test.js` | pads by mouse, computer keys and MIDI notes, playing a roll in (hits snap to quarter beats), moving and shortening blocks, dragging a slice down from the picture, locks kept through 25 rolls, the right-click menu, Esc and Space (`PADS_SHOTS=folder` saves a picture) |
 | `loop-edit.test.js` | changing one chop (pitch, reverse, swap, speed, key) leaves the others untouched, marks, Clear, Undo and Redo in the window, new cuts, rolls, saving, Swap sides, Follow chords, a clean join when a loop repeats, window sizes |
 | `loop-finder.test.js` | tempo, key and kind from file names and file data, the finder's list, hearing, adding and Pick one for me, in the page and in the app |
+| `loop-library.test.js` | the loop library panel: hover, click and pin, half and full height, following the pull bar, the three tabs, fit colours and style order, dragging onto a section, small windows |
 | `loop-stretch.test.js` | the sampler's sound code alone in Node (no browser): length, pitch, hit timing within 1 ms, level, stereo picture, Keep character |
 | `loops.test.js` | loops hidden until used, tempo and key from name or audio, stretch and key fit, plays, saved, folds away, Bridge status and loop points |
 | `screens.test.js` | Start, Words (syllables, stress, rhyme letters, rhymes), Versions (saved, compare, copy), Ideas shelf |
