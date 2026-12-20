@@ -83,6 +83,7 @@ private:
     bool lastPlaying = false;
     int ticks = 0;
     bool openedBig = false;
+    juce::String windowWas;      // the app window's size, place and maximised or not, as last saved
     bool spaceWasDown = false;   // Space edge, for plug-in windows in front   // the standalone window opens maximised once
     float meterWas = 0;
     bool shown = false;    // the page has drawn: until then the window shows a loading screen

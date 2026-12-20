@@ -85,6 +85,14 @@ SemitoneEditor::SemitoneEditor (SemitoneProcessor& p)
     webViewArgs().off();
    #endif
     bootMark ("editor made");
+    if (proc.isStandalone())
+    {
+        // A maximise / windowed button beside minimise and close (Jamie, 20 Dec). It has to be asked for here: the app's window exists but this
+        // editor and its web view are not in it yet, so JUCE can rebuild the native window safely. Later the web page would be lost (a white window).
+        for (int i = 0; i < juce::TopLevelWindow::getNumTopLevelWindows(); ++i)
+            if (auto* w = dynamic_cast<juce::DocumentWindow*> (juce::TopLevelWindow::getTopLevelWindow (i)))
+                { w->setTitleBarButtonsRequired (juce::DocumentWindow::allButtons, false); break; }
+    }
     addAndMakeVisible (browser);
     setResizable (true, true);
     setResizeLimits (720, 480, 4096, 3000);
@@ -775,6 +783,14 @@ void SemitoneEditor::timerCallback()
     if (proc.isStandalone() && shown && ! openedBig && ticks > 30)
     {
         openedBig = true;
+        // Open the way it was left: windowed at its own size and place, or maximised (also the first time).
+        auto* win = dynamic_cast<juce::ResizableWindow*> (getTopLevelComponent());
+        const auto left = juce::JSON::parse (prefsFile()).getProperty ("appWindow", {}).toString();
+        const bool windowed = left.isNotEmpty() && ! left.startsWithIgnoreCase ("fs");
+        if (win != nullptr && left.isNotEmpty()) win->restoreWindowStateFromString (windowed ? left : left.substring (3));
+        windowWas = left;
+        if (! windowed)
+        {
         // No title-bar changes here: they make JUCE rebuild the native window, and the web view inside it is lost (a white window, 11 Nov build).
        #if JUCE_WINDOWS
         if (auto* peer = getTopLevelComponent()->getPeer())
@@ -786,7 +802,20 @@ void SemitoneEditor::timerCallback()
        #else
         if (auto* w = dynamic_cast<juce::ResizableWindow*> (getTopLevelComponent())) if (! w->isFullScreen()) w->setFullScreen (true);
        #endif
+        }
     }
+    if (proc.isStandalone() && openedBig && (ticks % 60) == 0)
+        if (auto* w = dynamic_cast<juce::ResizableWindow*> (getTopLevelComponent()))
+            if (! w->isMinimised() && ! w->isKioskMode())
+            {
+                const auto now = w->getWindowStateAsString();
+                if (now != windowWas)
+                {
+                    windowWas = now;
+                    auto* o = new juce::DynamicObject(); o->setProperty ("key", "appWindow"); o->setProperty ("value", now);
+                    setPref (juce::var (o));
+                }
+            }
     // standalone app: keep a crash-safe autosave of the song, every couple of seconds while it changes
     if (proc.isStandalone() && (ticks % 120) == 0)
     {
