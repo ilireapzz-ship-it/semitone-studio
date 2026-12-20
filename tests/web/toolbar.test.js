@@ -43,13 +43,15 @@ let fails=0; const ok=(c,m,x)=>{ if(!c){ fails++; console.log('FAIL',m,x===undef
  await p.evaluate(()=>{ $('#recipePop').hidden=true; TG.lines='4'; TG.snap=true; }); ok(await p.evaluate(()=>{ const c=document.querySelector('#timeline [data-i="1"]').getBoundingClientRect(); const q=rulAt(c.left+c.width*.4); return q.beat%16===0; }),'the marker snaps to the grid lines');
  await p.evaluate(()=>{ TG.lines='1'; tlGridSave(); });
  // menu bar
- const sub=async k=>{ await p.click(`#menuBar [data-mb="${k}"]`); await p.waitForTimeout(60); };
- ok(await p.evaluate(()=>[...document.querySelectorAll('#menuBar [data-mb]')].filter(b=>b.offsetParent).map(b=>b.textContent).join()==='File,Edit,Add,Record,Song,Mix,View,Learn,Help'),'one menu bar, one level: File to Help');
- await sub('Edit'); await p.waitForTimeout(20); ok(await p.isVisible('#ctxMenu')&&/Quantize/.test(await p.textContent('#ctxMenu')),'Edit opens');
- await p.hover('#menuBar [data-mb="Song"]'); await p.waitForTimeout(80); ok(/Producer pass/.test(await p.textContent('#ctxMenu')),'moving to the next word opens its menu');
- await p.keyboard.press('Escape'); await p.evaluate(()=>ctxClose()); await p.setViewportSize({width:1000,height:800}); await p.waitForTimeout(100); await p.click('#menuBar [data-mb="all"]'); await p.waitForTimeout(80); ok(/FILE[\s\S]*HELP/i.test(await p.textContent('#ctxMenu')),'in a narrow window one ☰ button lists every menu'); await p.keyboard.press('Escape'); await p.evaluate(()=>ctxClose()); await p.setViewportSize({width:1440,height:900}); await p.waitForTimeout(100);
+ const sub=async k=>{ await p.click('#menuBar [data-mb="studio"]'); await p.waitForTimeout(60); await p.click(`#stuPop [data-stugrp="${k}"]`); await p.waitForTimeout(40); };
+ ok(await p.evaluate(()=>[...document.querySelectorAll('#menuBar [data-mb]')].filter(b=>b.offsetParent).map(b=>b.dataset.mb).join()==='File,studio'),'the bar: File and one Studio button');
+ await sub('Edit'); ok(await p.isVisible('#stuPop')&&/Quantize/.test(await p.textContent('#stuPop')),'Edit opens in the Studio menu');
+ await p.hover('#stuPop [data-stugrp="Song"]'); await p.waitForTimeout(80); ok(/Producer pass/.test(await p.textContent('#stuPop .stu-items')),'moving to the next group shows its items');
+ await p.fill('#stuPop .stu-q','quantize'); await p.waitForTimeout(60); ok(/Quantize/.test(await p.textContent('#stuPop .stu-items')),'typing finds an action in any group');
+ await p.keyboard.press('Escape'); await p.setViewportSize({width:1000,height:800}); await p.waitForTimeout(100); ok(await p.evaluate(()=>[...document.querySelectorAll('#menuBar [data-mb]')].filter(b=>b.offsetParent).map(b=>b.dataset.mb).join()==='File,studio'),'a narrow window keeps File and the Studio button'); await p.setViewportSize({width:1440,height:900}); await p.waitForTimeout(100);
+ await sub('Mix'); await p.mouse.click(700,600); await p.waitForTimeout(80); ok(!await p.isVisible('#stuPop'),'clicking away closes the Studio menu');
  await p.keyboard.press('Escape'); await p.mouse.click(700,300); await p.waitForTimeout(80); ok(!await p.isVisible('#ctxMenu'),'clicking away closes it');
- const before=await count(); await sub('Add'); await p.click('#ctxMenu button:has-text("Counter melody")'); await p.waitForTimeout(350); ok(await p.evaluate(()=>/^x/.test(SHELL.part)&&!!rollPart()),'Add makes a part and opens it');
- await sub('Help'); await p.click('#ctxMenu button:has-text("Keyboard shortcuts")'); await p.waitForTimeout(100); ok(await p.isVisible('#helpModal'),'Help lists the shortcuts'); await p.evaluate(()=>closeModals());
- await p.mouse.click(700,300); await sub('View'); await p.click('#ctxMenu button:has-text("Timeline grid")'); await p.waitForTimeout(100); ok(await p.isVisible('.tg-pop'),'View opens the grid options');
+ const before=await count(); await sub('Add'); await p.click('#stuPop .stu-it:has-text("Counter melody")'); await p.waitForTimeout(350); ok(await p.evaluate(()=>/^x/.test(SHELL.part)&&!!rollPart()),'Add makes a part and opens it');
+ await sub('Help'); await p.click('#stuPop .stu-it:has-text("Keyboard shortcuts")'); await p.waitForTimeout(100); ok(await p.isVisible('#helpModal'),'Help lists the shortcuts'); await p.evaluate(()=>closeModals());
+ await p.mouse.click(700,300); await sub('View'); await p.click('#stuPop .stu-it:has-text("Timeline grid")'); await p.waitForTimeout(100); ok(await p.isVisible('.tg-pop'),'View opens the grid options');
  ok(!errs.length,'no page errors',errs); await b.close(); console.log(fails?fails+' failed':'toolbar ok'); process.exit(fails?1:0); })();

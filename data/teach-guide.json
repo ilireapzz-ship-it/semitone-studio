@@ -220,7 +220,7 @@
     "dialHead": "How much I say",
     "tipLabel": "Finding your way",
     "openMenu": "Open the {menu} menu at the top.",
-    "openAll": "Open the menu (☰) at the top; {menu} is in it.",
+    "openAll": "Open the Studio menu (the squares button next to File); {menu} is in it.",
     "pickItem": "Then pick {item}",
     "waiting": "Do the step before this one, and I'll point at the next part."
   }

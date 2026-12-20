@@ -54,13 +54,13 @@ const {chromium}=require('playwright'); const path=require('path'); const url='f
 
  // 3. "Where is…?" for a menu item rings the path, one step at a time
  await quiet(p); const s1=await snap();
- await p.evaluate(()=>gdOpen('section.rename')); const m1=await p.evaluate(()=>({ring:!!document.querySelector('#menuBar [data-mb="Song"].tf-gd-ring'),path:(document.querySelector('#tfGuide .tf-gd-path')||{}).textContent||'',ctx:!document.getElementById('ctxMenu').hidden}));
- ok(m1.ring&&!m1.ctx&&/Song › Rename Chorus…/.test(m1.path),'"How do I rename a section?" rings the Song menu first and names the path: '+m1.path);
+ await p.evaluate(()=>gdOpen('section.rename')); const m1=await p.evaluate(()=>({ring:!!document.querySelector('#menuBar [data-mb="studio"].tf-gd-ring'),path:(document.querySelector('#tfGuide .tf-gd-path')||{}).textContent||'',ctx:!document.getElementById('ctxMenu').hidden||!!($('#stuPop')&&!$('#stuPop').hidden)}));
+ ok(m1.ring&&!m1.ctx&&/Song › Rename Chorus…/.test(m1.path),'"How do I rename a section?" rings the Studio menu first and names the path: '+m1.path);
  await p.click('#tfGuide [data-gd="next"]'); await p.waitForTimeout(200);
- const m2=await p.evaluate(()=>{ const r=document.querySelector('#ctxMenu .tf-gd-ring'); return {item:r?r.textContent:'',btn:(document.querySelector('#tfGuide [data-gd="next"]')||{}).textContent}; });
+ const m2=await p.evaluate(()=>{ const r=document.querySelector('#stuPop .tf-gd-ring'); return {item:r?r.textContent:'',btn:(document.querySelector('#tfGuide [data-gd="next"]')||{}).textContent}; });
  ok(/^Rename Chorus…/.test(m2.item)&&m2.btn==='Got it','Next opens the Song menu and rings Rename Chorus…; the last press is yours');
  ok(await snap()===s1,'opening the menu changed nothing');
- await p.locator('#ctxMenu .tf-gd-ring').click(); await p.waitForTimeout(350); await p.keyboard.press('Control+a'); await p.keyboard.type('Hook'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
+ await p.locator('#stuPop .tf-gd-ring').click(); await p.waitForTimeout(350); await p.keyboard.press('Control+a'); await p.keyboard.type('Hook'); await p.keyboard.press('Enter'); await p.waitForTimeout(300);
  const m3=await p.evaluate(()=>({name:S.song.sections[1].name,used:KNOW.used['section.rename'],guide:gdIsOpen()})); ok(m3.name==='Hook'&&m3.used===1&&!m3.guide,'you press the item yourself: the block is renamed, counted, and the guide steps away');
  const pn=await p.evaluate(async()=>{ setLayer('chords'); gdOpen('roll'); await new Promise(r=>setTimeout(r,120)); const r={layer:S.editLayer,ring:document.getElementById('roll').classList.contains('tf-gd-ring')}; gdClose(); return r; });
  ok(pn.layer==='melody'&&pn.ring,'a control in a closed pane: the guide opens the piano roll and rings it');
@@ -70,7 +70,7 @@ const {chromium}=require('playwright'); const path=require('path'); const url='f
  const fw=await p.evaluate(()=>[...document.querySelectorAll('#tfGdList [data-gd-task]')].map(x=>x.dataset.gdTask)); ok(fw[0]==='section.length'&&fw.length>=2&&fw.length<=3,'"how do I make the chorus longer" finds the best two or three: '+fw.join(', '));
  await p.fill('#tfGdQ','metronome'); await p.waitForTimeout(80); const mt=await p.evaluate(()=>[...document.querySelectorAll('#tfGdList [data-gd-task]')].map(x=>x.dataset.gdTask));
  ok(mt.includes('act:Click and count-in…'),'words the teacher has no question for still find the app\'s own menu actions (ACTS): '+mt.join(', '));
- await p.press('#tfGdQ','Enter'); await p.waitForTimeout(120); ok(await p.evaluate(()=>!!document.querySelector('#menuBar [data-mb="Record"].tf-gd-ring')),'Enter opens the best answer, which rings its menu');
+ await p.press('#tfGdQ','Enter'); await p.waitForTimeout(120); ok(await p.evaluate(()=>!!document.querySelector('#menuBar [data-mb="studio"].tf-gd-ring')),'Enter opens the best answer, which rings its menu');
  await p.evaluate(()=>gdOpen('')); await p.fill('#tfGdQ','zzqx'); await p.waitForTimeout(60); ok(await p.evaluate(()=>/don't have an answer/.test(document.getElementById('tfGdList').textContent)),'no match says so plainly');
  await p.evaluate(()=>gdClose());
 
@@ -115,8 +115,8 @@ const {chromium}=require('playwright'); const path=require('path'); const url='f
 
  // 10. a small window (the plug-in size): the menu bar folds into ☰, and the path still works
  const q=await open(1000,650); await start(q); await q.waitForTimeout(900); await q.evaluate(()=>{ try{ tfPopClose('test'); TF_POP.q=[]; }catch(e){} });
- const sm=await q.evaluate(async()=>{ gdOpen('section.rename'); await new Promise(r=>setTimeout(r,80)); const r0=document.querySelector('#menuBar .tf-gd-ring'), mb=r0&&r0.dataset.mb; document.querySelector('#tfGuide [data-gd="next"]').click(); await new Promise(r=>setTimeout(r,200)); const it=document.querySelector('#ctxMenu .tf-gd-ring'), box=document.querySelector('#tfGuide .tf-gd').getBoundingClientRect();
-   const res={mb,item:it?it.textContent:'',inside:box.left>=0&&box.top>=0&&box.right<=innerWidth&&box.bottom<=innerHeight}; ctxClose(); gdOpen(''); const L=document.querySelector('#tfGuide .tf-gd').getBoundingClientRect(); res.list=L.top>=0&&L.bottom<=innerHeight; gdOpen('@know'); gdClose(); return res; });
- ok(!!sm.mb&&/^Rename Verse…/.test(sm.item)&&sm.inside&&sm.list,'at 1000x650 the path rings '+(sm.mb==='all'?'☰':'the '+sm.mb+' menu')+', then Rename Verse…, and the card stays on screen');
+ const sm=await q.evaluate(async()=>{ gdOpen('section.rename'); await new Promise(r=>setTimeout(r,80)); const r0=document.querySelector('#menuBar .tf-gd-ring'), mb=r0&&r0.dataset.mb; document.querySelector('#tfGuide [data-gd="next"]').click(); await new Promise(r=>setTimeout(r,200)); const it=document.querySelector('#stuPop .tf-gd-ring'), box=document.querySelector('#tfGuide .tf-gd').getBoundingClientRect();
+   const res={mb,item:it?it.textContent:'',inside:box.left>=0&&box.top>=0&&box.right<=innerWidth&&box.bottom<=innerHeight}; ctxClose(); stuClose(); gdOpen(''); const L=document.querySelector('#tfGuide .tf-gd').getBoundingClientRect(); res.list=L.top>=0&&L.bottom<=innerHeight; gdOpen('@know'); gdClose(); return res; });
+ ok(!!sm.mb&&/^Rename Verse…/.test(sm.item)&&sm.inside&&sm.list,'at 1000x650 the path rings '+(sm.mb==='studio'?'the Studio button':'the '+sm.mb+' menu')+', then Rename Verse…, and the card stays on screen');
  await q.close();
  ok(errs.length===0,'no page errors at 1440x900 and 1000x650: '+JSON.stringify(errs.slice(0,3))); await b.close(); process.exit(fails.length||errs.length?1:0); })().catch(e=>{ console.log('FAIL crashed: '+String(e.message).slice(0,300)); process.exit(1); });

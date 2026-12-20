@@ -35,12 +35,12 @@ const wav=()=>{ const sr=44100,n=4410,b=Buffer.alloc(44+n*2); b.write('RIFF',0);
  await p.evaluate(()=>shellDock('mix')); await p.waitForTimeout(200);
  await p.evaluate(()=>{ const r=$('#trVol'); r.value=.5; r.oninput(); r.onchange(); }); await p.waitForTimeout(350);
  const m=await p.evaluate(()=>({v:strip('song','master').vol,head:$('#trVolOut').textContent,strip:document.querySelector('#cMix .strip[data-ch="master"] .st-gain').textContent,pin:!!document.querySelector('.mix-master .strip[data-ch="master"]'),inGrid:!!document.querySelector('.strips .strip[data-ch="master"]'),vus:document.querySelectorAll('#cMix .vu').length,strips:document.querySelectorAll('#cMix .strip').length}));
- ok(m.v===.5&&/6\.0 dB/.test(m.head)&&m.head===m.strip,'one master volume',m); ok(m.pin&&!m.inGrid&&m.vus===m.strips&&m.vus>4,'master pinned, a meter on every strip',m);
+ ok(m.v===.5&&/6\.0/.test(m.head)&&m.head+' dB'===m.strip,'one master volume',m); ok(m.pin&&!m.inGrid&&m.vus===m.strips&&m.vus>4,'master pinned, a meter on every strip',m);
  // meters move while it plays
  await p.evaluate(()=>{ S.parts.drums.on=true; play('song'); }); await p.waitForTimeout(1600);
- const v=await p.evaluate(()=>({m:MT['song:master']&&MT['song:master'].max,d:MT['song:drums']&&MT['song:drums'].max,pk:document.querySelector('#cMix .strip[data-ch="drums"] .st-peak').textContent,w:getComputedStyle(document.querySelector('.tr-vol .vu i')).getPropertyValue('--p')}));
+ const v=await p.evaluate(()=>({m:MT['song:master']&&MT['song:master'].max,d:MT['song:drums']&&MT['song:drums'].max,pk:document.querySelector('#cMix .strip[data-ch="drums"] .st-peak').textContent,w:$('#trVizNums b').textContent}));
  await p.evaluate(()=>stopPlay());
- ok(v.m>-60&&v.d>-60&&v.pk!=='−∞'&&parseFloat(v.w)>0,'meters read the song',v);
+ ok(v.m>-60&&v.d>-60&&v.pk!=='−∞'&&/^[−+-]?\d/.test(v.w)&&v.w!=='−∞','meters read the song',v);
  await p.click('#cMix .strip[data-ch="drums"] .st-peak'); ok(await p.evaluate(()=>MT['song:drums'].max===-100),'click resets the peak');
  // sidechain
  await p.click('#cMix .strip[data-ch="bass"] [data-stmore]'); await p.waitForTimeout(80); await p.evaluate(()=>[...document.querySelectorAll('#ctxMenu [data-ci]')].find(x=>/Sidechain to Kick/.test(x.textContent)).click()); await p.waitForTimeout(150);
