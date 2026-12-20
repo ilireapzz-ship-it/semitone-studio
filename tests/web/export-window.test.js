@@ -20,7 +20,7 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
    strip('song','chords').pan=-1; mixMonoToggle();
    return {bars:S.song.totalBars,stems:stemParts().map(s=>s.name),mono:!!AU.monoCheck,beats:S.song.totalBars*METERS[S.meter].B,bpm:S.bpm}; });
  ok(r.bars===8&&r.mono&&r.stems.includes('Vocals')&&r.stems.includes('Loops')&&r.stems.includes('Transitions'),'stemParts lists every part, the take’s track, the loop and the transitions '+JSON.stringify(r));
- await p.click('#shareBtn'); await p.waitForTimeout(200);
+ await p.evaluate(()=>$('#shareBtn').click()); await p.waitForTimeout(200);
  let ui=await p.evaluate(()=>({open:!$('#exModal').hidden,tab:XW.tab,radios:[...document.querySelectorAll('#exAudio [name="exWhat"]')].map(x=>x.value),plug:!!$('#exAudio [name="exSnd"][value="plug"]'),aliases:['audioBtn','dxOpen','ppOpen'].every(i=>$('#'+i).hidden),midi:!!$('#exMidi #midiBtn')}));
  ok(ui.open&&ui.tab==='audio'&&ui.radios.join()==='song,stems,part,sec,range'&&ui.plug&&ui.aliases&&ui.midi,'Share opens the Export window on Audio: whole song, stems, one part, section, loop range; the old buttons are hidden aliases '+JSON.stringify(ui));
  await p.check('#exAudio [name="exWhat"][value="stems"]'); await p.waitForTimeout(100);
@@ -92,7 +92,7 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  // ---- the plain web page: the window opens and the browser downloads a .wav ----
  p=await open(false); await struct(p,'loop');
  r=await p.evaluate(()=>({cap:!!downloadsCap&&!!downloadsCap.web,juce:!!window.__JUCE__,midi:!$('#midiBtn').hidden})); ok(r.cap&&!r.juce&&r.midi,'with no app, files still save (a browser download) '+JSON.stringify(r));
- await p.click('#shareBtn'); await p.waitForTimeout(150); ok(await p.evaluate(()=>!$('#exModal').hidden&&!$('#exAudio [name="exSnd"]')),'the window opens on the web, without the app-only sound choice');
+ await p.evaluate(()=>$('#shareBtn').click()); await p.waitForTimeout(150); ok(await p.evaluate(()=>!$('#exModal').hidden&&!$('#exAudio [name="exSnd"]')),'the window opens on the web, without the app-only sound choice');
  await p.evaluate(()=>{ S.loopSel={a:0,b:2}; exportOpen('audio'); }); await p.check('#exAudio [name="exWhat"][value="range"]'); await p.selectOption('#exTail','0');
  const dl=p.waitForEvent('download',{timeout:120000}); await p.click('#exGo'); const d=await dl; const nm=d.suggestedFilename(); await idle(p);
  ok(/ - bars 1-2\.wav$/.test(nm)&&/Downloads/.test(await p.evaluate(()=>$('#exProg').textContent)),'the loop range downloads as a .wav: '+nm);

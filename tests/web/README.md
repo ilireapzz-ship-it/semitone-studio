@@ -27,9 +27,12 @@ node tests/web/regression.test.js
 | `loop-library.test.js` | the loop library panel: hover, click and pin, half and full height, following the pull bar, the three tabs, fit colours and style order, dragging onto a section, small windows |
 | `one-shots.test.js` | loops, one-shots and Not sure in the library: how files are told apart, one-shots onto drums, loops refused on drums, marking a file yourself |
 | `loop-clips.test.js` | loops as clips: drag onto a section keeps the first part, drag left for the later part, the greyed rest, Shift+drag, Esc, double speed and Fill, Delete and Ctrl+X take the one you clicked, copy and paste, Smart fit off (free placing, pulling the sides, repeating, slicing), sections moved, copied, split and deleted, older songs, the app's clips, the 3px scroll bar. Reads which loop bar sounds from a real render. Add `smart`, `fl` or `song` to run one part |
+| `loop-unlink.test.js` | a copied loop unlinked from the original: its own order, audio and undo step; Shift+drag copies whenever Shift was down during the drag |
 | `timeline-copy.test.js` | right-click Copy, Cut and Paste for recordings, whole sections (with what is recorded in them), notes, transitions and dropped-in sounds; Ctrl+C and Ctrl+V; Undo |
 | `loop-track.test.js` | the Loops track: mute, solo, volume and undo; in the app with a plug-in on a part, the loop keeps playing when something else is muted, is prepared while the song plays, and no silent copy is reused |
+| `loop-tracks.test.js` | loops on tracks of their own: made from the menu, ＋ Part or a drag, each with its volume, mute, solo, effects and stem; moving, renaming, deleting, undo, saving, the app's clips |
 | `drum-volume.test.js` | the volume knob on each drum in the app with a plug-in on a part and your own samples: the section you hear changes first, on its own, at the level the knob says |
+| `volume-automate.test.js` | right-click any volume for Automate, a lane for each drum, the roomier Beat page, and the two tidy top bars |
 | `window-size.test.js` | windowed and maximised: the top bar fits at every size with your own shortcuts on it, and a pulled split keeps its share |
 | `loop-stretch.test.js` | the sampler's sound code alone in Node (no browser): length, pitch, hit timing within 1 ms, level, stereo picture, Keep character |
 | `loops.test.js` | loops hidden until used, tempo and key from name or audio, stretch and key fit, plays, saved, folds away, Bridge status and loop points |

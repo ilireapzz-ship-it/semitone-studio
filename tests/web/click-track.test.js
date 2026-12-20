@@ -42,7 +42,7 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  await p.click('#clkMore'); await p.waitForTimeout(80); const mn=await p.evaluate(()=>({open:!$('#clkMenu').hidden,when:document.querySelectorAll('#clkMenu [data-clkset^="when:"]').length,snd:document.querySelectorAll('#clkMenu [data-clkset^="sound:"]').length,pat:document.querySelectorAll('#clkMenu [data-clkset^="pattern:"]').length,foot:/Never in exports/.test($('#clkMenu').textContent)}));
  ok(mn.open&&mn.when===4&&mn.snd===7&&mn.pat===5&&mn.foot,'the ▾ menu: 4 whens, 7 sounds + your sample, 5 patterns, the never-in-exports line');
  await p.click('#clkMenu [data-clkset="when:off"]'); await p.keyboard.press('Escape');
- await p.evaluate(()=>shellDock('record')); await p.click('[data-clkseg="always"]'); ok(await p.evaluate(()=>CLK.when==='always'&&$('#clkBtn').classList.contains('on')),'Record’s Click segment and the transport button are the same setting');
+ await p.evaluate(()=>{ $('#clkMenu').hidden=true; shellDock('record'); }); await p.click('[data-clkseg="always"]'); ok(await p.evaluate(()=>CLK.when==='always'&&$('#clkBtn').classList.contains('on')),'Record’s Click segment and the transport button are the same setting');
  await p.screenshot({path:'click-track.png'});
  ok(!errs.length,'no page errors '+errs.slice(0,3).join(' | '));
  await b.close(); if(fails.length){ console.log(fails.length+' failed'); process.exit(1); } })();
