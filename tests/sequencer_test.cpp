@@ -150,5 +150,21 @@ int main()
         if (off != 1 || s.activeCount() != 0) { std::printf ("FAIL once stop off=%d\n", off); return 1; }
         std::printf ("ok: stopping ends what is still held\n");
     }
+    // the same key struck again while it still rings: the old note ends first, and the new one keeps its full length
+    for (int block : { 64, 441, 4096 })
+    {
+        auto t = std::make_shared<st::Timeline>(); t->length = 8;
+        t->notes.push_back ({ 0, 2.05, 0, 47, 100 }); t->notes.push_back ({ 2, 4, 0, 47, 100 }); t->sort();
+        st::Sequencer s; s.setTimeline (t); std::vector<st::Event> e; double at = 0; int down = 0, most = 0; double lastOff = 0;
+        for (int b = 0; b * block < 48000 * 3; ++b)
+        {
+            e.clear(); s.process (true, at, 120.0, 48000.0, block, e);
+            std::stable_sort (e.begin(), e.end(), [] (const st::Event& a, const st::Event& c) { return a.offset < c.offset; });
+            for (auto& x : e) { if ((x.status & 0xF0) == 0x90) ++down; else if ((x.status & 0xF0) == 0x80) { --down; lastOff = at + x.offset * 2.0 / 48000.0; } most = std::max (most, down); }
+            at += block * 2.0 / 48000.0;
+        }
+        if (down != 0 || most != 1 || std::abs (lastOff - 4) > .01) { std::printf ("FAIL re-struck key, block %d: down %d most %d last off %.3f\n", block, down, most, lastOff); return 1; }
+    }
+    std::printf ("ok: a key struck again while it rings keeps its full length\n");
     return 0;
 }

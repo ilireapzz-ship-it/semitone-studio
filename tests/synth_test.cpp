@@ -398,6 +398,25 @@ int main()
         printf ("ok: part effects shape the sound, follow their lanes and stay stable\n");
     }
 
+    // the Widener keeps the part whole: no deep flutter on a held note even at 100 %, and mono gives back exactly the part
+    {
+        double worst = 0, mono = 0;
+        for (double hz : { 262., 523., 1047., 1500., 1900., 2500., 3500. })
+        {
+            FxDesc d; d.type = "wide"; d.style = "Classic"; d.p = { { "width", 1 } }; WideFx f (d, SR);
+            double re = 0, im = 0, lo = 1e9, hi = 0; int k = 0; const int win = (int) (SR / 100);
+            for (int i = 0; i < (int) SR * 3; ++i)
+            {
+                const double w = 2 * 3.14159265358979 * hz * i / SR; const float in = .3f * (float) std::sin (w); float l = in, r = in; f.run (l, r);
+                mono = std::max (mono, (double) std::abs (.5f * (l + r) - in)); re += l * std::cos (w); im += l * std::sin (w);
+                if (++k == win) { if (i > SR / 2) { const double e = std::sqrt (re * re + im * im); lo = std::min (lo, e); hi = std::max (hi, e); } re = im = 0; k = 0; }
+            }
+            worst = std::max (worst, 20 * std::log10 (hi / lo));
+        }
+        printf ("widener at 100 %%: worst swing on one side %.1f dB, mono error %.6f\n", worst, mono);
+        if (worst > 6 || mono > 1e-5) { printf ("FAIL widener\n"); return 1; }
+    }
+
     // transitions fire at their beat, and a take plays the right part of its file at the right beat
     {
         Synth sy; sy.prepare (SR);

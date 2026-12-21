@@ -7838,6 +7838,7 @@ function curve(kind){ if(CURVES[kind]) return CURVES[kind]; const n=2049, c=new 
 const PSB={};
 function psBufs(){ const sr=ac.sampleRate; if(PSB[sr]) return PSB[sr]; const P=.1, n=Math.round(P*sr), ramp=ac.createBuffer(1,n,sr), fade=ac.createBuffer(1,n,sr), r=ramp.getChannelData(0), f=fade.getChannelData(0);
   for(let i=0;i<n;i++){ r[i]=i/n; const s=Math.sin(Math.PI*i/n); f[i]=s*s; } return PSB[sr]={ramp,fade,P}; }
+const WIDE_SIDE=.45;   // how much of the Widener's copies reach the sides at 100% (WideFx::keep in SynthFx.h)
 function pshift(ratio,env){ const inp=G(1), out=G(1), {ramp,fade,P}=psBufs(), gm=(1-ratio)*P, t=ac.currentTime;
   for(let k=0;k<2;k++){ const d=ac.createDelay(1), vg=G(0), rs=ac.createBufferSource(), fs=ac.createBufferSource(), mg=G(gm);
     d.delayTime.value=gm<0?-gm:0; rs.buffer=ramp; fs.buffer=fade; rs.loop=fs.loop=true; rs.connect(mg); mg.connect(d.delayTime); fs.connect(vg.gain);
@@ -7925,12 +7926,14 @@ const FX={
   build(p,env){ const inp=G(), out=G(), sum=G(), n=+p.stages, aps=Array.from({length:n},()=>BQ('allpass',p.center,.7)), fb=G(p.fb), o=lfo(env,p.rate), lg=G(p.depth*2400);
    inp.connect(sum); let node=sum; aps.forEach(a=>{ node.connect(a); node=a; lg.connect(a.detune); }); node.connect(fb); fb.connect(sum); o.connect(lg); const cP=link(p.center,aps.map(a=>a.frequency),env);
    return {input:inp,output:out,params:{rate:[o.frequency,x=>x],depth:[lg.gain,x=>x*2400],center:[cP,x=>x],fb:[fb.gain,x=>x],mix:[wetMix(inp,out,node,p.mix,env),x=>x]}}; }},
- wide:{name:'Widener',like:'MicroShift',cat:'Modulation',info:'Detunes the left and right sides a few cents apart so a mono part spreads across the stereo field.',
+ wide:{name:'Widener',like:'MicroShift',cat:'Modulation',info:'Keeps the part itself in the middle and adds two slightly detuned copies to the sides, so it spreads across the stereo field.',
   math:'A cent is 1/100 of a semitone; a shift of c cents multiplies frequency by 2^(c/1200), so 10 cents is ×1.0058. The left side goes slightly up, the right slightly down, each with a different short delay. Your ears read the difference between the sides as width.',
   ps:[{k:'amt',n:'Character',opts:['Subtle','Classic','Wide'],d:'Classic'},{k:'width',n:'Amount',min:0,max:1,d:.6,a:1,f:'pct'}],
   build(p,env){ const inp=G(), out=G(), [c,a,b]={Subtle:[5,.007,.011],Classic:[9,.009,.014],Wide:[15,.012,.019]}[p.amt]||[9,.009,.014], mg=ac.createChannelMerger(2), L=pshift(Math.pow(2,c/1200),env), R=pshift(Math.pow(2,-c/1200),env), dL=ac.createDelay(.1), dR=ac.createDelay(.1);
    dL.delayTime.value=a; dR.delayTime.value=b; inp.connect(L.input); L.output.connect(dL); dL.connect(mg,0,0); inp.connect(R.input); R.output.connect(dR); dR.connect(mg,0,1);
-   return {input:inp,output:out,params:{width:[wetMix(inp,out,mg,p.width,env),x=>x]}}; }},
+   /* 21 Dec: the part stays whole; only (left copy − right copy) goes to the sides, so nothing flutters or vanishes in mono (Synth's WideFx) */
+   const sp=ac.createChannelSplitter(2), pos=G(.5), neg=G(-.5), inv=G(-1), sm=ac.createChannelMerger(2), am=G(WIDE_SIDE*p.width); mg.connect(sp); sp.connect(pos,0); sp.connect(neg,1); pos.connect(am); neg.connect(am); am.connect(sm,0,0); am.connect(inv); inv.connect(sm,0,1); inp.connect(out); sm.connect(out);
+   return {input:inp,output:out,params:{width:[am.gain,x=>x*WIDE_SIDE]}}; }},
  filter:{name:'Filter sweep',like:'FilterFreak',cat:'Filter & EQ',info:'A resonant filter with a tempo-synced sweep. Low-pass for muffled builds, high-pass to thin things out before a drop, band-pass for a telephone squeeze.',
   math:'Pitch and cutoff are heard on a log scale: every doubling of frequency is one octave, so 250 → 500 → 1000 Hz are equal steps to the ear. The LFO moves the cutoff up to two octaves either way (±2400 cents). Resonance boosts a narrow band right at the cutoff.',
   ps:[{k:'type',n:'Type',opts:['Low-pass','High-pass','Band-pass'],d:'Low-pass'},{k:'cutoff',n:'Cutoff',min:60,max:16000,log:1,d:1400,a:1,f:'hz'},{k:'res',n:'Resonance',min:0,max:1,d:.35,a:1,f:'pct'},{k:'rate',n:'Sweep',opts:['off',...DIVS],d:'1 bar'},{k:'depth',n:'Sweep depth',min:0,max:1,d:.5,a:1,f:'pct'},{...PMIX,d:1}],

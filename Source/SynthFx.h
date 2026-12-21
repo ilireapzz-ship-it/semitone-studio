@@ -499,8 +499,12 @@ public:
             return s;
         };
         const float wl = tap (x, 1, dl), wr = tap (y, -1, dr);
-        l = l * (1 - mix) + wl * mix; r = r * (1 - mix) + wr * mix;
+        // 21 Dec: the part itself stays whole in the middle and only the difference between the detuned copies goes to the sides.
+        // Swapping the part for the copies made a held piano flutter (up to 25 dB on its overtones with the amount near 100 %).
+        const float side = .5f * (wl - wr) * mix * keep;
+        l += side; r -= side;
     }
+    static constexpr float keep = .45f;   // the page's WIDE_SIDE
 private:
     double sr; float c, dl, dr, len, ph = 0, slope; DelayLine x, y;
 };

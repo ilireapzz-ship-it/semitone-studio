@@ -149,6 +149,15 @@ public:
             {
                 const double absStart = base + it->start;
                 const double absEnd = base + std::max (it->end, it->start + 0.01);
+                // 21 Dec: the same key still ringing from an earlier note ends here, before the new strike. Its own late note-off
+                // would otherwise land after it and cut the new note dead on a plug-in.
+                const int onAt = offsetFor (absStart); const unsigned char offSt = (unsigned char) (0x80 | (it->ch & 15)), key = (unsigned char) (it->key & 127);
+                for (size_t i = 0; i < active.size();)
+                {
+                    if (active[i].ch == (it->ch & 15) && active[i].key == key) { out.push_back ({ onAt, offSt, key, 0 }); active[i] = active.back(); active.pop_back(); }
+                    else ++i;
+                }
+                for (auto& e : out) if (e.status == offSt && e.d1 == key && e.offset > onAt) e.offset = onAt;
                 out.push_back ({ offsetFor (absStart), (unsigned char) (0x90 | (it->ch & 15)), (unsigned char) (it->key & 127), (unsigned char) std::clamp (it->vel, 1, 127) });
                 if (absEnd < ppqEnd) // very short note: ends inside this block
                     out.push_back ({ std::max (offsetFor (absEnd), offsetFor (absStart)), (unsigned char) (0x80 | (it->ch & 15)), (unsigned char) (it->key & 127), 0 });
