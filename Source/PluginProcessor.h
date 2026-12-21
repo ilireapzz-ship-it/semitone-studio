@@ -5,6 +5,7 @@
 #include "Sequencer.h"
 #include "ClipPlayer.h"
 #include "Synth.h"
+#include "Spectrum.h"
 #include "PluginHost.h"
 #include <map>
 #include <set>
@@ -63,6 +64,7 @@ public:
     float takePeakR() { return peakR.exchange (0); }
     // the master's K-weighted loudness (BS.1770 weighting, summed over both sides) for the last ~100 ms; -1 = nothing new
     float takeLoudness() { return kMs.exchange (-1); }
+    bool takeSpectrum (float* db) { return spectrum.bands (sr > 0 ? sr : 44100.0, db); }   // 21 Dec: the top-bar visualiser (Spectrum.h)
     float takeChannelPeak (int ch) { return synth.takeChannelPeak (ch); }
     bool takeCompMeter (int ch, float& gr, float& in, float& out) { return synth.takeCompMeter (ch, gr, in, out); }
     // ---- Semitone's own sounds inside the DAW (message thread) ----
@@ -142,6 +144,7 @@ private:
     juce::int64 sampleClock = 0;
     std::atomic<float> masterOut { 1 }, peakL { 0 }, peakR { 0 }, kMs { -1 };
     st::Biquad kShelf, kHp; double kAcc = 0; int kN = 0;
+    st::Spectrum spectrum;
     float masterWas = 1;
     int blockNow = 512;
     std::atomic<float> listenLo { 0 }, listenHi { 0 };   // Listen on: what you hear, never what's exported

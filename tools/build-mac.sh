@@ -54,6 +54,7 @@ rm -f build-local-seqtest
 clang++ -std=c++17 -O2 -Wall -ISource tests/synth_test.cpp -o build-local-synthtest
 ./build-local-synthtest | tail -3
 rm -f build-local-synthtest
+clang++ -std=c++17 -O2 -Wall -ISource tests/spectrum_test.cpp -o build-local-spectest && ./build-local-spectest | tail -1; rm -f build-local-spectest
 clang++ -std=c++17 -O2 -Wall -pthread -ISource tests/take_test.cpp -o build-local-taketest
 ./build-local-taketest | tail -1
 rm -f build-local-taketest

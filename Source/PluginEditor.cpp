@@ -749,6 +749,10 @@ void SemitoneEditor::timerCallback()
                 if (! pcs.isEmpty()) o->setProperty ("pc", pcs);
             }
             { const float k = proc.takeLoudness(); if (k >= 0) o->setProperty ("k", (double) k); }
+            {   // 21 Dec: the visualiser's bands (dB, 30 Hz to 16 kHz), of everything the app plays
+                float db[st::Spectrum::numBands];
+                if (proc.takeSpectrum (db)) { juce::Array<juce::var> sp; for (float v : db) sp.add (juce::roundToInt (juce::jmax (-120.0f, v) * 10) / 10.0); o->setProperty ("sp", sp); }
+            }
             browser.emitEventIfBrowserIsVisible ("st_peak", juce::var (o));
         }
         meterWas = most;

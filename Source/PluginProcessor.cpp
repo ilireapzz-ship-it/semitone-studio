@@ -274,6 +274,7 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         {
             const float pl = buffer.getMagnitude (0, 0, n), pr = buffer.getNumChannels() > 1 ? buffer.getMagnitude (1, 0, n) : pl;
             peakL.store (juce::jmax (peakL.load(), pl)); peakR.store (juce::jmax (peakR.load(), pr));
+            if (! bouncingNow.load()) spectrum.push (buffer.getReadPointer (0), buffer.getNumChannels() > 1 ? buffer.getReadPointer (1) : nullptr, n);   // the top-bar visualiser
             // loudness for the master card: K-weighted mean square, both sides summed, published every ~100 ms
             for (int c = 0; c < juce::jmin (2, buffer.getNumChannels()); ++c)
             {
