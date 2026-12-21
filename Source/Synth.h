@@ -835,17 +835,24 @@ public:
         kA = (float) std::exp (-1 / (attack * sr)); kR = (float) std::exp (-1 / (release * sr));
         // Web Audio's compressor adds this make-up gain by itself
         makeup = (float) std::pow (10.0, -thr * slope * .6 / 20);
+        holdN = (int) (.025 * sr); kH = (float) std::exp (-1 / (.025 * sr));
     }
     float gain (float level)
     {
-        const float db = 20 * std::log10 (std::max (level, 1.0e-6f));
+        // 21 Dec (Jamie: "minor artifacts or distortion" playing MIDI): the level was read sample by sample, so the gain rode up and down
+        // inside every wave of a low note (0.6% distortion on a 55 Hz bass). The peak is now held for 25 ms, longer than one cycle of
+        // the lowest note, then lets go smoothly, so the gain follows the music's loudness, not the waveform.
+        if (level >= held) { held = level; left = holdN; }
+        else if (left > 0) --left;
+        else held = std::max (level, held * kH);
+        const float db = 20 * std::log10 (std::max (held, 1.0e-6f));
         const float want = db > thr ? (db - thr) * slope : 0;
         reduce = want > reduce ? want + (reduce - want) * kA : want + (reduce - want) * kR;
         return std::pow (10.0f, -reduce / 20) * makeup;
     }
-    void reset() { reduce = 0; }
+    void reset() { reduce = 0; held = 0; left = 0; }
 private:
-    float thr = 0, slope = 0, kA = 0, kR = 0, reduce = 0, makeup = 1;
+    float thr = 0, slope = 0, kA = 0, kR = 0, reduce = 0, makeup = 1, held = 0, kH = 0; int holdN = 0, left = 0;
 };
 
 inline void polishLowShelf (Biquad& b, double f, double dB, double sr)
