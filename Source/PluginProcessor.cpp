@@ -504,6 +504,7 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
             {
                 st::TakeSeg g; g.beat = (double) o.getProperty ("beat", 0.0); g.end = g.beat + (double) o.getProperty ("beats", 0.0); g.start = (double) o.getProperty ("start", 0.0);
                 g.ch = juce::jlimit (0, 15, (int) o.getProperty ("ch", 15));
+                g.fi = std::max (0.0, (double) o.getProperty ("fi", 0.0)); g.fo = std::max (0.0, (double) o.getProperty ("fo", 0.0)); g.g = (float) juce::jlimit (0.0, 4.0, (double) o.getProperty ("g", 1.0));
                 t->takes->push_back (g); t->takeFiles.push_back (o.getProperty ("file", "").toString().toStdString());
             }
             if (t->takes->empty()) t->takes.reset();

@@ -1088,7 +1088,10 @@ public:
                     if (at + 2 * k > seg.audio->data.size()) continue;
                     const float fr = (float) (pos - std::floor (pos));
                     const auto& d = seg.audio->data;
-                    const float tkl = d[at] * (1 - fr) + d[at + k] * fr, tkr = k == 2 ? d[at + 1] * (1 - fr) + d[at + 3] * fr : tkl;
+                    float env = seg.g;
+                    if (seg.fi > 0 && now - seg.beat < seg.fi) env *= (float) std::sin ((now - seg.beat) / seg.fi * synthPi / 2);
+                    if (seg.fo > 0 && seg.end - now < seg.fo) env *= (float) std::sin (std::max (0.0, seg.end - now) / seg.fo * synthPi / 2);
+                    const float tkl = (d[at] * (1 - fr) + d[at + k] * fr) * env, tkr = k == 2 ? (d[at + 1] * (1 - fr) + d[at + 3] * fr) * env : tkl;
                     const size_t c = (size_t) (seg.ch & 15);
                     if (! heard (c)) continue;
                     busL[c] += tkl; busR[c] += tkr;

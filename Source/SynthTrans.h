@@ -20,6 +20,8 @@ struct TakeSeg
     std::shared_ptr<const TakeAudio> audio;
     double beat = 0, end = 0, start = 0;   // song beats it covers, seconds into the file at `beat` (may be below 0: silence first)
     int ch = 15;                           // the mixer channel of its audio track
+    double fi = 0, fo = 0;                 // 21 Dec: equal-power fades in and out, in beats (a comp's joins overlap by them); 0 = none
+    float g = 1;                           // its level (a comp matches loudness across joins)
 };
 
 // A mono or stereo 24-bit WAV as written by TakeRecorder. Returns null for anything else.
