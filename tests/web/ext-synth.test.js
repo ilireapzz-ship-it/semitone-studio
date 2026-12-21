@@ -87,31 +87,31 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
    const prog=($('#consProg .cp-t')||{}).textContent||'';
    await new Promise(q=>{ const t=setInterval(()=>{ if(__nlog.some(x=>x[0]==='st_take_stop')){ clearInterval(t); q(); } },30); });
    __fire('st_take_done',{print:true,file:'Take_2026-12-10_101010.wav',frames:44100*20,dropped:0,inLat:.012,playAt:.5}); await run; performance.now=pn;
-   const a=auList().find(x=>x.cons==='bass'), tk=a?TAKES.filter(t=>t.tr===a.id):[];
-   return {si,from,to,start,tr,prog,name:a&&a.name,n:tk.length,off:tk[0]&&tk[0].off,tsi:tk[0]&&tk[0].si,file:tk[0]&&tk[0].file,out:!!(S.secMute&&S.secMute.bass&&S.secMute.bass[si]),label:(H.past[H.past.length-1]||{}).label,nm:secs[si].name,t:($('#toast')||{}).textContent||'',job:!!CONS.job}; });
+   const l=(S.loops||[]).find(q=>q.print&&q.print.p==='bass'); /* 21 Dec: a print is a loop on its own loop track */
+   return {si,from,to,start,tr,prog,name:l&&ltName(l.tr),n:l?l.clips.length:0,off:l&&l.clips[0].off*60/S.bpm,tsi:l&&l.print.si,audio:!!(l&&LOOP.raw[l.id]),out:!!(S.secMute&&S.secMute.bass&&S.secMute.bass[si]),label:(H.past[H.past.length-1]||{}).label,nm:secs[si].name,t:($('#toast')||{}).textContent||'',job:!!CONS.job}; });
  ok(pr.start.length===1&&pr.start[0].print===true&&pr.start[0].input==='in2','Print starts a take on input 2 marked print: '+JSON.stringify(pr.start));
  ok(pr.tr.length>=1&&Math.abs(pr.tr[0].beat-pr.from)<1e-6&&pr.tr[0].once===true&&Math.abs(pr.tr[0].end-pr.to)<1e-6,'the song plays that section once (st_transport beat/once/end): '+JSON.stringify(pr.tr[0]));
  ok(/Printing Bass in .* from JN-80/.test(pr.prog),'progress with Cancel: '+pr.prog);
- ok(pr.name==='Bass (JN-80)'&&pr.n>=1&&pr.tsi===pr.si&&pr.file==='Take_2026-12-10_101010.wav','a new audio track "Bass (JN-80)" with the recording in that section: '+JSON.stringify({name:pr.name,n:pr.n,si:pr.tsi}));
+ ok(pr.name==='Bass (JN-80)'&&pr.n===1&&pr.tsi===pr.si&&pr.audio,'a new print track "Bass (JN-80)" with the recording in that section: '+JSON.stringify({name:pr.name,n:pr.n,si:pr.tsi}));
  ok(Math.abs(pr.off-(.5+.012-.004))<1e-6,'lined up: where the song started in the file + input delay + your nudge (0.508 s): '+pr.off);
  ok(pr.out,'Bass is left out of that section');
  ok(/Print Bass in .* from JN-80/.test(pr.label),'one undo step: '+pr.label);
  ok(/is now audio on “Bass \(JN-80\)”/.test(pr.t)&&!/discarded/i.test(pr.t),'it says what happened (no "Take discarded"): '+pr.t);
  ok(!pr.job,'the job is finished');
- r=await p.evaluate(()=>{ const a=auList().find(x=>x.cons==='bass'), st=strip('song',a.id), sb=strip('song','bass'); return {vol:st.vol===sb.vol,pan:st.pan===sb.pan,fx:JSON.stringify(st.fx)===JSON.stringify(sb.fx)}; });
+ r=await p.evaluate(()=>{ const a={id:(S.loops||[]).find(q=>q.print&&q.print.p==='bass').tr}, st=strip('song',a.id), sb=strip('song','bass'); return {vol:st.vol===sb.vol,pan:st.pan===sb.pan,fx:JSON.stringify(st.fx)===JSON.stringify(sb.fx)}; });
  ok(r.vol&&r.pan&&r.fx,'the new track takes Bass’s fader, pan and effects (the print is the synth before the strip)');
- r=await p.evaluate(()=>{ const bt=[...document.querySelectorAll('#toast button')].find(x=>/Put it back/.test(x.textContent)); if(bt) bt.click(); return {bt:!!bt,a:auList().some(x=>x.cons==='bass'),out:!!(S.secMute&&S.secMute.bass&&Object.values(S.secMute.bass).some(Boolean))}; });
+ r=await p.evaluate(()=>{ const bt=[...document.querySelectorAll('#toast button')].find(x=>/Put it back/.test(x.textContent)); if(bt) bt.click(); return {bt:!!bt,a:(S.loops||[]).some(q=>q.print&&q.print.p==='bass'),out:!!(S.secMute&&S.secMute.bass&&Object.values(S.secMute.bass).some(Boolean))}; });
  ok(r.bt&&!r.a&&!r.out,'Put it back removes the track and lets Bass play again');
 
  // cancel while printing: nothing placed
- r=await p.evaluate(async()=>{ __nlog.length=0; const n0=auList().length; const run=extPrint('bass'); await new Promise(q=>setTimeout(q,60)); __fire('st_take_started',{ok:true,print:true,inputs:2}); await new Promise(q=>setTimeout(q,60)); consCancel(); await new Promise(q=>setTimeout(q,200));
-   const stop=__nlog.some(x=>x[0]==='st_take_stop'); __fire('st_take_done',{print:true,file:'x.wav',frames:100,playAt:.1,inLat:0}); await run; return {stop,same:auList().length===n0,t:($('#toast')||{}).textContent}; });
+ r=await p.evaluate(async()=>{ __nlog.length=0; const n0=(S.loops||[]).length; const run=extPrint('bass'); await new Promise(q=>setTimeout(q,60)); __fire('st_take_started',{ok:true,print:true,inputs:2}); await new Promise(q=>setTimeout(q,60)); consCancel(); await new Promise(q=>setTimeout(q,200));
+   const stop=__nlog.some(x=>x[0]==='st_take_stop'); __fire('st_take_done',{print:true,file:'x.wav',frames:100,playAt:.1,inLat:0}); await run; return {stop,same:(S.loops||[]).length===n0,t:($('#toast')||{}).textContent}; });
  ok(r.stop&&r.same&&/wasn’t printed/.test(r.t),'Cancel stops the recording and places nothing: '+r.t);
 
  // nothing came in on the input
- r=await p.evaluate(async()=>{ __nlog.length=0; const pn=performance.now.bind(performance), z=pn(); performance.now=()=>z+(pn()-z)*200; auBuf=async()=>new AudioBuffer({length:44100*5,numberOfChannels:1,sampleRate:44100}); const n0=auList().length;
+ r=await p.evaluate(async()=>{ __nlog.length=0; const pn=performance.now.bind(performance), z=pn(); performance.now=()=>z+(pn()-z)*200; auBuf=async()=>new AudioBuffer({length:44100*5,numberOfChannels:1,sampleRate:44100}); const n0=(S.loops||[]).length;
    const si=S.song.sections.findIndex((_,i)=>clipRead('bass',i).length), run=extPrint('bass',{si}); await new Promise(q=>setTimeout(q,60)); __fire('st_take_started',{ok:true,print:true,inputs:2});
-   await new Promise(q=>{ const t=setInterval(()=>{ if(__nlog.some(x=>x[0]==='st_take_stop')){ clearInterval(t); q(); } },30); }); __fire('st_take_done',{print:true,file:'y.wav',frames:44100*5,playAt:.1,inLat:0}); await run; performance.now=pn; return {same:auList().length===n0,t:($('#toast')||{}).textContent}; });
+   await new Promise(q=>{ const t=setInterval(()=>{ if(__nlog.some(x=>x[0]==='st_take_stop')){ clearInterval(t); q(); } },30); }); __fire('st_take_done',{print:true,file:'y.wav',frames:44100*5,playAt:.1,inLat:0}); await run; performance.now=pn; return {same:(S.loops||[]).length===n0,t:($('#toast')||{}).textContent}; });
  ok(r.same&&/Nothing came in from JN-80 on Input 2/.test(r.t),'a silent recording says to check the cable: '+r.t);
  ok(!(await act(p,'Play a part on my synth…')||{}).why||(await act(p,'Play a part on my synth…')).on,'the menu action is on in the app');
  await p.close();
