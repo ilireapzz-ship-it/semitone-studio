@@ -30,9 +30,9 @@ for el, name in FILES.items():
 # Themes: docs/design/merged/themes.json becomes one block of --st-* variables per theme, plus the bundled fonts.
 def kebab(k):
     return re.sub(r"[A-Z]", lambda m: "-" + m.group(0).lower(), k)
-UI = {"Inter Tight": "'Inter Tight',", "Inter": "Inter,", "Inter (SF Pro on Mac)": "-apple-system,BlinkMacSystemFont,Inter,", "Space Grotesk": "'Space Grotesk',"}
+UI = {"Inter Tight": "'Inter Tight',", "Inter": "Inter,", "Inter (SF Pro on Mac)": "-apple-system,BlinkMacSystemFont,Inter,", "Space Grotesk": "'Space Grotesk',", "Nunito Sans": "'Nunito Sans',"}
 DISPLAY = {"Instrument Serif": ("'Instrument Serif',Georgia,serif", 400), "Inter 600": ("Inter,system-ui,sans-serif", 600), "Fraunces": ("Fraunces,Georgia,serif", 600),
-           "Inter 700": ("-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif", 700), "DM Serif Display": ("'DM Serif Display',Georgia,serif", 400)}
+           "Inter 700": ("-apple-system,BlinkMacSystemFont,Inter,system-ui,sans-serif", 700), "DM Serif Display": ("'DM Serif Display',Georgia,serif", 400), "Nunito Sans 800": ("'Nunito Sans',system-ui,sans-serif", 800)}
 MONO = {"JetBrains Mono": "'JetBrains Mono',", "IBM Plex Mono": "'IBM Plex Mono',", "JetBrains Mono (SF Mono on Mac)": "ui-monospace,'SF Mono','JetBrains Mono',", "Space Mono": "'Space Mono',"}
 def theme_css():
     with open(os.path.join(ROOT, "docs", "design", "merged", "themes.json"), encoding="utf-8") as f:
@@ -63,7 +63,7 @@ def theme_css():
     return '<style id="stThemes">' + "\n".join(out) + "</style>"
 def font_css():
     names = {"inter-tight": "Inter Tight", "instrument-serif": "Instrument Serif", "jetbrains-mono": "JetBrains Mono", "inter": "Inter", "fraunces": "Fraunces",
-             "ibm-plex-mono": "IBM Plex Mono", "space-grotesk": "Space Grotesk", "dm-serif-display": "DM Serif Display", "space-mono": "Space Mono"}
+             "ibm-plex-mono": "IBM Plex Mono", "space-grotesk": "Space Grotesk", "dm-serif-display": "DM Serif Display", "space-mono": "Space Mono", "nunito-sans": "Nunito Sans"}
     d = os.path.join(ROOT, "data", "fonts"); out = []
     for fn in sorted(os.listdir(d)):
         m = re.match(r"(.+)-latin-(\d+)-normal\.woff2$", fn)

@@ -6,7 +6,7 @@ const lum=h=>{ const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<
 (async()=>{ const b=await chromium.launch(), ctx=await b.newContext({viewport:{width:1440,height:900}}); const p=await ctx.newPage(); const errs=[], fails=[]; p.on('pageerror',e=>errs.push(e.message)); const ok=(c,m)=>{ if(!c) fails.push(m); console.log((c?'ok  ':'FAIL')+' '+m); };
  await p.addInitScript(()=>{ window.__noStart=1; }); await p.goto(url); await p.waitForTimeout(1800);
  ok(await p.evaluate(()=>document.characterSet)==='UTF-8','the page reads as UTF-8 even with fonts in the head');
- ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='studio-black','Studio Black is the default');
+ ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='glass','Glass is the default (21 Dec)');
  const kebab=k=>k.replace(/[A-Z]/g,c=>'-'+c.toLowerCase());
  const skip=new Set(['button','light','fontUi','fontDisplay','fontMono','inkSoft','sectionColors']);  // the two groups become one variable per entry, checked below
  for(const id of Object.keys(T.themes)){ const t=T.themes[id];
@@ -30,7 +30,7 @@ const lum=h=>{ const c=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<
  // follow the system
  await p.emulateMedia({colorScheme:'light'}); await p.evaluate(()=>{ setOpen('look'); }); await p.check('#themeSys',{force:true}); await p.waitForTimeout(100);
  ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='daylight','follow the system: light');
- await p.emulateMedia({colorScheme:'dark'}); await p.waitForTimeout(150); ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='studio-black','follow the system: dark');
+ await p.emulateMedia({colorScheme:'dark'}); await p.waitForTimeout(150); ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme'))==='glass','follow the system: dark');
  await p.reload(); await p.waitForTimeout(1200); ok(await p.evaluate(()=>THEME.pick)==='system','follow the system is remembered');
  // no network fonts
  ok(!(await p.content()).includes('fonts.googleapis.com'),'no font is loaded from the network');

@@ -34,7 +34,7 @@ const WIN='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, 
  await p.click('#setModal [data-setdo="pool"]'); await p.waitForTimeout(120); ok(await p.evaluate(()=>!$('#toolPool').hidden&&$('#setModal').hidden),'Editing › Tool Pool… opens the Tool Pool'); await p.evaluate(()=>{ $('#toolPool').hidden=true; });
  ok(await p.evaluate(()=>ACTS.filter(a=>/Tool Pool/.test(a.label)).length===1&&ACTS.filter(a=>/Timeline grid/.test(a.label)).length===1),'Tool Pool and Timeline grid are each one action');
  // Look: the theme
- await p.evaluate(()=>actRun('Theme…')); await p.waitForTimeout(80); ok(await p.evaluate(()=>!$('#setModal').hidden&&SETW.tab==='look'&&document.querySelectorAll('#setModal .th-tile').length===5),'Theme… opens Settings › Look with the five themes');
+ await p.evaluate(()=>actRun('Theme…')); await p.waitForTimeout(80); ok(await p.evaluate(()=>!$('#setModal').hidden&&SETW.tab==='look'&&document.querySelectorAll('#setModal .th-tile').length===6),'Theme… opens Settings › Look with the six themes');
  await p.click('#setModal [data-theme-id="daylight"]'); await p.waitForTimeout(100);
  ok(await p.evaluate(()=>document.documentElement.getAttribute('data-theme')==='daylight'&&localStorage.getItem('ss_theme')==='daylight'&&document.querySelector('#setModal [data-theme-id="daylight"]').getAttribute('aria-pressed')==='true'),'picking a theme applies and saves it');
  await p.keyboard.press('Escape'); await p.waitForTimeout(60); ok(await p.evaluate(()=>$('#setModal').hidden),'Esc closes Settings');
