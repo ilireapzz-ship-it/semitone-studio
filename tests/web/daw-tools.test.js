@@ -18,7 +18,8 @@ let fails=0; const ok=(c,m,x)=>{ if(!c){ fails++; console.log('FAIL',m,x===undef
  const R=await p.evaluate(()=>{ const r=$('#roll').getBoundingClientRect(); return {x:r.left+r.width/2,y:r.top+r.height/2}; }); await p.mouse.move(R.x,R.y);
  const l0=await L(); await p.mouse.wheel(0,400); await p.waitForTimeout(120); const l1=await L(); ok(l1.hi<l0.hi,'scrolling moves down the keys',[l0,l1]);
  await p.mouse.wheel(0,-800); await p.waitForTimeout(120); ok((await L()).hi>l1.hi,'and back up');
- await p.keyboard.down('Control'); await p.mouse.wheel(0,-120); await p.keyboard.up('Control'); await p.waitForTimeout(120); const l2=await L(); ok(l2.rh>l1.rh*1.2,'pinch zooms the keys',[l1,l2]);
+ await p.keyboard.down('Alt'); await p.mouse.wheel(0,-120); await p.keyboard.up('Alt'); await p.waitForTimeout(120); const l2=await L(); ok(l2.rh>l1.rh*1.2,'Alt+scroll zooms the keys (27 Dec: Ctrl+scroll is time, like the timeline)',[l1,l2]);
+ await p.keyboard.down('Control'); await p.mouse.wheel(0,-120); await p.keyboard.up('Control'); await p.waitForTimeout(120); ok(await p.evaluate(()=>{ const z=ROLLZ[rzKey()]; return !!z&&z.z>1.5&&S.rl.W>(S.rl.Ws||0)*1.5; }),'Ctrl+scroll zooms the roll in time');
  const K=await p.evaluate(()=>{ const r=$('#rollKeys').getBoundingClientRect(); return {x:r.left+20,y:r.top+r.height/2}; }); await p.mouse.dblclick(K.x,K.y); await p.waitForTimeout(120); ok(await p.evaluate(()=>!Object.keys(ROLLV).length),'double-clicking the keys fits the notes again');
  // with notes selected, scrolling moves them
  const sel=await p.evaluate(()=>{ const a=matOfSel().melody.slice(0,2); S.selSet=new Set(a); S.selNote=null; renderRoll(); return a.map(x=>x.m); });
