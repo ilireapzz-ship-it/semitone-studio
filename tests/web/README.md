@@ -156,3 +156,4 @@ The `teach-*` ownership tests (written by the team's ownership verifier from the
 - `right-erase.test.js`: right-click a roll note deletes it, a right-drag deletes every note it crosses, no menu follows; Ctrl + right-click still opens the menu.
 - `practice.test.js`: Practice beside Falling notes: the section's chords in order, sheet music, the whole chord turns it green and moves on, Reveal lights the keys, Levels 1–3, spelling from the root, records, Stats (trend, trickiest, Practise my hardest), Scales (every key's chords going up, spelled in the key), off again.
 - `editor-full.test.js`: ⛶ / Ctrl+Shift+F / View › Full-screen editor hides the timeline and side column so the editor fills the window; Esc and ⛶ come back.
+- `sampler-seek.test.js`: click the sampler waveform to play from there / jump there; a loop plays across bar lines without a jump; a picked loop clip has the gold edge.
