@@ -17,6 +17,7 @@ clicks 3x slower and made the app load and unload Opus twice a second. Recoverin
   stopped timeline's mark only redraws when its position, scroll or zoom changes). Don't read sizes (`getBoundingClientRect`, `offsetHeight`) in one.
 - **Add new CSS to the main stylesheet, not as extra `<style>` blocks** in `<head>` or at the top of the page, and don't stack
   `!important` overrides on top of older rules: change the rule itself.
+- Plug-in ids (`VST3-<name>-<hash of the file path>-<uid>`) change when a plug-in moves. `PartHost::findType` prefers an entry whose file still exists, then falls back on the same format, name and uid elsewhere (Opus 1.5.2 → 1.6.6 left a stale entry in my-plugins.xml and every song pointed at it).
 - Plug-ins: one plug-in per engine channel. `hostSync` lets only one part claim a channel (`claim`). A part's channel comes from the MIDI-out
   routing (`MOUT.map.song`, saved in `ss_mout`) before `x.ch`, so two parts can share one.
 - Measure with a real song before claiming something is faster: trace `UpdateLayoutTree` and its `elementCount` (perf-guard shows how).

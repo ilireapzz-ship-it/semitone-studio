@@ -206,13 +206,51 @@ public:
 
     // mainOnly: every output but the main pair is switched off before it starts, as FL Studio does by default. Opus (21 Nov) stays silent with
     // all nine of its output pairs on ("channel not fully connected"); the page asks for this when a plug-in stays silent.
+    // 27 Dec: the list can hold two entries with one id (Opus 1.5.2 at a folder its update removed, and 1.6.6 in VST3/), and
+    // getTypeForIdentifierString returned the first, whose file was gone: "No compatible plug-in format exists". Prefer an entry
+    // whose file is still there, then the newest version.
+    std::unique_ptr<juce::PluginDescription> findType (const juce::String& id) const
+    {
+        std::unique_ptr<juce::PluginDescription> best; bool bestHere = false;
+        for (const auto& t : known.getTypes())
+        {
+            if (! t.matchesIdentifierString (id)) continue;
+            const juce::File f (t.fileOrIdentifier);
+            const bool here = ! juce::File::isAbsolutePath (t.fileOrIdentifier) || f.exists();
+            const bool newer = best != nullptr && here == bestHere && versionAbove (t.version, best->version);
+            if (best == nullptr || (here && ! bestHere) || newer) { best = std::make_unique<juce::PluginDescription> (t); bestHere = here; }
+        }
+        if (best != nullptr && bestHere) return best;
+        // The id carries a hash of the file path, so a song saved with the old copy never matches the updated one. Fall back on
+        // the same format, name and plug-in id at another path that is still there (newest first).
+        const auto uid = id.fromLastOccurrenceOf ("-", false, false);
+        for (const auto& t : known.getTypes())
+        {
+            if (! id.startsWithIgnoreCase (t.pluginFormatName + "-" + t.name + "-")) continue;
+            if (! uid.equalsIgnoreCase (juce::String::toHexString (t.uniqueId)) && ! uid.equalsIgnoreCase (juce::String::toHexString (t.deprecatedUid))) continue;
+            if (juce::File::isAbsolutePath (t.fileOrIdentifier) && ! juce::File (t.fileOrIdentifier).exists()) continue;
+            if (best == nullptr || ! bestHere || versionAbove (t.version, best->version)) { best = std::make_unique<juce::PluginDescription> (t); bestHere = true; }
+        }
+        return best;
+    }
+    static bool versionAbove (const juce::String& a, const juce::String& b)
+    {
+        auto pa = juce::StringArray::fromTokens (a, ".", ""), pb = juce::StringArray::fromTokens (b, ".", "");
+        for (int i = 0; i < juce::jmax (pa.size(), pb.size()); ++i)
+        {
+            const int x = pa[i].getIntValue(), y = pb[i].getIntValue();
+            if (x != y) return x > y;
+        }
+        return false;
+    }
+
     void load (int ch, const juce::String& id, const juce::String& stateB64, bool mainOnly = false)
     {
         if (ch < 0 || ch > 15) return;
         clear (ch);
         const auto gen = ++loadGen[(size_t) ch];   // a later pick (or removing it) wins over a load still on its way
         if (id.isEmpty()) return;
-        auto d = known.getTypeForIdentifierString (id);
+        auto d = findType (id);
         if (d == nullptr) { if (onLoaded) onLoaded (ch, false, "That plug-in isn't on this computer"); return; }
         ++loading;
         fm.createPluginInstanceAsync (*d, sr, bs, [this, ch, id, stateB64, gen, mainOnly, alive = aliveFlag] (std::unique_ptr<juce::AudioPluginInstance> p, const juce::String& err)
@@ -375,7 +413,7 @@ public:
         old.reset();
         const auto gen = ++fxGen[(size_t) t][(size_t) slot];
         if (id.isEmpty()) return;
-        auto d = known.getTypeForIdentifierString (id);
+        auto d = findType (id);
         if (d == nullptr) { if (onFxLoaded) onFxLoaded (t, slot, false, "That effect isn't on this computer", false); return; }
         ++loading;
         fm.createPluginInstanceAsync (*d, sr, bs, [this, t, slot, id, stateB64, gen, alive = aliveFlag] (std::unique_ptr<juce::AudioPluginInstance> p, const juce::String& err)
