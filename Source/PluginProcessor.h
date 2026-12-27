@@ -81,7 +81,7 @@ public:
     {
         double from = 0, to = 0, bpm = 120;            // beats of the song, and the tempo at the start
         std::vector<std::pair<double, double>> tempo;  // [beat, bpm] tempo marks, in order
-        uint32_t solo = 0;                             // channels heard, one bit each, bit 16 = the transitions; 0 = everything
+        st::ChMask solo = 0;                           // channels heard, one bit each, bit 16 = the transitions; 0 = everything
         bool dry = false;                              // without the master effects, Polish and whole-song plug-ins
         int bits = 24;                                 // 16 or 24
         double rate = 0;                               // sample rate of the file; 0 = the sound card's
@@ -131,7 +131,7 @@ private:
     std::atomic<double> songBpm { 0 };
     std::map<std::string, std::shared_ptr<st::TakeAudio>> takeCache;   // only touched on the patch-building job
     std::shared_ptr<std::vector<st::FxDesc>> lastFxList; std::shared_ptr<st::FxBank> lastFx; double lastFxRate = 0;   // the running effects, reused while unchanged
-    std::atomic<uint32_t> midiMute { 0 };   // channels that only exist for the built-in engine (section layers)
+    std::atomic<st::ChMask> midiMute { 0 };   // channels that only exist for the built-in engine (section layers)
 public:
     std::unique_ptr<st::PartHost> host;   // desktop app only
     st::TakeRecorder takeRecorder;   // standalone only: the audio input goes here, never to the speakers

@@ -8,19 +8,21 @@
 #include <cmath>
 #include <memory>
 #include <vector>
+#include "Chans.h"
 
 namespace st
 {
 struct Note
 {
     double start = 0, end = 0; // in quarter-note beats from the song start
-    int ch = 0, key = 60, vel = 100; // MIDI channel 0-15, key 0-127, velocity 1-127
+    int ch = 0, key = 60, vel = 100; // channel 0-15 or 25-40 (Chans.h), key 0-127, velocity 1-127
 };
 
 struct Ctl
 {
     double at = 0;                       // beat
     unsigned char status = 0, d1 = 0, d2 = 0; // e.g. pitch bend 0xE0|ch, lsb, msb
+    unsigned char hi = 0;                // a part on channel 25-40 (Chans.h); 0: the status byte's channel
 };
 
 struct Timeline
@@ -40,7 +42,9 @@ struct Event
 {
     int offset;                 // sample offset inside the block
     unsigned char status, d1, d2;
+    unsigned char hi = 0;       // the part's channel when it is 25-40 (Chans.h); 0: the status byte's channel
 };
+inline int evCh (const Event& e) { return chOf (e.status, e.hi); }
 
 class Sequencer
 {
@@ -49,7 +53,7 @@ public:
     {
         if (a == nullptr || b == nullptr || a->length != b->length || a->bendRange != b->bendRange || a->notes.size() != b->notes.size() || a->ctls.size() != b->ctls.size()) return false;
         for (size_t i = 0; i < a->notes.size(); ++i) { const auto& x = a->notes[i]; const auto& y = b->notes[i]; if (x.start != y.start || x.end != y.end || x.ch != y.ch || x.key != y.key || x.vel != y.vel) return false; }
-        for (size_t i = 0; i < a->ctls.size(); ++i) { const auto& x = a->ctls[i]; const auto& y = b->ctls[i]; if (x.at != y.at || x.status != y.status || x.d1 != y.d1 || x.d2 != y.d2) return false; }
+        for (size_t i = 0; i < a->ctls.size(); ++i) { const auto& x = a->ctls[i]; const auto& y = b->ctls[i]; if (x.at != y.at || x.status != y.status || x.d1 != y.d1 || x.d2 != y.d2 || x.hi != y.hi) return false; }
         return true;
     }
     Sequencer() { active.reserve (1024); }
@@ -101,8 +105,8 @@ public:
                 if (n.start >= pos) break;
                 if (n.end - pos >= 0.25 && active.size() < active.capacity())
                 {
-                    out.push_back ({ 0, (unsigned char) (0x90 | (n.ch & 15)), (unsigned char) (n.key & 127), (unsigned char) std::clamp (n.vel, 1, 127) });
-                    active.push_back ({ base + n.end, n.ch & 15, n.key & 127 });
+                    out.push_back ({ 0, (unsigned char) (0x90 | nibOf (n.ch)), (unsigned char) (n.key & 127), (unsigned char) std::clamp (n.vel, 1, 127), hiOf (n.ch) });
+                    active.push_back ({ base + n.end, n.ch, n.key & 127 });
                 }
             }
         }
@@ -117,7 +121,7 @@ public:
         {
             if (active[i].endAbs < ppqEnd)
             {
-                out.push_back ({ offsetFor (active[i].endAbs), (unsigned char) (0x80 | active[i].ch), (unsigned char) active[i].key, 0 });
+                out.push_back ({ offsetFor (active[i].endAbs), (unsigned char) (0x80 | nibOf (active[i].ch)), (unsigned char) active[i].key, 0, hiOf (active[i].ch) });
                 active[i] = active.back();
                 active.pop_back();
             }
@@ -141,8 +145,8 @@ public:
             auto ci = std::lower_bound (cs.begin(), cs.end(), from, [] (const Ctl& c, double v) { return c.at < v; });
             for (; ci != cs.end() && ci->at < to; ++ci)
             {
-                out.push_back ({ offsetFor (base + ci->at), ci->status, ci->d1, ci->d2 });
-                if ((ci->status & 0xF0) == 0xE0) bentChannels |= (1u << (ci->status & 15));
+                out.push_back ({ offsetFor (base + ci->at), ci->status, ci->d1, ci->d2, ci->hi });
+                if ((ci->status & 0xF0) == 0xE0) bentChannels |= chBit (chOf (ci->status, ci->hi));
             }
             auto it = std::lower_bound (ns.begin(), ns.end(), from, [] (const Note& n, double v) { return n.start < v; });
             for (; it != ns.end() && it->start < to; ++it)
@@ -151,18 +155,18 @@ public:
                 const double absEnd = base + std::max (it->end, it->start + 0.01);
                 // 21 Dec: the same key still ringing from an earlier note ends here, before the new strike. Its own late note-off
                 // would otherwise land after it and cut the new note dead on a plug-in.
-                const int onAt = offsetFor (absStart); const unsigned char offSt = (unsigned char) (0x80 | (it->ch & 15)), key = (unsigned char) (it->key & 127);
+                const int onAt = offsetFor (absStart); const unsigned char offSt = (unsigned char) (0x80 | nibOf (it->ch)), offHi = hiOf (it->ch), key = (unsigned char) (it->key & 127);
                 for (size_t i = 0; i < active.size();)
                 {
-                    if (active[i].ch == (it->ch & 15) && active[i].key == key) { out.push_back ({ onAt, offSt, key, 0 }); active[i] = active.back(); active.pop_back(); }
+                    if (active[i].ch == it->ch && active[i].key == key) { out.push_back ({ onAt, offSt, key, 0, offHi }); active[i] = active.back(); active.pop_back(); }
                     else ++i;
                 }
-                for (auto& e : out) if (e.status == offSt && e.d1 == key && e.offset > onAt) e.offset = onAt;
-                out.push_back ({ offsetFor (absStart), (unsigned char) (0x90 | (it->ch & 15)), (unsigned char) (it->key & 127), (unsigned char) std::clamp (it->vel, 1, 127) });
+                for (auto& e : out) if (e.status == offSt && e.hi == offHi && e.d1 == key && e.offset > onAt) e.offset = onAt;
+                out.push_back ({ offsetFor (absStart), (unsigned char) (0x90 | nibOf (it->ch)), (unsigned char) (it->key & 127), (unsigned char) std::clamp (it->vel, 1, 127), offHi });
                 if (absEnd < ppqEnd) // very short note: ends inside this block
-                    out.push_back ({ std::max (offsetFor (absEnd), offsetFor (absStart)), (unsigned char) (0x80 | (it->ch & 15)), (unsigned char) (it->key & 127), 0 });
+                    out.push_back ({ std::max (offsetFor (absEnd), offsetFor (absStart)), offSt, (unsigned char) (it->key & 127), 0, offHi });
                 else if (active.size() < active.capacity())
-                    active.push_back ({ absEnd, it->ch & 15, it->key & 127 });
+                    active.push_back ({ absEnd, it->ch, it->key & 127 });
             }
             if (to >= L) { k += 1; a = k * L; }
             else a = noteEnd;
@@ -171,7 +175,7 @@ public:
 
     void allNotesOff (std::vector<Event>& out, int offset)
     {
-        for (auto& n : active) out.push_back ({ offset, (unsigned char) (0x80 | n.ch), (unsigned char) n.key, 0 });
+        for (auto& n : active) out.push_back ({ offset, (unsigned char) (0x80 | nibOf (n.ch)), (unsigned char) n.key, 0, hiOf (n.ch) });
         active.clear();
     }
 
@@ -181,8 +185,8 @@ public:
     // centre the pitch bend on every channel that was bent
     void resetBends (std::vector<Event>& out, int offset)
     {
-        for (int ch = 0; ch < 16; ++ch)
-            if (bentChannels & (1u << ch)) out.push_back ({ offset, (unsigned char) (0xE0 | ch), 0, 64 });
+        for (int ch = 0; ch < kChans; ++ch)
+            if (bentChannels & chBit (ch)) out.push_back ({ offset, (unsigned char) (0xE0 | nibOf (ch)), 0, 64, hiOf (ch) });
         bentChannels = 0;
     }
 
@@ -191,15 +195,15 @@ private:
     void setup (std::vector<Event>& out)
     {
         if (! current || current->bendRange <= 0) return;
-        unsigned chans = 0;
-        for (auto& c : current->ctls) if ((c.status & 0xF0) == 0xE0) chans |= (1u << (c.status & 15));
-        for (int ch = 0; ch < 16; ++ch)
+        ChMask chans = 0;
+        for (auto& c : current->ctls) if ((c.status & 0xF0) == 0xE0) chans |= chBit (chOf (c.status, c.hi));
+        for (int ch = 0; ch < kChans; ++ch)
         {
-            if (! (chans & (1u << ch))) continue;
-            const unsigned char cc = (unsigned char) (0xB0 | ch);
-            out.push_back ({ 0, cc, 101, 0 });   out.push_back ({ 0, cc, 100, 0 });
-            out.push_back ({ 0, cc, 6, (unsigned char) std::clamp (current->bendRange, 1, 24) }); out.push_back ({ 0, cc, 38, 0 });
-            out.push_back ({ 0, cc, 101, 127 }); out.push_back ({ 0, cc, 100, 127 });
+            if (! (chans & chBit (ch))) continue;
+            const unsigned char cc = (unsigned char) (0xB0 | nibOf (ch)), h = hiOf (ch);
+            out.push_back ({ 0, cc, 101, 0, h });   out.push_back ({ 0, cc, 100, 0, h });
+            out.push_back ({ 0, cc, 6, (unsigned char) std::clamp (current->bendRange, 1, 24), h }); out.push_back ({ 0, cc, 38, 0, h });
+            out.push_back ({ 0, cc, 101, 127, h }); out.push_back ({ 0, cc, 100, 127, h });
         }
     }
 
@@ -212,7 +216,7 @@ private:
     bool wasPlaying = false, needSetup = true;
     std::atomic<bool> chaseNext { false };
     std::atomic<double> onceEnd { 0 };
-    unsigned bentChannels = 0;
+    ChMask bentChannels = 0;
     double lastEnd = 0;
 };
 } // namespace st

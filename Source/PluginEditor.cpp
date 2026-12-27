@@ -356,6 +356,7 @@ void SemitoneEditor::sendInit (bool again)
     o->setProperty ("bounce2", true);   // st_bounce takes a range, solo channels (stems), dry, bits, sr, tail and norm; st_bounce_cancel
     o->setProperty ("convert", true);   // st_convert: pick audio files and save them as WAV
     o->setProperty ("drumHit", true);   // this build's engine takes a drum hit's own pan, pitch and length (controllers 85-88, Synth::handle)
+    o->setProperty ("wideCh", true);   // 27 Dec: parts may use channels 25-40 as well as 0-15 (Chans.h); MIDI out still carries only 0-15
     o->setProperty ("extSynth", proc.host != nullptr);   // 10 Dec: st_ext / st_ext_list: a part on an outside synth (MIDI out + an audio input), the app only
     o->setProperty ("lib2", true);  // 20 Dec: st_lib comes once per tab with src (splice, cloud, other); st_lib_pick and st_lib_get take src
     o->setProperty ("lib", true); // st_lib_list / st_lib_pick -> st_lib {dir, files: [[path, bytes, seconds, tempo]]}; st_lib_get {id, path} -> st_lib_data chunks or st_lib_failed
@@ -738,14 +739,14 @@ void SemitoneEditor::timerCallback()
     {
         const float l = proc.takePeakL(), r = proc.takePeakR(), inPeak = proc.takeRecorder.active() ? proc.takeRecorder.takePeak() : 0.0f;
         juce::Array<juce::var> chs; float most = juce::jmax (l, r, proc.takeRecorder.active() ? 1.0e-4f : 0.0f);
-        for (int c = 0; c < 25; ++c) { const float p = c == 16 ? 0.0f : proc.takeChannelPeak (c); most = juce::jmax (most, p); chs.add ((double) p); }   // 17 and up: buses and returns
+        for (int c = 0; c < st::kChans; ++c) { const float p = c == 16 ? 0.0f : proc.takeChannelPeak (c); most = juce::jmax (most, p); chs.add ((double) p); }   // 17 and up: buses and returns
         if (most > 0 || meterWas > 0)
         {
             auto* o = new juce::DynamicObject(); o->setProperty ("l", (double) l); o->setProperty ("r", (double) r); o->setProperty ("ch", chs);
             if (proc.takeRecorder.active()) o->setProperty ("in", (double) inPeak);
             {   // strip compressors: [channel, reduction dB, peak in, peak out]
                 juce::Array<juce::var> pcs;
-                for (int c = 0; c < 25; ++c) { float g, a, b; if (proc.takeCompMeter (c, g, a, b)) pcs.add (juce::Array<juce::var> { c, (double) g, (double) a, (double) b }); }
+                for (int c = 0; c < st::kChans; ++c) { float g, a, b; if (proc.takeCompMeter (c, g, a, b)) pcs.add (juce::Array<juce::var> { c, (double) g, (double) a, (double) b }); }
                 if (! pcs.isEmpty()) o->setProperty ("pc", pcs);
             }
             { const float k = proc.takeLoudness(); if (k >= 0) o->setProperty ("k", (double) k); }
@@ -1043,9 +1044,9 @@ void SemitoneEditor::startBounce (const juce::var& v)
         for (int i = 0; i + 1 < t->size(); i += 2) job.tempo.push_back ({ (double) (*t)[i], (double) (*t)[i + 1] });
     if (auto* s = v.getProperty ("solo", juce::var()).getArray())
     {
-        for (const auto& c : *s) { const int ch = (int) c; if (ch >= 0 && ch < 16) job.solo |= 1u << ch; }
-        if ((bool) v.getProperty ("trans", false)) job.solo |= 1u << 16;
-        if (job.solo == 0) job.solo = 1u << 31;   // parts alone, but none of them plays here: silence, never the whole mix
+        for (const auto& c : *s) { const int ch = (int) c; if (st::partCh (ch)) job.solo |= st::chBit (ch); }
+        if ((bool) v.getProperty ("trans", false)) job.solo |= st::chBit (st::kMaster);
+        if (job.solo == 0) job.solo = st::chBit (63);   // parts alone, but none of them plays here: silence, never the whole mix
     }
     job.dry = (bool) v.getProperty ("dry", false);
     job.bits = (int) v.getProperty ("bits", 24);
@@ -1405,13 +1406,13 @@ void SemitoneEditor::extApply (const juce::var& v)
     if (&v != &extLast) extLast = v;
     if (proc.host == nullptr) return;
     juce::Array<juce::var> res;
-    std::array<bool, 16> asked {};
+    std::array<bool, st::kChans> asked {};
     bool any = false;
     if (auto* a = v.getProperty ("list", juce::var()).getArray())
         for (const auto& x : *a)
         {
             const int ch = (int) x.getProperty ("ch", -1);
-            if (ch < 0 || ch > 15 || asked[(size_t) ch]) continue;
+            if (! st::partCh (ch) || asked[(size_t) ch]) continue;
             asked[(size_t) ch] = true;
             const auto why = proc.host->extSet (ch, x.getProperty ("dev", "").toString(), (int) x.getProperty ("mch", 0),
                                                 st::ext::inputFrom (x.getProperty ("input", "in2").toString().toStdString()), (double) x.getProperty ("off", 0.0));
@@ -1421,7 +1422,7 @@ void SemitoneEditor::extApply (const juce::var& v)
             res.add (juce::var (o));
             any = any || why.isEmpty();
         }
-    for (int ch = 0; ch < 16; ++ch) if (! asked[(size_t) ch]) proc.host->extClear (ch);
+    for (int ch : st::partChans()) if (! asked[(size_t) ch]) proc.host->extClear (ch);
     extLatency();
     juce::Component::SafePointer<SemitoneEditor> self (this);
     auto reply = [self, res] (bool open, bool granted)

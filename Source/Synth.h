@@ -152,11 +152,11 @@ struct SynthPatch
     std::shared_ptr<std::vector<TransEv>> trans;   // sorted by beat
     std::shared_ptr<std::vector<TakeSeg>> takes;
     std::vector<std::string> takeFiles;
-    std::array<float, 16> takeChLevel = [] { std::array<float, 16> v; v.fill (1); return v; }(), takeChPan {};   // each audio track's fader and pan, by channel
-    uint32_t monoMask = 0;                                 // channels summed to mono before their pan (one bit each); bit 16: the whole mix
+    std::array<float, kChans> takeChLevel = [] { std::array<float, kChans> v; v.fill (1); return v; }(), takeChPan {};   // each audio track's fader and pan, by channel
+    ChMask monoMask = 0;                                   // channels summed to mono before their pan (one bit each); bit 16: the whole mix
     float transLevel = 1, transPan = 0;
     int transCh = -1;                                      // the transitions' own channel (fader, pan, effects, EQ, comp, meter); -1: straight to the mix
-    std::array<float, 16> extLevel {}, extPan {};    // your plug-ins' strips, by channel
+    std::array<float, kChans> extLevel {}, extPan {};    // your plug-ins' strips, by channel
     bool hasExt = false;
     std::vector<PartPatch> parts;
     std::vector<Lane> lanes;
@@ -164,10 +164,10 @@ struct SynthPatch
     // routing (the page's buses and returns): bus b is FX channel 17 + b; each part channel goes to a bus or the master and sends to returns
     struct RouteBus { float level = 1, pan = 0; bool mono = false; };
     std::vector<RouteBus> rbus;
-    std::array<int8_t, 16> rOut = [] { std::array<int8_t, 16> v; v.fill (-1); return v; }();
-    std::array<std::array<float, 8>, 16> rSend {};
-    std::array<uint8_t, 16> rPre {};
-    uint32_t routeMask = 0;
+    std::array<int8_t, kChans> rOut = [] { std::array<int8_t, kChans> v; v.fill (-1); return v; }();
+    std::array<std::array<float, 8>, kChans> rSend {};
+    std::array<uint8_t, kChans> rPre {};
+    ChMask routeMask = 0;
     std::shared_ptr<std::vector<FxDesc>> fxList;   // what the page asked for
     std::shared_ptr<FxBank> fx;                    // built off the audio thread by the caller; running state lives here
     std::shared_ptr<std::vector<FxDesc>> fxTune;   // when fx is the running bank reused: every effect's settings, put in place on the audio thread
@@ -940,14 +940,14 @@ public:
         fxBus = nullptr;
         for (auto& t : transVoices) t.active = false;
         sweepLeft = 0;
-        pfxL.assign ((size_t) 16 * pfxCap, 0.0f); pfxR.assign ((size_t) 16 * pfxCap, 0.0f);
+        pfxL.assign ((size_t) kChans * pfxCap, 0.0f); pfxR.assign ((size_t) kChans * pfxCap, 0.0f);
         preL.assign ((size_t) pfxCap, 0.0f); preR.assign ((size_t) pfxCap, 0.0f);
         rbufL.assign ((size_t) FxBank::buses * pfxCap, 0.0f); rbufR.assign ((size_t) FxBank::buses * pfxCap, 0.0f);
     }
 
     // Your effect plug-ins on Semitone's own parts (desktop app). Before process(), the audio thread says which
     // channels have some (one bit each); `plugFx` runs a channel's chain on one block. Set `plugFx` before audio starts.
-    std::atomic<uint32_t> plugFxMask { 0 };
+    std::atomic<ChMask> plugFxMask { 0 };
     std::function<void (int, float*, float*, int)> plugFx;
     static constexpr int pfxCap = 8192;
 
@@ -977,16 +977,16 @@ public:
         }
         if (! current || n <= 0) return;
         stripK = 1.0f - (float) std::exp (-1.0 / (.01 * sr));   // ~10 ms, at whatever rate the engine runs now
-        const uint32_t pmask = plugFx ? plugFxMask.load() : 0u;
+        const ChMask pmask = plugFx ? plugFxMask.load() : (ChMask) 0;
         // an export of some parts alone (stems): the others keep playing, unheard, so the heard ones sound exactly as in the mix
-        const uint32_t solo = soloMask;
+        const ChMask solo = soloMask;
         auto heard = [&] (size_t c) { return solo == 0 || ((solo >> c) & 1u) != 0; };
         const bool pfx = pmask != 0 && n <= pfxCap && (int) preL.size() >= n;
         // audio tracks and mono channels always mix through their channel bus, like a part with effects
-        uint32_t takeMask = 0;
-        if (current->takes) for (const auto& seg : *current->takes) takeMask |= 1u << (seg.ch & 15);
-        if (current->trans && current->transCh >= 0) takeMask |= 1u << current->transCh;   // the transitions mix through their own channel strip
-        const uint32_t forced = takeMask | (current->monoMask & 0xffffu) | current->routeMask;   // routed parts mix through their channel bus too
+        ChMask takeMask = 0;
+        if (current->takes) for (const auto& seg : *current->takes) if (partCh (seg.ch)) takeMask |= chBit (seg.ch);
+        if (current->trans && current->transCh >= 0) takeMask |= chBit (current->transCh);   // the transitions mix through their own channel strip
+        const ChMask forced = takeMask | (current->monoMask & ~chBit (kMaster)) | current->routeMask;   // routed parts mix through their channel bus too
         const int nb = (int) std::min (current->rbus.size(), (size_t) FxBank::buses);
         const bool busMode = fxBus != nullptr || pfx || forced != 0;
         auto plug = [&] (size_t c) { return pfx && ((pmask >> c) & 1u); };
@@ -1092,7 +1092,8 @@ public:
                     if (seg.fi > 0 && now - seg.beat < seg.fi) env *= (float) std::sin ((now - seg.beat) / seg.fi * synthPi / 2);
                     if (seg.fo > 0 && seg.end - now < seg.fo) env *= (float) std::sin (std::max (0.0, seg.end - now) / seg.fo * synthPi / 2);
                     const float tkl = (d[at] * (1 - fr) + d[at + k] * fr) * env, tkr = k == 2 ? (d[at + 1] * (1 - fr) + d[at + 3] * fr) * env : tkl;
-                    const size_t c = (size_t) (seg.ch & 15);
+                    if (! partCh (seg.ch)) continue;
+                    const size_t c = (size_t) seg.ch;
                     if (! heard (c)) continue;
                     busL[c] += tkl; busR[c] += tkr;
                     busLevel[c] = takeLevel * current->takeChLevel[c]; busPan[c] = current->takeChPan[c]; busStereo[c] = k == 2;
@@ -1100,7 +1101,7 @@ public:
             }
             // your plug-ins join here, so they get the part's fader, pan, effects, the room and the master chain
             if (current->hasExt)
-                for (size_t c = 0; c < 16; ++c)
+                for (size_t c = 0; c < (size_t) kChans; ++c)
                 {
                     if (extL[c] == nullptr || ! heard (c)) continue;
                     const float xl = extL[c][i] * extTrim, xr = extR[c][i] * extTrim;
@@ -1115,9 +1116,9 @@ public:
             for (auto& v : voices)
             {
                 if (! v.active) continue;
-                v.tick (bends[(size_t) (v.ch & 15)]);
+                v.tick (bends[(size_t) v.ch]);
                 if (! v.active) continue;
-                const int ci = v.ch & 15;
+                const int ci = v.ch;
                 if (! heard ((size_t) ci)) continue;
                 const float vLv = stripHas[(size_t) ci] ? stripNow[(size_t) ci] : v.p.level, vPan = stripHas[(size_t) ci] ? stripPanNow[(size_t) ci] : v.p.pan;
                 if (! v.isDrum && v.p.chorus > 0) { chorusIn[(size_t) (v.p.chorus - 1)] += v.outL * (busMode ? 1.0f : vLv * chGain[(size_t) ci]); if (busMode) { chorusCh[(size_t) (v.p.chorus - 1)] = ci; busLevel[(size_t) ci] = vLv; busPan[(size_t) ci] = vPan; busStereo[(size_t) ci] = true; } continue; }
@@ -1140,9 +1141,9 @@ public:
                 l += cl; r += cr;
             }
             if (busMode)
-                for (size_t c = 0; c < 16; ++c)
+                for (size_t c = 0; c < (size_t) kChans; ++c)
                 {
-                    if (! via (c)) continue;
+                    if (! partCh ((int) c) || ! via (c)) continue;
                     float bl = busL[c], br = busR[c];
                     busL[c] = busR[c] = 0;
                     if (fxBus && fxBus->any[c]) fxBus->run ((int) c, bl, br);
@@ -1154,7 +1155,7 @@ public:
                     const float g = busLevel[c] * chGain[c];
                     toOut (c, bl * g * pl, br * g * pr, bl, br); chSum[c] += bl * g;
                 }
-            for (size_t c = 0; c < 16; ++c)
+            for (size_t c = 0; c < (size_t) kChans; ++c)
                 if (chSum[c] != 0) { chMax[c] = std::max (chMax[c], std::abs (chSum[c])); chSum[c] = 0; }
             if (pfx)
             {
@@ -1168,16 +1169,16 @@ public:
         if (pfx)
         {
             // second pass: each part with plug-ins runs its chain on the whole block, then joins the mix
-            for (size_t c = 0; c < 16; ++c) if (plug (c)) plugFx ((int) c, &pfxL[c * pfxCap], &pfxR[c * pfxCap], n);
+            for (size_t c = 0; c < (size_t) kChans; ++c) if (partCh ((int) c) && plug (c)) plugFx ((int) c, &pfxL[c * pfxCap], &pfxR[c * pfxCap], n);
             for (int i = 0; i < n; ++i)
             {
                 if ((i & 31) == 0) updateLanes (beat < 0 ? -1 : beat + i * beatInc);
                 float l = preL[(size_t) i], r = preR[(size_t) i];
                 float rbL[FxBank::buses] {}, rbR[FxBank::buses] {};
                 for (int b = 0; b < nb; ++b) { rbL[b] = rbufL[(size_t) b * pfxCap + (size_t) i]; rbR[b] = rbufR[(size_t) b * pfxCap + (size_t) i]; }
-                for (size_t c = 0; c < 16; ++c)
+                for (size_t c = 0; c < (size_t) kChans; ++c)
                 {
-                    if (! plug (c)) continue;
+                    if (! partCh ((int) c) || ! plug (c)) continue;
                     float bl = pfxL[c * pfxCap + (size_t) i], br = pfxR[c * pfxCap + (size_t) i];
                     if (mono (c)) bl = br = .5f * (bl + br);
                     float pl, pr;
@@ -1244,12 +1245,12 @@ public:
     float takeLevel = 1;
     // Before process(), on the thread that runs it (exports only): the channels heard, one bit each, bit 16 = the transitions
     // wherever they play; 0 = everything. Muted channels still play, so their voices, lanes and plug-ins stay in step.
-    uint32_t soloMask = 0;
+    ChMask soloMask = 0;
     bool dryMaster = false;   // leave out the master effects and Polish (stems that add up to the mix)
     bool preMaster = false;   // 6 Dec: leave out the whole master (gain, room, effects, sweep, fader, Polish): a part rendered onto an audio track
     double songEnd = -1;   // audio thread, before process(): the song beat where a song played once ends (-1: it loops)
     // Audio thread, before process(): one block of a plug-in's sound for this channel, or nullptr
-    void setExternal (int ch, const float* l, const float* r) { if (ch >= 0 && ch < 16) { extL[(size_t) ch] = l; extR[(size_t) ch] = r; } }
+    void setExternal (int ch, const float* l, const float* r) { if (partCh (ch)) { extL[(size_t) ch] = l; extR[(size_t) ch] = r; } }
     static constexpr float extTrim = 1.0f / .6f;   // cancels the master gain, which is matched to the page's quiet voices
 private:
     void fireTrans (double now)
@@ -1273,20 +1274,20 @@ private:
 
     void stripSet()
     {
-        const std::array<bool, 16> was = stripHas;
+        const std::array<bool, kChans> was = stripHas;
         stripHas.fill (false);
         if (current)
         {
             for (const auto& p : current->parts)
-                if (p.ch >= 0 && p.ch < 16) { stripTo[(size_t) p.ch] = p.level; stripPanTo[(size_t) p.ch] = p.pan; stripHas[(size_t) p.ch] = true; }
-            if (current->drumCh >= 0 && current->drumCh < 16) { const auto c = (size_t) current->drumCh; stripTo[c] = current->drumLevel; stripPanTo[c] = current->drumPan; stripHas[c] = true; }
+                if (partCh (p.ch)) { stripTo[(size_t) p.ch] = p.level; stripPanTo[(size_t) p.ch] = p.pan; stripHas[(size_t) p.ch] = true; }
+            if (partCh (current->drumCh)) { const auto c = (size_t) current->drumCh; stripTo[c] = current->drumLevel; stripPanTo[c] = current->drumPan; stripHas[c] = true; }
         }
-        for (size_t c = 0; c < 16; ++c) if (stripHas[c] && ! was[c]) { stripNow[c] = stripTo[c]; stripPanNow[c] = stripPanTo[c]; }   // a new channel starts where it is
+        for (size_t c = 0; c < (size_t) kChans; ++c) if (stripHas[c] && ! was[c]) { stripNow[c] = stripTo[c]; stripPanNow[c] = stripPanTo[c]; }   // a new channel starts where it is
     }
 
     void stripTick()
     {
-        for (size_t c = 0; c < 16; ++c)
+        for (size_t c = 0; c < (size_t) kChans; ++c)
         {
             if (! stripHas[c]) continue;
             stripNow[c] += (stripTo[c] - stripNow[c]) * stripK;
@@ -1305,15 +1306,17 @@ private:
             const float v = k.macro >= 0 ? k.fromMacro (macroVals[k.macro].load (std::memory_order_relaxed)) : k.at (laneBeat);
             if (k.fxSlot >= 0) { if (fxBus) if (auto* f = fxBus->at (k.ch < 0 ? FxBank::master : k.ch, k.fxSlot)) f->set (k.fxParam, v); }
             else if (k.ch < 0) { if (! k.pan) masterGain = v; }
-            else if (k.pan) { chPan[(size_t) (k.ch & 15)] = v; hasPan[(size_t) (k.ch & 15)] = true; }
-            else chGain[(size_t) (k.ch & 15)] = v;
+            else if (! partCh (k.ch)) continue;
+            else if (k.pan) { chPan[(size_t) k.ch] = v; hasPan[(size_t) k.ch] = true; }
+            else chGain[(size_t) k.ch] = v;
         }
-        for (const auto& d : current->ducks) chGain[(size_t) (d.ch & 15)] *= d.gainAt (beat, secPerBeat);
+        for (const auto& d : current->ducks) if (partCh (d.ch)) chGain[(size_t) d.ch] *= d.gainAt (beat, secPerBeat);
     }
 
     void handle (const Event& e)
     {
-        const int type = e.status & 0xF0, ch = e.status & 15;
+        const int type = e.status & 0xF0, ch = evCh (e);
+        if (ch < 0 || ch >= kChans) return;
         if (type == 0xE0)
         {
             const int v = e.d1 | (e.d2 << 7);
@@ -1390,15 +1393,15 @@ private:
     int64_t idle = 0;
     Noise rng;
     std::array<Voice, maxVoices> voices {};
-    std::array<float, 16> chGain { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 }, chPan {};
-    std::array<bool, 16> hasPan {}, busStereo {};
-    std::array<float, 16> busL {}, busR {}, busLevel {}, busPan {};
+    std::array<float, kChans> chGain = [] { std::array<float, kChans> v; v.fill (1); return v; }(), chPan {};
+    std::array<bool, kChans> hasPan {}, busStereo {};
+    std::array<float, kChans> busL {}, busR {}, busLevel {}, busPan {};
     // each channel's strip level and pan as the mixer has them now, glided over ~10 ms. Held notes follow them (a voice's own copy
     // is from its note-on), so a fader or knob is heard at once, as in the page, not only from the next note.
-    std::array<float, 16> stripTo {}, stripNow {}, stripPanTo {}, stripPanNow {};
-    std::array<bool, 16> stripHas {};
+    std::array<float, kChans> stripTo {}, stripNow {}, stripPanTo {}, stripPanNow {};
+    std::array<bool, kChans> stripHas {};
     float stripK = 1;
-    std::array<const float*, 16> extL {}, extR {};
+    std::array<const float*, kChans> extL {}, extR {};
     std::array<int, 3> chorusCh { -1, -1, -1 };
     FxBank* fxBus = nullptr;
     std::array<TransVoice, 8> transVoices;
@@ -1413,7 +1416,7 @@ public:
     const std::atomic<bool>* macroOn = nullptr;
 private:
     double secPerBeat = 0;
-    std::array<float, 16> chSum {};
+    std::array<float, kChans> chSum {};
     std::array<float, FxBank::count> chMax {};
     std::array<std::atomic<float>, FxBank::count> chPeak {};
     std::array<std::atomic<float>, FxBank::count> pcGr {}, pcIn {}, pcOut {};
@@ -1435,7 +1438,7 @@ private:
             chMax[(size_t) fc] = std::max (chMax[(size_t) fc], std::max (std::abs (ol), std::abs (orr)));
         }
     }
-    std::array<double, 16> bends { 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+    std::array<double, kChans> bends = [] { std::array<double, kChans> v; v.fill (1); return v; }();
     // the next hit of each drum key: its own pan, pitch (semitones) and length, set by controllers 85-88 and used once
     int hitKey = -1;
     std::array<float, 128> hitPan {}, hitTune {}, hitLen {};

@@ -842,6 +842,23 @@ int main()
         printf ("ok: a part rendered before the master has no master gain and no room\n");
     }
 
+    // 27 Dec: parts on channels 25-40 (past MIDI's 16) sound exactly like the same part on a low channel, and solo by their own bit
+    {
+        auto hiOn = [] (int ch, int key, int vel) { Event e { 0, (unsigned char) (0x90 | nibOf (ch)), (unsigned char) key, (unsigned char) vel }; e.hi = hiOf (ch); return e; };
+        auto hiOff = [] (int ch, int key) { Event e { 0, (unsigned char) (0x80 | nibOf (ch)), (unsigned char) key, 0 }; e.hi = hiOf (ch); return e; };
+        auto render = [&] (int ch, ChMask solo) {
+            Synth sy; sy.prepare (SR); sy.setPatch (single (junoPatch (ch))); sy.soloMask = solo;
+            return run (sy, { { 0, hiOn (ch, 57, 100) }, { 20000, hiOff (ch, 57) } }, (int) (SR * .8), 256);
+        };
+        const auto lo = render (3, 0), hi = render (30, 0), hiSolo = render (30, chBit (30)), other = render (30, chBit (3));
+        double d = 0, e = 0;
+        for (size_t i = 0; i < lo.l.size(); ++i) { d += std::abs (lo.l[i] - hi.l[i]) + std::abs (lo.r[i] - hi.r[i]); e += std::abs (hi.l[i] - hiSolo.l[i]); }
+        CHECK (rmsOf (hi.l, 0, (int) hi.l.size()) > .005f, "a part on channel 30 sounds");
+        CHECK (d < 1e-6, "channel 30 sounds the same as channel 3 (difference %.2e)", d);
+        CHECK (e < 1e-6 && peakOf (other.l, 0, (int) other.l.size()) == 0, "solo by channel 30's own bit");
+        printf ("ok: channels 25-40 play like the first 16\n");
+    }
+
     printf (failures ? "%d synth tests FAILED\n" : "all synth tests passed\n", failures);
     return failures ? 1 : 0;
 }

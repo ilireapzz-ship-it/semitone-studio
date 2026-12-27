@@ -158,7 +158,7 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     sequencer.process (playing, ppq, bpm, sr, n, events);
     const int mode = soundMode.load();
     const bool midiOn = mode == 0 || mode == 2;
-    const uint32_t muted = midiMute.load() | (host ? host->extMask() : 0u);   // 10 Dec: a part on an outside synth goes only to that synth
+    const st::ChMask muted = midiMute.load() | (host ? host->extMask() : (st::ChMask) 0);   // 10 Dec: a part on an outside synth goes only to that synth
     // 25 Nov: switching to Semitone's sounds only (or muting a channel) mid-song held back the note-offs too, so the DAW's instruments hung
     for (int ch = 0; ch < 16; ++ch)
         if (outDown[(size_t) ch].any() && (! midiOn || ((muted >> ch) & 1)))
@@ -170,7 +170,8 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         }
     if (midiOn)
         for (const auto& e : events)
-            if (! ((muted >> (e.status & 15)) & 1)
+            if (e.hi == 0   // 27 Dec: parts on channels 25-40 live only inside the app; MIDI has 16 channels
+                && ! ((muted >> (e.status & 15)) & 1)
                 && ! ((e.status & 0xF0) == 0xB0 && e.d1 >= 85 && e.d1 <= 88))   // a drum hit's own pan, pitch and length are for the built-in kit only
             {
                 midi.addEvent (juce::MidiMessage (e.status, e.d1, e.d2), e.offset);
@@ -202,7 +203,7 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     {
         // Your plug-ins first, then the engine mixes them in on their strips. The engine's own notes wait for the slowest plug-in.
         host->process (events, n, nullptr, nullptr, hostBeat, true);
-        for (int ch = 0; ch < 16; ++ch) synth.setExternal (ch, host->partLeft (ch), host->partRight (ch));
+        for (int ch : st::partChans()) synth.setExternal (ch, host->partLeft (ch), host->partRight (ch));
         synth.plugFxMask = host->builtInFxMask();   // your effects on Semitone's own parts
         engineWait = host->slowestPart();
     }
@@ -319,7 +320,8 @@ void SemitoneProcessor::setTimelineFromVar (const juce::var& v)
             st::Note nt;
             nt.start = (double) (*arr)[i * 5];
             nt.end = nt.start + (double) (*arr)[i * 5 + 1];
-            nt.ch = juce::jlimit (0, 15, (int) (*arr)[i * 5 + 2]);
+            nt.ch = (int) (*arr)[i * 5 + 2];
+            if (! st::partCh (nt.ch)) continue;
             nt.key = juce::jlimit (0, 127, (int) (*arr)[i * 5 + 3]);
             nt.vel = juce::jlimit (1, 127, (int) (*arr)[i * 5 + 4]);
             tl->notes.push_back (nt);
@@ -336,7 +338,9 @@ void SemitoneProcessor::setTimelineFromVar (const juce::var& v)
         {
             st::Ctl c;
             c.at = (double) (*ev)[i * 4];
-            c.status = (unsigned char) juce::jlimit (0x80, 0xEF, (int) (*ev)[i * 4 + 1]);
+            const int raw = (int) (*ev)[i * 4 + 1];   // a status byte, or for a part on channel 25-40: channel * 256 + the message type (0x80-0xE0)
+            if (raw > 0xFF) { const int ch = raw >> 8; if (! st::partCh (ch)) continue; c.status = (unsigned char) ((raw & 0xF0) | st::nibOf (ch)); c.hi = st::hiOf (ch); }
+            else c.status = (unsigned char) juce::jlimit (0x80, 0xEF, raw);
             c.d1 = (unsigned char) juce::jlimit (0, 127, (int) (*ev)[i * 4 + 2]);
             c.d2 = (unsigned char) juce::jlimit (0, 127, (int) (*ev)[i * 4 + 3]);
             tl->ctls.push_back (c);
@@ -375,7 +379,7 @@ static void numsInto (const juce::var& o, const char* key, std::array<float, N>&
 static st::PartPatch partFrom (const juce::var& o)
 {
     st::PartPatch p;
-    p.ch = juce::jlimit (0, 15, (int) o.getProperty ("ch", 0));
+    p.ch = (int) o.getProperty ("ch", 0); if (! st::partCh (p.ch)) p.ch = 0;
     p.vol = num (o, "vol", .2f); p.velRef = juce::jmax (1.0f, num (o, "velRef", 92)); p.level = num (o, "level", 1); p.pan = num (o, "pan", 0);
     const auto kind = o.getProperty ("kind", "voice").toString();
     if (kind == "fm") p.kind = st::Kind::fm;
@@ -449,7 +453,7 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
             for (const auto& o : *ducks)
             {
                 st::Duck k;
-                k.ch = juce::jlimit (0, 15, (int) o.getProperty ("ch", 0));
+                k.ch = (int) o.getProperty ("ch", 0); if (! st::partCh (k.ch)) continue;
                 k.depth = num (o, "depth", .6f); k.release = num (o, "rel", .2f);
                 if (auto* b = o.getProperty ("beats", juce::var()).getArray())
                     for (const auto& x : *b) k.beats.push_back ((double) x);
@@ -493,7 +497,7 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
             std::stable_sort (t->trans->begin(), t->trans->end(), [] (const st::TransEv& a, const st::TransEv& b) { return a.at < b.at; });
             t->transLevel = num (sound, "transLevel", 1);
             t->transPan = num (sound, "transPan", 0);
-            { const int c = (int) num (sound, "transCh", -1); t->transCh = c >= 0 && c < 16 && c != 9 ? c : -1; }
+            { const int c = (int) num (sound, "transCh", -1); t->transCh = st::partCh (c) && c != 9 ? c : -1; }
             if (t->trans->empty()) t->trans.reset();
         }
         if (auto* list = sound.getProperty ("takes", juce::var()).getArray())
@@ -503,7 +507,7 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
             for (const auto& o : *list)
             {
                 st::TakeSeg g; g.beat = (double) o.getProperty ("beat", 0.0); g.end = g.beat + (double) o.getProperty ("beats", 0.0); g.start = (double) o.getProperty ("start", 0.0);
-                g.ch = juce::jlimit (0, 15, (int) o.getProperty ("ch", 15));
+                g.ch = (int) o.getProperty ("ch", 15); if (! st::partCh (g.ch)) g.ch = 15;
                 g.fi = std::max (0.0, (double) o.getProperty ("fi", 0.0)); g.fo = std::max (0.0, (double) o.getProperty ("fo", 0.0)); g.g = (float) juce::jlimit (0.0, 4.0, (double) o.getProperty ("g", 1.0));
                 t->takes->push_back (g); t->takeFiles.push_back (o.getProperty ("file", "").toString().toStdString());
             }
@@ -515,12 +519,12 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
             for (const auto& o : *list)
             {
                 const int c = (int) o.getProperty ("ch", -1);
-                if (c < 0 || c > 15) continue;
+                if (! st::partCh (c)) continue;
                 t->takeChLevel[(size_t) c] = num (o, "level", 1); t->takeChPan[(size_t) c] = num (o, "pan", 0);
             }
         t->monoMask = 0;
         if (auto* list = sound.getProperty ("mono", juce::var()).getArray())
-            for (const auto& o : *list) { const int c = (int) o; if (c >= 0 && c <= 16) t->monoMask |= 1u << c; }
+            for (const auto& o : *list) { const int c = (int) o; if (st::partCh (c) || c == st::kMaster) t->monoMask |= st::chBit (c); }
         // routing: buses and returns (FX channels 17 and up), where each part goes and what it sends
         {
             const auto rt = sound.getProperty ("route", juce::var());
@@ -536,7 +540,7 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
                 for (const auto& o : *cl)
                 {
                     const int c = (int) o.getProperty ("ch", -1);
-                    if (c < 0 || c > 15) continue;
+                    if (! st::partCh (c)) continue;
                     const int out = (int) o.getProperty ("out", -1);
                     t->rOut[(size_t) c] = (int8_t) (out >= 0 && out < nb ? out : -1);
                     bool any = t->rOut[(size_t) c] >= 0;
@@ -549,7 +553,7 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
                             if ((int) x.getProperty ("pre", 0) != 0) t->rPre[(size_t) c] |= (uint8_t) (1u << b);
                             any = any || t->rSend[(size_t) c][(size_t) b] > 0;
                         }
-                    if (any && nb > 0) t->routeMask |= 1u << c;
+                    if (any && nb > 0) t->routeMask |= st::chBit (c);
                 }
         }
         std::vector<st::Lane> macroLanes;   // applied after every other lane, so FL's macro wins over the song's own line
@@ -594,14 +598,15 @@ void SemitoneProcessor::setSynthSound (const juce::var& sound, const st::Timelin
                 }
             host->setLanes (list);
         }
-        uint32_t mute = 0;
+        st::ChMask mute = 0;
         if (auto* m = sound.getProperty ("midiMute", juce::var()).getArray())
-            for (const auto& c : *m) mute |= 1u << juce::jlimit (0, 15, (int) c);
+            for (const auto& c : *m) if (st::partCh ((int) c)) mute |= st::chBit ((int) c);
         midiMute = mute;
         if (auto* e = sound.getProperty ("hostMix", juce::var()).getArray())
             for (const auto& o : *e)
             {
-                const int ch = juce::jlimit (0, 15, (int) o.getProperty ("ch", 0));
+                const int ch = (int) o.getProperty ("ch", 0);
+                if (! st::partCh (ch)) continue;
                 t->extLevel[(size_t) ch] = num (o, "level", 1); t->extPan[(size_t) ch] = num (o, "pan", 0); t->hasExt = true;
             }
         const auto r = sound.getProperty ("room", juce::var());

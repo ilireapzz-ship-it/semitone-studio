@@ -2,6 +2,7 @@
 // Part effects for the native engine: the page's filter, saturator, tube warmth, EQ, Smart EQ, echo, plate, chorus and tremolo.
 // Included by Synth.h after Biquad and Room. The plate is a feedback network here, not the page's convolver.
 #include <map>
+#include "Chans.h"
 #include <memory>
 #include <string>
 
@@ -512,7 +513,7 @@ private:
 class FxBank
 {
 public:
-    static constexpr int master = 16, buses = 8, count = 17 + buses;   // 0-15 parts, 16 master, then the routing's buses and returns
+    static constexpr int master = kMaster, buses = kBusCount, count = kChans;   // 0-15 parts, 16 master, 17-24 the routing's buses and returns, 25-40 more parts (Chans.h)
     std::array<std::array<std::unique_ptr<Fx>, 4>, count> slots;   // three inserts, then the smart knob's effect
     std::array<std::unique_ptr<Fx>, count> comp, width;   // the strip's compressor (after its EQ) and its Width (last)
     std::array<std::unique_ptr<Fx>, count> eq;   // the strip's Smart EQ, before its inserts

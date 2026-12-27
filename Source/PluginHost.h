@@ -156,7 +156,7 @@ public:
     {
         aliveFlag->store (false); stopTimer(); scanThread.reset();
         const AllHeld quiet (*this);
-        for (int c = 0; c < 16; ++c) extClear (c);     // an outside synth is never left holding a note
+        for (int c : st::partChans()) extClear (c);     // an outside synth is never left holding a note
         bridgeWin.reset(); audition.reset();
         for (auto& t : fxWin) for (auto& w : t) w.reset();
         for (auto& t : fx) for (auto& p : t) p.reset();
@@ -173,7 +173,7 @@ public:
         for (auto& t : fx) for (auto& p : t) if (p) { p->releaseResources(); p->setRateAndBufferSizeDetails (sr, bs); p->prepareToPlay (sr, bs); }
         temp.setSize (maxChannels, bs * 2, false, false, true);
         fxTemp.setSize (maxChannels, bs * 2, false, false, true);
-        partOut.setSize (32, bs * 2, false, false, true);
+        partOut.setSize (st::kChans * 2, bs * 2, false, false, true);
         extInput.setSize (2, juce::jmax (8192, bs * 2), false, false, true);
     }
 
@@ -246,7 +246,7 @@ public:
 
     void load (int ch, const juce::String& id, const juce::String& stateB64, bool mainOnly = false)
     {
-        if (ch < 0 || ch > 15) return;
+        if (! st::partCh (ch)) return;
         clear (ch);
         const auto gen = ++loadGen[(size_t) ch];   // a later pick (or removing it) wins over a load still on its way
         if (id.isEmpty()) return;
@@ -348,7 +348,7 @@ public:
 
     void openWindow (int ch)
     {
-        if (ch < 0 || ch > 15) return;
+        if (! st::partCh (ch)) return;
         auto* p = inst[(size_t) ch].get();
         if (windows[(size_t) ch]) { windows[(size_t) ch]->raise(); return; }   // already open: bring it to the front
         if (p == nullptr || ! p->hasEditor()) return;
@@ -357,7 +357,7 @@ public:
 
     juce::String stateB64 (int ch)
     {
-        if (ch < 0 || ch > 15) return {};
+        if (! st::partCh (ch)) return {};
         auto* p = inst[(size_t) ch].get();
         if (p == nullptr) return {};
         juce::MemoryBlock mb; p->getStateInformation (mb);
@@ -365,21 +365,22 @@ public:
     }
 
     // message thread: which plug-in (or effect) is really there, so a saved sound only ever goes to its own plug-in
-    juce::String loadedId (int ch) const { return ch >= 0 && ch < 16 ? instId[(size_t) ch] : juce::String(); }
-    juce::String loadedFxId (int t, int slot) const { return t >= 0 && t <= masterFx && slot >= 0 && slot < fxSlots ? fxId[(size_t) t][(size_t) slot] : juce::String(); }
+    juce::String loadedId (int ch) const { return st::partCh (ch) ? instId[(size_t) ch] : juce::String(); }
+    juce::String loadedFxId (int t, int slot) const { return fxTarget (t) && slot >= 0 && slot < fxSlots ? fxId[(size_t) t][(size_t) slot] : juce::String(); }
 
-    void testNote (int ch) { if (ch >= 0 && ch < 16 && inst[(size_t) ch] != nullptr) testCh = ch; }
+    void testNote (int ch) { if (st::partCh (ch) && inst[(size_t) ch] != nullptr) testCh = ch; }
 
     // One note, right now, so a note placed on the piano roll is heard in the plug-in's own sound.
     void previewNote (int ch, int note, int vel, int ms)
     {
-        if (ch < 0 || ch > 15 || (inst[(size_t) ch] == nullptr && ext[(size_t) ch] == nullptr)) return;   // 25 Nov: with no plug-in there (it failed, or is still loading) nothing ever took the note out
+        if (! st::partCh (ch) || (inst[(size_t) ch] == nullptr && ext[(size_t) ch] == nullptr)) return;   // 25 Nov: with no plug-in there (it failed, or is still loading) nothing ever took the note out
         const int v = ((ch + 1) << 22) | (juce::jlimit (0, 127, note) << 15) | (juce::jlimit (1, 127, vel) << 8) | juce::jlimit (1, 255, ms / 10);
         for (auto& s : previewQueue) { int empty = 0; if (s.compare_exchange_strong (empty, v)) break; }
     }
 
     // Your effects. Each part (by channel) and the whole song (target 16) has up to four, in order.
     static constexpr int masterFx = 16, fxSlots = 4;
+    static bool fxTarget (int t) { return t == masterFx || st::partCh (t); }   // a part (0-15, 25-40) or the whole song
 
     juce::var effectsVar() const
     {
@@ -405,7 +406,7 @@ public:
 
     void fxLoad (int t, int slot, const juce::String& id, const juce::String& stateB64)
     {
-        if (t < 0 || t > masterFx || slot < 0 || slot >= fxSlots) return;
+        if (! fxTarget (t) || slot < 0 || slot >= fxSlots) return;
         fxWin[(size_t) t][(size_t) slot].reset();
         std::unique_ptr<juce::AudioPluginInstance> old;
         { const juce::SpinLock::ScopedLockType sl (lock); old = std::move (fx[(size_t) t][(size_t) slot]); }
@@ -462,7 +463,7 @@ public:
     }
     void fxOpen (int t, int slot)
     {
-        if (t < 0 || t > masterFx || slot < 0 || slot >= fxSlots) return;
+        if (! fxTarget (t) || slot < 0 || slot >= fxSlots) return;
         auto* p = fx[(size_t) t][(size_t) slot].get();
         auto& w = fxWin[(size_t) t][(size_t) slot];
         if (w) { w->raise(); return; }
@@ -472,22 +473,22 @@ public:
 
     juce::String fxState (int t, int slot) const
     {
-        auto* p = (t >= 0 && t <= masterFx && slot >= 0 && slot < fxSlots) ? fx[(size_t) t][(size_t) slot].get() : nullptr;
+        auto* p = (fxTarget (t) && slot >= 0 && slot < fxSlots) ? fx[(size_t) t][(size_t) slot].get() : nullptr;
         if (p == nullptr) return {};
         juce::MemoryBlock mb; p->getStateInformation (mb);
         return mb.toBase64Encoding();
     }
 
     // Audio thread: which of Semitone's own parts (no plug-in instrument on the channel) have your effects, one bit each.
-    uint32_t builtInFxMask()
+    st::ChMask builtInFxMask()
     {
         const juce::SpinLock::ScopedTryLockType sl (lock);
         if (! sl.isLocked()) return lastBuiltInMask;
-        uint32_t m = 0;
-        for (int c = 0; c < 16; ++c)
+        st::ChMask m = 0;
+        for (int c : st::partChans())
         {
             if (inst[(size_t) c] != nullptr || ext[(size_t) c] != nullptr) continue;   // a plug-in instrument's (or an outside synth's) effects already run in process()
-            for (const auto& p : fx[(size_t) c]) if (p != nullptr) { m |= 1u << c; break; }
+            for (const auto& p : fx[(size_t) c]) if (p != nullptr) { m |= st::chBit (c); break; }
         }
         return lastBuiltInMask = m;
     }
@@ -495,7 +496,7 @@ public:
     // Audio thread: run one built-in part's effects on a block of its sound.
     void processChannelFx (int t, float* L, float* R, int n)
     {
-        if (t < 0 || t >= masterFx) return;
+        if (! st::partCh (t)) return;
         const juce::SpinLock::ScopedTryLockType sl (lock);
         if (sl.isLocked() && allHold.load() == 0 && n <= fxTemp.getNumSamples()) runFx (t, L, R, n);
     }
@@ -511,7 +512,7 @@ public:
     juce::var programsVar (int ch) const
     {
         juce::Array<juce::var> a;
-        auto* p = (ch >= 0 && ch < 16) ? inst[(size_t) ch].get() : nullptr;
+        auto* p = st::partCh (ch) ? inst[(size_t) ch].get() : nullptr;
         if (p == nullptr || p->getNumPrograms() < 2) return a;
         juce::StringArray seen;
         for (int i = 0; i < juce::jmin (p->getNumPrograms(), 1000); ++i)
@@ -528,7 +529,7 @@ public:
 
     void setProgram (int ch, int i)
     {
-        auto* p = (ch >= 0 && ch < 16) ? inst[(size_t) ch].get() : nullptr;
+        auto* p = st::partCh (ch) ? inst[(size_t) ch].get() : nullptr;
         if (p == nullptr || i < 0 || i >= p->getNumPrograms()) return;
         const Held held (*this, instHold[(size_t) ch]);
         p->setCurrentProgram (i);
@@ -536,7 +537,7 @@ public:
 
     void setState (int ch, const juce::String& b64)
     {
-        auto* p = (ch >= 0 && ch < 16) ? inst[(size_t) ch].get() : nullptr;
+        auto* p = st::partCh (ch) ? inst[(size_t) ch].get() : nullptr;
         juce::MemoryBlock mb;
         if (p == nullptr || b64.isEmpty() || ! mb.fromBase64Encoding (b64)) return;
         // 25 Nov: only this plug-in waits. Under the lock every plug-in and effect stopped until it was done, note-offs were lost, and one
@@ -547,7 +548,7 @@ public:
 
     void setControl (int ch, int i, float v)
     {
-        auto* p = (ch >= 0 && ch < 16) ? inst[(size_t) ch].get() : nullptr;
+        auto* p = st::partCh (ch) ? inst[(size_t) ch].get() : nullptr;
         if (p != nullptr && i >= 0 && i < p->getParameters().size()) p->getParameters()[i]->setValue (juce::jlimit (0.0f, 1.0f, v));
     }
 
@@ -593,7 +594,7 @@ public:
     // The controls worth drawing: automatable, named, and not the long lists of MIDI CC stand-ins plug-ins add.
     juce::var paramsVar (int ch, const juce::var& also = {}) const
     {
-        if (ch < 0 || ch > 15) return juce::var (juce::Array<juce::var>());
+        if (! st::partCh (ch)) return juce::var (juce::Array<juce::var>());
         juce::Array<juce::var> first, rest;
         auto* p = inst[(size_t) ch].get();
         if (p == nullptr) return first;
@@ -634,7 +635,7 @@ public:
     void learnStart (int ch)
     {
         learnCh = -1;
-        auto* p = (ch >= 0 && ch < 16) ? inst[(size_t) ch].get() : nullptr;
+        auto* p = st::partCh (ch) ? inst[(size_t) ch].get() : nullptr;
         if (p == nullptr) return;
         const auto& ps = p->getParameters();
         learnBase.resize ((size_t) ps.size()); learnNoisy.assign ((size_t) ps.size(), false);
@@ -686,7 +687,7 @@ public:
         if (beat >= 0 || stopped)
             if (auto list = std::atomic_load (&lanes))
                 for (const auto& k : *list)
-                    if (k.ch >= 0 && k.ch < 16 && inst[(size_t) k.ch] && ! k.pts.empty())
+                    if (st::partCh (k.ch) && inst[(size_t) k.ch] && ! k.pts.empty())
                     {
                         const auto& ps = inst[(size_t) k.ch]->getParameters();
                         const float v = juce::jlimit (0.0f, 1.0f, stopped ? k.pts.front().second : k.at (beat));
@@ -697,9 +698,9 @@ public:
 
         // Timing: some plug-ins and effects hand their sound back late. Everything else waits for the slowest,
         // so each part lands together, however much delay any one of them adds.
-        std::array<int, 16> late {};
+        std::array<int, st::kChans> late {};
         int slowest = 0;
-        for (int ch = 0; ch < 16; ++ch)
+        for (int ch : st::partChans())
         {
             if (auto* x = ext[(size_t) ch].get()) late[(size_t) ch] = chainLatency (ch) + extLate (*x);   // an outside synth: the round trip through the interface
             else if (auto* p = inst[(size_t) ch].get()) late[(size_t) ch] = chainLatency (ch) + p->getLatencySamples();
@@ -719,7 +720,7 @@ public:
             queueCc (wiggleCh.load(), wiggleCc.load(), v);
             wiggleLeft -= n;
         }
-        for (int ch = 0; ch < 16; ++ch)
+        for (int ch : st::partChans())
         {
             auto* p = inst[(size_t) ch].get();
             auto& keys = down[(size_t) ch];
@@ -770,7 +771,7 @@ public:
             for (int q = 0; q < ccCount; ++q)
                 if (ccOut[(size_t) q].ch == ch) midi.addEvent (juce::MidiMessage::controllerEvent (1, ccOut[(size_t) q].cc, ccOut[(size_t) q].v), 0);
             for (const auto& e : events)
-                if ((e.status & 15) == ch)
+                if (st::evCh (e) == ch)
                 {
                     midi.addEvent (juce::MidiMessage (e.status & 0xF0, e.d1, e.d2), e.offset);
                     const int type = e.status & 0xF0;
@@ -872,7 +873,7 @@ public:
     // "nodevice" (not plugged in) or "busy" (another program has it open, or the system refused it).
     juce::String extSet (int ch, const juce::String& device, int midiCh, int input, double offsetMs)
     {
-        if (ch < 0 || ch > 15) return "nodevice";
+        if (! st::partCh (ch)) return "nodevice";
         bool there = false;
         juce::String id;
         for (const auto& d : juce::MidiOutput::getAvailableDevices()) if (d.name == device) { there = true; id = d.identifier; break; }
@@ -897,7 +898,7 @@ public:
             slot->out = out; slot->name = device; slot->mch = mc; slot->input = in; slot->offMs = off;
             old = std::move (cur);
             cur = std::move (slot);
-            extBits = extBits.load() | (1u << ch);
+            extBits = extBits.load() | st::chBit (ch);
         }
         extQuiet (std::move (old));
         return {};
@@ -905,18 +906,18 @@ public:
 
     void extClear (int ch)
     {
-        if (ch < 0 || ch > 15) return;
+        if (! st::partCh (ch)) return;
         std::unique_ptr<ExtSlot> old;
         {
             const juce::SpinLock::ScopedLockType sl (lock);
             old = std::move (ext[(size_t) ch]);
-            extBits = extBits.load() & ~(1u << ch);
+            extBits = extBits.load() & ~st::chBit (ch);
         }
         extQuiet (std::move (old));
     }
 
-    uint32_t extMask() const { return extBits.load(); }   // channels an outside synth plays (they don't go to the app's own MIDI output)
-    juce::String extName (int ch) const { return ch >= 0 && ch < 16 && ext[(size_t) ch] != nullptr ? ext[(size_t) ch]->name : juce::String(); }
+    st::ChMask extMask() const { return extBits.load(); }   // channels an outside synth plays (they don't go to the app's own MIDI output)
+    juce::String extName (int ch) const { return st::partCh (ch) && ext[(size_t) ch] != nullptr ? ext[(size_t) ch]->name : juce::String(); }
 
     // Message thread: the audio device's input latency and buffer (samples), for the line-up
     void extDevice (int inputLatency, int bufferSize) { extInLat = inputLatency; extBufLat = bufferSize; }
@@ -1024,7 +1025,7 @@ private:
     // 25 Nov: a plug-in whose sound is being changed (or all of them, while they are prepared) sits out. Setting the flag and then taking the
     // lock once means the audio thread is out of it; after that it looks at the flag first.
     std::atomic<int> allHold { 0 };
-    std::array<std::atomic<int>, 16> instHold {};
+    std::array<std::atomic<int>, st::kChans> instHold {};
     struct Held
     {
         Held (PartHost& h, std::atomic<int>& f) : flag (f) { flag.fetch_add (1); const juce::SpinLock::ScopedLockType sl (h.lock); }
@@ -1034,23 +1035,23 @@ private:
     };
     struct AllHeld : Held { explicit AllHeld (PartHost& h) : Held (h, h.allHold) {} };
     // audio thread sets, pollBad clears: gave out something that isn't sound
-    std::array<std::atomic<bool>, 16> instBad {};
-    std::array<std::array<std::atomic<bool>, fxSlots>, masterFx + 1> fxBad {};
-    std::array<bool, 16> instSaid {};
-    std::array<std::array<bool, fxSlots>, masterFx + 1> fxSaid {};
-    std::array<juce::uint32, 16> instReset {};
-    std::array<std::array<juce::uint32, fxSlots>, masterFx + 1> fxReset {};
+    std::array<std::atomic<bool>, st::kChans> instBad {};
+    std::array<std::array<std::atomic<bool>, fxSlots>, st::kChans> fxBad {};
+    std::array<bool, st::kChans> instSaid {};
+    std::array<std::array<bool, fxSlots>, st::kChans> fxSaid {};
+    std::array<juce::uint32, st::kChans> instReset {};
+    std::array<std::array<juce::uint32, fxSlots>, st::kChans> fxReset {};
     // audio thread: the notes each plug-in has down, the note-offs and bend that came while it sat out, and who still has to hear about a stop
-    std::array<std::bitset<128>, 16> down, pendOff;
-    std::array<int, 16> pendBend = [] { std::array<int, 16> a {}; a.fill (-1); return a; }();
-    std::array<bool, 16> stopFor {};
+    std::array<std::bitset<128>, st::kChans> down, pendOff;
+    std::array<int, st::kChans> pendBend = [] { std::array<int, st::kChans> a {}; a.fill (-1); return a; }();
+    std::array<bool, st::kChans> stopFor {};
     bool rolling = false;
     void keepOffs (const std::vector<Event>& events, int ch)
     {
         for (const auto& e : events)
         {
-            const int c = e.status & 15, type = e.status & 0xF0;
-            if (ch >= 0 && c != ch) continue;
+            const int c = st::evCh (e), type = e.status & 0xF0;
+            if (c < 0 || c >= st::kChans || (ch >= 0 && c != ch)) continue;
             if (type == 0x80 || (type == 0x90 && e.d2 == 0)) pendOff[(size_t) c].set ((size_t) (e.d1 & 127));
             else if (type == 0xE0) pendBend[(size_t) c] = (e.d1 & 127) | ((e.d2 & 127) << 7);
         }
@@ -1068,8 +1069,8 @@ private:
         }
         return most < 0x49742400u;     // the bits of 1000000.0f
     }
-    std::array<juce::uint32, 16> loadGen {};                       // message thread: which load of each part is the latest
-    std::array<std::array<juce::uint32, fxSlots>, masterFx + 1> fxGen {};
+    std::array<juce::uint32, st::kChans> loadGen {};                       // message thread: which load of each part is the latest
+    std::array<std::array<juce::uint32, fxSlots>, st::kChans> fxGen {};
 
     juce::AudioPluginFormatManager fm;
     juce::KnownPluginList known;
@@ -1077,8 +1078,8 @@ private:
     double sr = 48000;
     std::unique_ptr<juce::AudioPluginInstance> audition;
     std::unique_ptr<HostWindow> bridgeWin;
-    std::array<std::unique_ptr<juce::AudioPluginInstance>, 16> inst;
-    std::array<std::unique_ptr<HostWindow>, 16> windows;
+    std::array<std::unique_ptr<juce::AudioPluginInstance>, st::kChans> inst;
+    std::array<std::unique_ptr<HostWindow>, st::kChans> windows;
     juce::SpinLock lock;
     std::atomic<int> testCh { -1 };
     std::array<std::atomic<int>, 12> previewQueue {};
@@ -1102,7 +1103,7 @@ private:
             }
         }
     };
-    std::array<LineUp, 17> lineUp;
+    std::array<LineUp, st::kChans> lineUp;   // [16]: the built-in sounds
     std::atomic<int> partLatency { 0 };
     int chainLatency (int t) const { int sum = 0; for (const auto& p : fx[(size_t) t]) if (p) sum += p->getLatencySamples(); return sum; }
 
@@ -1146,24 +1147,24 @@ private:
         }
     }
 
-    std::array<std::array<std::unique_ptr<juce::AudioPluginInstance>, 4>, 17> fx;
-    std::array<std::array<std::unique_ptr<HostWindow>, 4>, 17> fxWin;
-    std::array<juce::String, 16> instId;
-    std::array<std::array<juce::String, 4>, 17> fxId;
+    std::array<std::array<std::unique_ptr<juce::AudioPluginInstance>, 4>, st::kChans> fx;
+    std::array<std::array<std::unique_ptr<HostWindow>, 4>, st::kChans> fxWin;
+    std::array<juce::String, st::kChans> instId;
+    std::array<std::array<juce::String, 4>, st::kChans> fxId;
     juce::AudioBuffer<float> fxTemp { maxChannels, 8192 };
     bool lanesMoving = false;
-    uint32_t lastBuiltInMask = 0;
-    juce::AudioBuffer<float> partOut { 32, 8192 };
-    std::array<bool, 16> outReady {};
+    st::ChMask lastBuiltInMask = 0;
+    juce::AudioBuffer<float> partOut { st::kChans * 2, 8192 };
+    std::array<bool, st::kChans> outReady {};
     int slowestNow = 0;
     struct CcOut { int ch, cc, v; };
     std::array<CcOut, 64> ccOut {};
     int ccCount = 0;
-    std::array<std::array<int, 128>, 16> ccLast = [] { std::array<std::array<int, 128>, 16> a {}; for (auto& c : a) c.fill (-1); return a; }();
+    std::array<std::array<int, 128>, st::kChans> ccLast = [] { std::array<std::array<int, 128>, st::kChans> a {}; for (auto& c : a) c.fill (-1); return a; }();
     std::atomic<int> wiggleCh { 0 }, wiggleCc { 0 }, wiggleLeft { 0 };
     void queueCc (int ch, int cc, int v)
     {
-        if (ch < 0 || ch > 15 || cc < 0 || cc > 127 || ccLast[(size_t) ch][(size_t) cc] == v || ccCount >= (int) ccOut.size()) return;
+        if (! st::partCh (ch) || cc < 0 || cc > 127 || ccLast[(size_t) ch][(size_t) cc] == v || ccCount >= (int) ccOut.size()) return;
         ccLast[(size_t) ch][(size_t) cc] = v;
         ccOut[(size_t) ccCount++] = { ch, cc, v };
     }
@@ -1176,8 +1177,8 @@ private:
         double offMs = 0;
         std::bitset<128> keys;   // audio thread: notes it has down
     };
-    std::array<std::unique_ptr<ExtSlot>, 16> ext;
-    std::atomic<uint32_t> extBits { 0 };
+    std::array<std::unique_ptr<ExtSlot>, st::kChans> ext;
+    std::atomic<st::ChMask> extBits { 0 };
     std::atomic<int> extInLat { 0 }, extBufLat { 512 };
     std::atomic<bool> extOffline { false };
     st::ext::EchoGuard echo;                       // audio thread (processBlock and process run on the same thread)
@@ -1233,7 +1234,7 @@ private:
         }
         for (const auto& e : events)
         {
-            if ((e.status & 15) != ch) continue;
+            if (st::evCh (e) != ch) continue;
             const int type = e.status & 0xF0;
             if (type == 0xB0 && e.d1 >= 85 && e.d1 <= 88) continue;   // a drum hit's own pan, pitch and length are for the built-in kit only
             midi.addEvent (juce::MidiMessage (type | mc, e.d1, e.d2), e.offset);

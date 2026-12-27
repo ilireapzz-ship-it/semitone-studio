@@ -38,7 +38,24 @@ int main()
     out.clear(); seq.process (true, 0.0, bpm, sr, block, out); // user jumped back
     int rel = 0; for (auto& e : out) if ((e.status & 0xF0) == 0x80 && e.d1 == 36) rel++;
     assert (rel == 1);
-    std::printf ("jump release ok; all tests passed\n");
+    // 27 Dec: a part on channel 30 (past MIDI's 16) keeps its channel through the sequencer, and a stop ends it there
+    {
+        auto t2 = std::make_shared<st::Timeline>();
+        t2->length = 4;
+        t2->notes = { { 0, 2, 30, 62, 100 }, { 0, 2, 3, 67, 100 } };
+        t2->sort();
+        st::Sequencer s2; s2.setTimeline (t2);
+        std::vector<st::Event> o2;
+        s2.process (true, 0.0, bpm, sr, block, o2);
+        int hiOn = 0, loOn = 0;
+        for (auto& e : o2) if ((e.status & 0xF0) == 0x90) { if (st::evCh (e) == 30 && e.hi == 30 && (e.status & 15) == 0) hiOn++; if (st::evCh (e) == 3 && e.hi == 0) loOn++; }
+        assert (hiOn == 1 && loOn == 1);
+        o2.clear(); s2.process (false, 1.0, bpm, sr, block, o2);
+        int hiOff = 0; for (auto& e : o2) if ((e.status & 0xF0) == 0x80 && st::evCh (e) == 30) hiOff++;
+        assert (hiOff == 1 && s2.activeCount() == 0);
+        assert (st::partCh (30) && st::partCh (15) && ! st::partCh (16) && ! st::partCh (20) && ! st::partCh (41));
+    }
+    std::printf ("jump release ok; channel 30 ok; all tests passed\n");
     
     // pitch bends play inside their block, RPN range is announced first, and bends reset on stop
     {
