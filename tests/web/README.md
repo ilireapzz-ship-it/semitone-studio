@@ -12,6 +12,7 @@ node tests/web/regression.test.js
 
 | File | Checks |
 |---|---|
+| `drum-grooves.test.js` | drum MIDI into beats: grooves, fills and breakdowns found in a 16-bar file, sections split with their own beats, the same groove shares one, one undo step, from a part (right-click, muted after) and from the MIDI import window |
 | `regression.test.js` | every style renders, orchestral render has no NaN, phone layout doesn't overflow |
 | `native-bridge.test.js` | plugin bar, timeline sent to native, tempo match, state save/restore, standalone transport |
 | `header.test.js` | one header and transport: recipe sentence, undoable recipe, lenses, time display, menu, phone width |

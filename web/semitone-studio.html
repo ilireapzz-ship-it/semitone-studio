@@ -3031,6 +3031,20 @@ body.sc-dragging .sc-slot,body.rl-dragging .sc-slot{min-width:30px;min-height:24
 .mi-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 10px;border:1px solid var(--st-line);border-radius:var(--st-radius)}
 .mi-row small{display:block;color:var(--st-text3)}
 .mi-note{margin:10px 0}.mi-foot{display:flex;justify-content:flex-end}
+/* 27 Dec: drum MIDI into beats (#dmbModal) */
+.dmb-box{max-width:760px}
+.dmb-strip{display:flex;flex-direction:column;gap:3px;margin:10px 0;overflow-x:auto}
+.dmb-row{display:flex;gap:2px;min-width:100%}
+.dmb-sec{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px;padding:3px 6px;border:1px solid var(--st-line);border-radius:var(--st-radius);color:var(--st-text3)}
+.dmb-sec.dmb-past{border-style:dashed}
+.dmb-blk{min-width:0;display:flex;gap:4px;align-items:baseline;justify-content:center;overflow:hidden;white-space:nowrap;font:inherit;font-weight:600;padding:8px 4px;border:1px solid var(--st-line);border-radius:var(--st-radius);cursor:pointer;background:var(--st-drums,var(--accent));color:var(--paper,#fff)}
+.dmb-blk small{font-weight:400;opacity:.8}
+.dmb-blk.dmb-g1{filter:hue-rotate(60deg)}.dmb-blk.dmb-g2{filter:hue-rotate(140deg)}.dmb-blk.dmb-g3{filter:hue-rotate(210deg)}.dmb-blk.dmb-g4{filter:hue-rotate(280deg)}.dmb-blk.dmb-g5{filter:saturate(.4)}
+.dmb-blk.dmb-fill{background:var(--st-ink-soft-warn,#d9822b);font-weight:500}
+.dmb-blk.dmb-breakdown{background:transparent;color:inherit;border-style:dashed}
+.dmb-blk.dmb-rest{background:transparent;color:var(--st-text3);border-style:dotted;font-weight:400}
+.dmb-ruler span{font-size:10px;color:var(--st-text3);min-width:0}
+.dmb-list{margin:6px 0 0 18px;padding:0;max-height:30vh;overflow:auto;font-size:13px;line-height:1.5}
 .lp-list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .lp-miss{margin:6px 0;color:var(--st-ink-soft-warn)}
 .tl-takes.tl-miss{opacity:.85}
@@ -16985,7 +16999,7 @@ function trGroupMany(list,parent){ histGroup(`Group ${list.length+1} tracks unde
 function trBelow(p){ const ids=trRowIds(), i=ids.indexOf(p); if(i<0) return null; for(let k=i+1;k<ids.length;k++){ const q=ids[k]; if(xList().some(x=>x.id===q&&x.linkTo)) continue; const h=trHead(q); return h===p?null:h; } return null; }
 function trGroupSet(p,parent){ const nm=trName(p); histGroup(parent?`Group ${nm} under ${trName(parent)}`:`Ungroup ${nm}`,()=>{ const G={...(S.trGroup||{})}; if(parent){ parent=G[parent]||parent; if(parent===p) return; G[p]=parent; Object.keys(G).forEach(k=>{ if(G[k]===p) G[k]=parent; }); } else delete G[p]; S.trGroup=Object.keys(G).length?G:undefined; }); try{ arrRender(); }catch(e){} toast(parent?`${nm} is grouped under ${trName(parent)}. Its notes and sound are its own`:`${nm} is ungrouped`); }
 function trUngroup(p,keep){ const nm=trName(p), src=(xList().find(q=>q.id===p)||{}).linkTo; xChange(keep?`Unlink ${nm}'s notes`:`Ungroup ${nm}`,()=>{ const x=xList().find(q=>q.id===p); if(!x) return; if(keep&&src) S.trGroup={...(S.trGroup||{}),[p]:trHead(src)}; const k={}; S.song.sections.forEach((_,si)=>{ if(x.sections&&!x.sections.includes(si)) return; const w=cwGet(p,si); let ns=xNotes(x,si).map(n=>({...n})); if(w) ns=ns.filter(n=>n.start<w[1]-1e-6&&n.start+n.dur>w[0]+1e-6).map(n=>{ const a=Math.max(n.start,w[0]), e=Math.min(n.start+n.dur,w[1]); return {...n,start:+a.toFixed(4),dur:+(e-a).toFixed(4)}; }); k[secKey(si)]=ns; }); x.notes=k; x.linkTo=null; x.octave=0; x.role='double'; if(S.clipWin) delete S.clipWin[p]; }); try{ xPaneRender(); arrRender(); }catch(e){} toast(keep?`${nm} has its own notes now and stays in the group`:`${nm} is ungrouped: it has its own notes and moves on its own`); }
-function ctxTrack(p,at,x,y){ const nm=trName(p), fam=trFam(p), lk=xList().find(q=>q.id===p&&q.linkTo), gp=S.trGroup&&S.trGroup[p], below=trBelow(p), above=trAbove(p), same=trSameColour(p), grp=isLt(p)||isAu(p)?[]:[...(gp?[[`Ungroup from ${trName(gp)}`,()=>trGroupSet(p,null)]]:[]),...(!lk&&!gp&&above?[[`Group into ${trName(above)} (above)`,()=>trGroupSet(p,above)]]:[]),...(!lk&&!gp&&below?[[`Group under ${trName(below)} (below)`,()=>trGroupSet(p,below)]]:[]),...(!lk&&!gp&&same.length?[[`Group the ${same.length} other track${same.length>1?'s':''} of this colour under ${nm}`,()=>trGroupMany(same,p)]]:[]),...(gp||(!lk&&(above||below||same.length))?['-']:[])]; return [...(lk?[[`Unlink the notes, stay in ${trName(lk.linkTo)}'s group`,()=>trUngroup(p,true)],[`Ungroup from ${trName(lk.linkTo)} (its own notes, out of the group)`,()=>trUngroup(p)],'-']:[]),...ctxFill(p,at),...(p==='lead'&&!partGone('lead')&&!teachOn()?[['Rewrite the melody (new take)',()=>melTake()],'-']:[]),...(fam?[[`Add an empty ${FAMN[fam].toLowerCase()} track`,()=>trackAddEmpty(p)],[`Duplicate ${nm}`,()=>trackDup(p)],'-']:[]),...(/^h:/.test((S.parts[p]||{}).sound||'')&&hostsHere()?[['Open the plug-in',()=>hostShow(p)]]:[]),...(p==='vox'||isLt(p)?[]:[[hostsHere()?'Change the instrument or plug-in (VST/AU)…':'Change the instrument…',()=>{ SHELL.part=p; soundPop(p,at); }]]),...grp,['Rename this track…',()=>renameChannel(p)],['Change the colour…',()=>colPop(p,at)],[(S.trackMin||{})[p]?'Show this track':'Fold into a tag',()=>trMin(p,!(S.trackMin||{})[p])],...(mdgCan(p)?[[MDG_LABEL,()=>mdgOpen({p})]]:[]),...extItems(p),...consItems(p),'-',[`Delete ${nm}`,()=>trackDelete(p),1]]; }
+function ctxTrack(p,at,x,y){ const nm=trName(p), fam=trFam(p), lk=xList().find(q=>q.id===p&&q.linkTo), gp=S.trGroup&&S.trGroup[p], below=trBelow(p), above=trAbove(p), same=trSameColour(p), grp=isLt(p)||isAu(p)?[]:[...(gp?[[`Ungroup from ${trName(gp)}`,()=>trGroupSet(p,null)]]:[]),...(!lk&&!gp&&above?[[`Group into ${trName(above)} (above)`,()=>trGroupSet(p,above)]]:[]),...(!lk&&!gp&&below?[[`Group under ${trName(below)} (below)`,()=>trGroupSet(p,below)]]:[]),...(!lk&&!gp&&same.length?[[`Group the ${same.length} other track${same.length>1?'s':''} of this colour under ${nm}`,()=>trGroupMany(same,p)]]:[]),...(gp||(!lk&&(above||below||same.length))?['-']:[])]; return [...(lk?[[`Unlink the notes, stay in ${trName(lk.linkTo)}'s group`,()=>trUngroup(p,true)],[`Ungroup from ${trName(lk.linkTo)} (its own notes, out of the group)`,()=>trUngroup(p)],'-']:[]),...ctxFill(p,at),...(p==='lead'&&!partGone('lead')&&!teachOn()?[['Rewrite the melody (new take)',()=>melTake()],'-']:[]),...(fam?[[`Add an empty ${FAMN[fam].toLowerCase()} track`,()=>trackAddEmpty(p)],[`Duplicate ${nm}`,()=>trackDup(p)],'-']:[]),...(/^h:/.test((S.parts[p]||{}).sound||'')&&hostsHere()?[['Open the plug-in',()=>hostShow(p)]]:[]),...(p==='vox'||isLt(p)?[]:[[hostsHere()?'Change the instrument or plug-in (VST/AU)…':'Change the instrument…',()=>{ SHELL.part=p; soundPop(p,at); }]]),...grp,['Rename this track…',()=>renameChannel(p)],['Change the colour…',()=>colPop(p,at)],[(S.trackMin||{})[p]?'Show this track':'Fold into a tag',()=>trMin(p,!(S.trackMin||{})[p])],...(mdgCan(p)?[[MDG_LABEL,()=>mdgOpen({p})]]:[]),...(dmbPartCan(p)?[['Turn these drum notes into beats…',()=>dmbOpen({fromPart:p})]]:[]),...extItems(p),...consItems(p),'-',[`Delete ${nm}`,()=>trackDelete(p),1]]; }
 /* copy a part's notes from one section and paste them into another: into an empty spot, in place of what's there, or on top of it */
 function clipKind(p){ return p==='drums'?'drums':p==='vox'||isLt(p)||!S.parts[p]?'':'notes'; }
 function clipCanTake(p){ if(p==='chords') return !CLIP.clip||CLIP.clip.from==='chords'; if(!clipKind(p)) return false; const x=xList().find(q=>q.id===p); return !(x&&x.linkTo); }
@@ -21242,6 +21256,7 @@ const ACTS=[
  {group:'File',label:'Versions…',run:()=>{ cmdShowCompose(); VER.sel=0; setTimeout(()=>verPop(true),0); },words:'versions history earlier compare'},
  {group:'File',label:'Keep as a new version',run:()=>altAdd(),words:'version a b alternate copy'},
  {group:'File',sep:1,hd:'Import',path:'Import',label:'MIDI file into parts…',run:()=>impPick('midi','.mid,.midi,audio/midi,audio/x-midi'),words:'import midi mid file notes tracks parts open'},
+ {group:'File',path:'Import',label:'Turn drum MIDI into beats…',run:()=>dmbAct(),words:'drum drums midi beat beats grooves groove fill fills breakdown pattern patterns convert step grid sections'},
  {group:'File',path:'Import',label:'Audio file as a clip…',run:()=>impPick('clip','audio/*,.wav,.aif,.aiff,.mp3,.flac,.ogg,.m4a'),words:'import audio wav mp3 take vocal file plain clip as it is',old:['Import a take…']},
  {group:'Song',label:'Find a loop that fits…',run:()=>{ cmdShowCompose(); lplOpen(); },words:'splice samples loops library folder sounds drum loop guitar vocal tempo key'},
  {group:'Song',label:'Loop sampler…',run:()=>smpOpen(),words:'sampler loop pitch stretch resample pro stretch half double speed reverse trim splice fl'},
@@ -21625,6 +21640,7 @@ function escClick(id){ const b=$('#'+id); if(b) b.click(); }
 const ESC_PAGES=[
  {q:'#lessonBox .modal',close:()=>{ $('#lessonBox').innerHTML=''; }},
  {q:'#mdgModal',close:()=>mdgClose()},
+ {q:'#dmbModal',close:()=>dmbClose()},
  {q:'#pvModal',close:()=>pvClose()},
  {q:'#extModal',close:()=>extClose()},
  {q:'#cmdModal',close:()=>{ $('#cmdModal').hidden=true; }},
@@ -21688,21 +21704,21 @@ function midiDrumRow(m){ const al={35:36,40:38,44:42,52:49,55:49,57:49,41:43,45:
 function midiTrackGuess(t){ const ns=t.notes, avg=ns.reduce((a,n)=>a+n.m,0)/Math.max(1,ns.length); let together=0; const st={}; ns.forEach(n=>{ const k=Math.round((n.b!=null?n.b:n.t)*8); st[k]=(st[k]||0)+1; }); Object.values(st).forEach(c=>{ if(c>=3) together+=c; }); return t.drums?'drums':together>ns.length*.4?'chords':avg<52?'bass':'lead'; }
 function midiReg(t){ const avg=t.notes.reduce((a,n)=>a+n.m,0)/Math.max(1,t.notes.length); return avg<52?'low':avg<67?'middle':'high'; }
 async function midiImport(file,o){ o=o||{}; let data; try{ data=parseMidi(await file.arrayBuffer()); }catch(e){ toast(e.message||'Couldn’t read that MIDI file'); return null; } if(!S.song){ toast('Open a song first'); return null; }
-  const used={}, plan=data.tracks.map(t=>{ let g=midiTrackGuess(t); if(g!=='drums'&&g!=='skip'){ if(used[g]) g='new'; used[g]=1; } return g; });
+  const used={}, plan=data.tracks.map(t=>{ let g=midiTrackGuess(t); if(g==='drums'&&t.notes.reduce((a,n)=>Math.max(a,n.b!=null?n.b:0),0)>=4*METERS[S.meter].B) g='grooves'; /* 27 Dec: more than 4 bars of drums: split into grooves and fills */ if(g!=='drums'&&g!=='grooves'&&g!=='skip'){ if(used[g]) g='new'; used[g]=1; } return g; });
   MIDIIN.data=data; MIDIIN.name=file.name||'MIDI file'; MIDIIN.plan=plan; MIDIIN.at=Math.max(0,Math.min(S.song.sections.length-1,o.si!=null?o.si:0));
-  if(o.plan) return midiApply(data,{to:o.plan,at:o.at!=null?o.at:MIDIIN.at,bpm:!!o.bpm,name:MIDIIN.name}); midiAsk(); return data; }
+  if(o.plan) return midiRoute(data,{to:o.plan,at:o.at!=null?o.at:MIDIIN.at,bpm:!!o.bpm,name:MIDIIN.name}); midiAsk(); return data; }
 function midiAsk(){ const D=MIDIIN.data, secs=S.song.sections; let m=$('#midiModal'); if(!m){ m=document.createElement('div'); m.className='modal'; m.id='midiModal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-labelledby','miHead'); document.body.appendChild(m);
     m.addEventListener('click',e=>{ if(e.target===m||e.target.closest('[data-miclose]')) midiClose(); if(e.target.closest('#miGo')) midiGo(); }); document.addEventListener('keydown',e=>{ const mm=$('#midiModal'); if(e.key==='Escape'&&mm&&!mm.hidden){ e.preventDefault(); e.stopPropagation(); midiClose(); } },true); }
   const opt=(v,t,sel)=>`<option value="${v}"${sel?' selected':''}>${t}</option>`, n=D.tracks.length;
   m.innerHTML=`<div class="modal-box mi-box"><div class="panel-head"><h2 id="miHead">Import ${esc(MIDIIN.name)}</h2><button class="btn mini-btn" data-miclose>Cancel</button></div>
     <p class="muted">${n} track${n>1?'s':''} with notes · the file is at ${D.bpm} BPM, your song at ${Math.round(S.bpm)}</p>
     <div class="mi-opts"><label><span class="label">Starts at</span> <select id="miAt">${secs.map((s,i)=>opt(i,esc(s.name),i===MIDIIN.at)).join('')}</select></label>${Math.round(S.bpm)!==D.bpm?`<label class="mi-bpm"><input type="checkbox" id="miBpm"> Use the file’s tempo (${D.bpm} BPM) for the song</label>`:''}</div>
-    <div class="mi-rows">${D.tracks.map((t,i)=>`<div class="mi-row"><span><b>${esc(t.name)}</b><small>${t.notes.length} ${t.drums?'drum hits':'notes'}${t.drums?'':` · ${midiTrackGuess(t)==='chords'?'chords':'single notes'}, ${midiReg(t)}`}</small></span><select data-mito="${i}" aria-label="Where ${esc(t.name)} goes">${t.drums?opt('drums','Drums (the beat)',MIDIIN.plan[i]==='drums')+opt('skip','Leave it out',MIDIIN.plan[i]==='skip'):[['lead','Melody'],['chords','Chords'],['bass','Bass'],['new','A new part'],['skip','Leave it out']].map(([v,l])=>opt(v,l,MIDIIN.plan[i]===v)).join('')}</select></div>`).join('')}</div>
+    <div class="mi-rows">${D.tracks.map((t,i)=>`<div class="mi-row"><span><b>${esc(t.name)}</b><small>${t.notes.length} ${t.drums?'drum hits':'notes'}${t.drums?'':` · ${midiTrackGuess(t)==='chords'?'chords':'single notes'}, ${midiReg(t)}`}</small></span><select data-mito="${i}" aria-label="Where ${esc(t.name)} goes">${t.drums?opt('drums','Drums (the beat)',MIDIIN.plan[i]==='drums')+opt('grooves','Drums, split into grooves and fills…',MIDIIN.plan[i]==='grooves')+opt('skip','Leave it out',MIDIIN.plan[i]==='skip'):[['lead','Melody'],['chords','Chords'],['bass','Bass'],['new','A new part'],['skip','Leave it out']].map(([v,l])=>opt(v,l,MIDIIN.plan[i]===v)).join('')}</select></div>`).join('')}</div>
     <p class="muted mi-note">Each track replaces only the bars it covers, from the section you pick; the rest of your song stays. Drums become the beat of each kind of section (up to 4 bars long). Undo takes it all back in one step.</p>
     <div class="mi-foot"><button class="btn primary" id="miGo">Import</button></div></div>`;
   m.hidden=false; const g=$('#miGo'); if(g) g.focus(); }
 function midiClose(){ const m=$('#midiModal'); if(m) m.hidden=true; }
-function midiGo(){ const m=$('#midiModal'); if(!m||!MIDIIN.data) return; const to=MIDIIN.plan.map((v,i)=>{ const s=m.querySelector(`[data-mito="${i}"]`); return s?s.value:v; }), at=+(($('#miAt')||{}).value||0), bpm=!!($('#miBpm')&&$('#miBpm').checked); midiClose(); return midiApply(MIDIIN.data,{to,at,bpm,name:MIDIIN.name}); }
+function midiGo(){ const m=$('#midiModal'); if(!m||!MIDIIN.data) return; const to=MIDIIN.plan.map((v,i)=>{ const s=m.querySelector(`[data-mito="${i}"]`); return s?s.value:v; }), at=+(($('#miAt')||{}).value||0), bpm=!!($('#miBpm')&&$('#miBpm').checked); midiClose(); return midiRoute(MIDIIN.data,{to,at,bpm,name:MIDIIN.name}); }
 function midiMono(ns,low){ const a=[...ns].sort((x,y)=>x.start-y.start||(low?x.m-y.m:y.m-x.m)), out=[]; a.forEach(n=>{ const p=out[out.length-1]; if(p&&Math.abs(p.start-n.start)<.02) return; if(p&&p.start+p.dur>n.start) p.dur=+Math.max(.05,n.start-p.start).toFixed(4); out.push({...n}); }); return out; }
 function midiPads(ns,bars){ const B=METERS[S.meter].B, out=[]; for(let b=0;b<bars;b++){ const a=b*B, e=a+B, w={}; ns.forEach(n=>{ const ov=Math.min(e,n.start+n.dur)-Math.max(a,n.start); if(ov>=Math.min(B/4,n.dur*.5)-1e-6) w[n.m]=(w[n.m]||0)+ov; }); out.push(Object.keys(w).map(Number).sort((x,y)=>w[y]-w[x]).slice(0,5).sort((x,y)=>x-y)); } return out; }
 /* the beat of a section kind made longer (as setPatBars does, inside an import's one undo step): rows that loop keep looping, the rest repeat what they had */
@@ -21732,7 +21748,7 @@ function midiApply(data,o){ const secs=S.song.sections, B=METERS[S.meter].B, at0
   toast(`${o.name||'MIDI file'}: ${done.filter(d=>d[0]).map(d=>`${d[1]} → ${d[0]}`).join(', ')}${done.some(d=>!d[0])?'. '+done.filter(d=>!d[0]).map(d=>d[1]).join(', '):''}${lost?`. ${lost} notes ran past the end of the song`:''}${cut?`. ${cut} drum hit${cut>1?'s':''} past 4 bars ${cut>1?'were':'was'} left out (a beat is at most 4 bars)`:''}. Undo takes it back.`); return done; }
 
 /* one hidden file input for File › Import and for tests (CDP setInputFiles): a .mid goes to midiImport, audio becomes a clip on the picked audio track */
-function impInput(){ let i=$('#impFile'); if(i) return i; i=document.createElement('input'); i.type='file'; i.id='impFile'; i.hidden=true; i.accept='.mid,.midi,audio/midi,audio/x-midi,audio/*'; document.body.appendChild(i); i.onchange=async()=>{ const f=i.files&&i.files[0]; i.value=''; if(!f) return; const how=i.dataset.how||''; i.dataset.how=''; if(/\.midi?$/i.test(f.name)||/midi/i.test(f.type)) return midiImport(f,{si:0}); if(how==='loop') return loopAddFile(f,S.sel); if(how==='loopsong') return loopStartSong(f); return takeImport(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''),{tr:impTrack(),si:S.sel,beat0:0}); }; return i; }
+function impInput(){ let i=$('#impFile'); if(i) return i; i=document.createElement('input'); i.type='file'; i.id='impFile'; i.hidden=true; i.accept='.mid,.midi,audio/midi,audio/x-midi,audio/*'; document.body.appendChild(i); i.onchange=async()=>{ const f=i.files&&i.files[0]; i.value=''; if(!f) return; const how=i.dataset.how||''; i.dataset.how=''; if(how==='drumbeats') return dmbFile(f,{at:S.sel}); if(/\.midi?$/i.test(f.name)||/midi/i.test(f.type)) return midiImport(f,{si:0}); if(how==='loop') return loopAddFile(f,S.sel); if(how==='loopsong') return loopStartSong(f); return takeImport(await f.arrayBuffer(),f.name.replace(/\.[^.]+$/,''),{tr:impTrack(),si:S.sel,beat0:0}); }; return i; }
 /* the Start page's 'a loop': only once the file has opened as audio, the page starts a blank song (Start blank: Semitone can't hear the loop's chords, so it writes no parts against them), the song takes the loop's tempo (and key, when it has a clear one), and the loop plays in every section. A file that won't open leaves the page and the open song's file link alone */
 function loopStartSong(f){ const o={lead:true}; o.before=()=>{ const sv=$('#startView'); if(sv&&!sv.hidden){ const k=$('#stBlank'); if(k) k.click(); else{ nativeForget(); blankSong(); startClose(); } o.blank=true; } }; return loopAddFile(f,0,null,o); }
 function impPick(how,accept){ cmdShowCompose(); const i=impInput(); i.dataset.how=how||''; i.accept=accept||'.mid,.midi,audio/midi,audio/x-midi,audio/*'; i.click(); }
@@ -24549,6 +24565,111 @@ function beatFitInit(){ const pane=document.querySelector('#ss_dock .dock-pane[d
   ['renderSeq','padsRender'].forEach(nm=>{ const f=window[nm]; if(typeof f!=='function'||f._fit) return; const w=function(){ const r=f.apply(this,arguments); try{ beatFit(); }catch(e){} return r; }; w._fit=1; window[nm]=w; });
   const dh=window.drumHit; if(typeof dh==='function'&&!dh._pad){ const w=function(k,t,v,o){ try{ if(S.playing&&!S.rendering&&typeof ac!=='undefined'&&ac&&t!=null){ const pd=$('#beatPads'); if(pd&&!pd.hidden) setTimeout(()=>padFlash(k),Math.max(0,(t-ac.currentTime)*1000)); } }catch(e){} return dh.apply(this,arguments); }; w._pad=1; window.drumHit=w; }
   setTimeout(()=>{ try{ beatViewApply(); }catch(e){} },0); }
+/* 27 Dec (Jamie: "break it up by different beats when it's turning into a different beat, what's the different beat, how long it goes for, what part's the breakdown,
+   what part's the fill, which parts are repeating the same pattern"): drum MIDI (a file's drum track, or a part whose piano-roll notes are General MIDI drums) cut into bars,
+   quantized to the step grid and compared bar by bar. A groove is a 1-, 2- or 4-bar pattern that repeats (dmbFind); bars that don't repeat are fills when they are busy
+   and sit between grooves, breakdowns when they (or a whole groove) are much sparser than the rest. dmbOpen shows the result over the song's sections in #dmbModal;
+   dmbWrite splits sections where the beat changes (secSplitAt, so the pieces are continuations with no transition between them), gives each piece the beat of its block
+   (sections' own beat keys, as drumOwn makes), velocities in S.beatVel, timing in S.beatOff, fills in place, all as one undo step (histGroup). */
+const DMB={};
+const DMB_T=.75;
+function dmbSim(a,b){ if(!a.size&&!b.size) return 1; let n=0; a.forEach(k=>{ if(b.has(k)) n++; }); return n/(a.size+b.size-n); }
+/* notes with beats from the start ({m,b,vel}) → bars of quantized hits {row,step,off,vel} plus a set of 'row:step' for comparing */
+function dmbBars(notes){ const B=METERS[S.meter].B, n=stepsFor(S.meter), out=[]; let lost=0;
+  notes.forEach(q=>{ const row=midiDrumRow(q.m); if(!row){ lost++; return; } const g=Math.round(q.b/.25), bar=Math.floor(g/n), step=g-bar*n; if(bar<0) return; const B0=out[bar]=out[bar]||{hits:{}}; const k=row+':'+step, v=Math.max(.1,Math.min(1,q.vel||.7)), off=+(q.b-g*.25).toFixed(4), h=B0.hits[k]; if(!h||h.vel<v) B0.hits[k]={row,step,off,vel:v}; });
+  const len=out.length; for(let i=0;i<len;i++){ const x=out[i]=out[i]||{hits:{}}; x.list=Object.values(x.hits); x.set=new Set(Object.keys(x.hits)); x.n=x.list.length; x.kick=x.list.some(h=>h.row==='kick'); x.toms=x.list.some(h=>TOMS.includes(h.row)); }
+  out.lost=lost; void B; return out; }
+/* blocks: {start,len,kind:'groove'|'fill'|'breakdown'|'rest',p,pat:[bar index per phase],letter,endsFill} */
+function dmbFind(bars){ const N=bars.length, blocks=[]; let i=0;
+  const med=(()=>{ const a=bars.filter(b=>b.n).map(b=>b.n).sort((x,y)=>x-y); return a.length?a[a.length>>1]:0; })(), kickMost=bars.filter(b=>b.kick).length>bars.filter(b=>b.n).length/2;
+  const runOf=(s,p)=>{ let j=s; while(j<N&&bars[j].n&&(j-s<p||dmbSim(bars[j].set,bars[s+(j-s)%p].set)>=DMB_T)) j++; return j-s; };
+  const loose=[];
+  while(i<N){ if(!bars[i].n){ let j=i; while(j<N&&!bars[j].n) j++; blocks.push({start:i,len:j-i,kind:'rest',p:1,pat:[]}); i=j; continue; }
+    let best=null; [1,2,4].forEach(p=>{ const L=runOf(i,p); if(L>=p+1&&(!best||L>best.L)) best={p,L}; });
+    if(!best){ const last=blocks[blocks.length-1]; if(last&&last.kind==='loose'&&last.len<4) last.len++; else blocks.push({start:i,len:1,kind:'loose',p:1}); i++; continue; }
+    /* a 1-bar groove whose run ends in one bar that a 2- or 4-bar view would swallow is still a 1-bar groove plus a fill: prefer the shorter pattern unless the longer one covers 2+ more repeats */
+    const b={start:i,len:best.L,kind:'groove',p:best.p}; b.pat=Array.from({length:b.p},(_,f)=>{ let pick=i+f, top=-1; for(let k=i+f;k<i+b.len;k+=b.p){ let s=0; for(let q=i+f;q<i+b.len;q+=b.p) s+=dmbSim(bars[k].set,bars[q].set); if(s>top){ top=s; pick=k; } } return pick; }); blocks.push(b); i+=b.len; }
+  /* bars that don't repeat: written as they are, up to 4 bars a block */
+  blocks.forEach(b=>{ if(b.kind!=='loose') return; b.p=b.len<=2?b.len:4; b.pat=Array.from({length:b.p},(_,f)=>f<b.len?b.start+f:-1); });
+  const dens=b=>{ const ix=[]; for(let k=b.start;k<b.start+b.len;k++) ix.push(bars[k].n); return ix.reduce((x,y)=>x+y,0)/Math.max(1,ix.length); }, kicks=b=>{ for(let k=b.start;k<b.start+b.len;k++) if(bars[k].kick) return true; return false; };
+  blocks.forEach((b,k)=>{ if(b.kind==='rest') return; const d=dens(b); if(med&&(d<med*.55||(kickMost&&!kicks(b)&&d<med*.85))){ b.was=b.kind; b.kind='breakdown'; return; } if(b.kind==='loose'){ const prev=blocks[k-1], next=blocks[k+1]; b.kind=b.len<=2&&(prev||next)&&(d>=med*.8||bars[b.start].toms)?'fill':'groove'; if(b.kind==='groove'&&b.len<b.p) b.p=b.len<=2?b.len:4; } });
+  /* a 2- or 4-bar groove whose last bar is much busier than its first, or has the toms, ends with a fill of its own */
+  blocks.forEach(b=>{ if(b.kind!=='groove'||b.p<2) return; const a=bars[b.pat[0]], z=bars[b.pat[b.p-1]]; if(z&&a&&dmbSim(a.set,z.set)<DMB_T&&(z.toms&&!a.toms||z.n>a.n*1.3)) b.endsFill=true; });
+  /* the same pattern again gets the same letter (and shares its beat) */
+  const kinds={groove:[],breakdown:[],fill:[]}, AB='ABCDEFGHIJKLMNOPQRSTUVWXYZ'; let gl=0;
+  blocks.forEach(b=>{ if(b.kind==='rest') return; const L=kinds[b.kind]; const same=L.find(o=>o.p===b.p&&o.pat.every((x,f)=>{ const y=b.pat[f]; if(x<0||y<0) return x===y; return dmbSim(bars[x].set,bars[y].set)>=DMB_T; })); if(same){ b.id=same.id; b.letter=same.letter; b.again=true; return; } b.id=b.kind+L.length; b.letter=b.kind==='groove'?AB[gl++%26]:String(L.length+1); L.push(b); });
+  return blocks; }
+/* what a block is, in words */
+function dmbDrums(bars,b){ const c={}; b.pat.forEach(x=>{ if(x>=0) bars[x].list.forEach(h=>{ c[h.row]=(c[h.row]||0)+1; }); }); return Object.keys(c).sort((x,y)=>c[y]-c[x]).map(r=>rowInfo(r)[0].toLowerCase()); }
+function dmbName(b){ return b.kind==='groove'?`Groove ${b.letter}`:b.kind==='fill'?'Fill':b.kind==='breakdown'?'Breakdown':'No drums'; }
+function dmbSay(bars,b,next){ const r=b.len>1?`Bars ${b.start+1}–${b.start+b.len}`:`Bar ${b.start+1}`, dr=dmbDrums(bars,b), list=dr.length>2?dr.slice(0,-1).join(', ')+' and '+dr[dr.length-1]:dr.join(' and '), times=b.len/b.p, tw=times===1?'once':times===2?'twice':Number.isInteger(times)?`${times} times`:`${Math.round(times*10)/10} times`;
+  if(b.kind==='rest') return `${r}: no drums.`;
+  if(b.kind==='fill') return `${r}: a fill (${list})${next&&next.kind!=='rest'?`, leading into ${dmbName(next)}`:''}.`;
+  const what=b.len<=b.p?(b.len>1?'bars that don’t repeat':'played once'):`a ${b.p}-bar beat played ${tw}`;
+  if(b.kind==='breakdown') return `${r}: breakdown, ${what}, sparser (${list})${b.again?', the same breakdown as before':''}.`;
+  return `${r}: ${dmbName(b)}${b.again?' again':''}, ${what} (${list})${b.endsFill?', with a fill in its last bar':''}.`; }
+/* where drum notes can come from: a part whose notes are General MIDI drums */
+function dmbPartNotes(p){ if(!S.song||!p||p==='drums'||partGone(p)) return null; const secs=S.song.sections, B=METERS[S.meter].B, x=xList().find(q=>q.id===p), out=[];
+  secs.forEach((sc,si)=>{ let ns=null; if(x) ns=(x.notes||{})[secKey(si)]; else if(p==='lead') ns=sectionView(si).melody; if(!ns) return; ns.forEach(n=>out.push({m:n.m,b:sc.startBar*B+n.start,vel:n.vel!=null?(n.vel>1?n.vel/127:n.vel):.8})); });
+  return out; }
+function dmbLooksDrum(ns){ if(!ns||ns.length<8) return false; const ok=ns.filter(n=>midiDrumRow(n.m)).length; return ok>=ns.length*.85&&ns.some(n=>[35,36,38,40,42,44].includes(n.m)); }
+function dmbPartCan(p){ if(!S.song||!p||p==='drums'||p==='vox'||(typeof isAu==='function'&&isAu(p))||(typeof isLt==='function'&&isLt(p))) return false; if(p!=='lead'&&!xList().some(q=>q.id===p)) return false; try{ return dmbLooksDrum(dmbPartNotes(p)); }catch(e){ return false; } }
+/* open the window: o = {notes (beats from the start), name, at (section it starts at), fromPart} */
+function dmbOpen(o){ if(!S.song){ toast('Open a song first'); return null; } let notes=o.notes||[], at=o.at|0;
+  if(o.fromPart){ const B=METERS[S.meter].B, secs=S.song.sections; notes=dmbPartNotes(o.fromPart)||[]; if(!notes.length){ toast(`${trName(o.fromPart)} has no notes`); return null; } const first=Math.min(...notes.map(n=>n.b)); at=Math.max(0,secs.findIndex(s=>first<(s.startBar+s.bars)*B-1e-6)); notes=notes.map(n=>({...n,b:n.b-secs[at].startBar*B})); }
+  const bars=dmbBars(notes); if(!bars.length||!bars.some(b=>b.n)){ toast('No drum notes there: drums are General MIDI notes such as kick 36, snare 38 and hi-hat 42'); return null; }
+  Object.assign(DMB,{notes,bars,blocks:dmbFind(bars),name:o.name||(o.fromPart?trName(o.fromPart):'Drum MIDI'),at:Math.max(0,Math.min(S.song.sections.length-1,at)),fromPart:o.fromPart||null,fixedAt:!!o.fromPart});
+  let m=$('#dmbModal'); if(!m){ m=document.createElement('div'); m.className='modal'; m.id='dmbModal'; m.setAttribute('role','dialog'); m.setAttribute('aria-modal','true'); m.setAttribute('aria-labelledby','dmbHead'); document.body.appendChild(m);
+    m.addEventListener('click',e=>{ if(e.target===m||e.target.closest('[data-dmbclose]')) dmbClose(); if(e.target.closest('#dmbGo')) dmbGo(); if(e.target.closest('[data-dmbfile]')){ dmbClose(); dmbPickFile(); } const k=e.target.closest('[data-dmbblk]'); if(k) dmbHear(+k.dataset.dmbblk); });
+    m.addEventListener('change',e=>{ if(e.target.id==='dmbAt'){ DMB.at=+e.target.value; dmbRender(); } }); }
+  dmbRender(); m.hidden=false; const g=$('#dmbGo'); if(g) g.focus(); return DMB.blocks; }
+function dmbClose(){ const m=$('#dmbModal'); if(m) m.hidden=true; }
+function dmbRender(){ const m=$('#dmbModal'); if(!m) return; const {bars,blocks}=DMB, secs=S.song.sections, N=bars.length, s0=secs[DMB.at].startBar, end=s0+N, songEnd=secs.reduce((a,s)=>Math.max(a,s.startBar+s.bars),0), cut=Math.max(0,end-songEnd), W=Math.max(N,1);
+  const inR=secs.map((s,i)=>[s,i]).filter(([s])=>s.startBar+s.bars>s0&&s.startBar<end), cnt=k=>blocks.filter(b=>b.kind===k).length, grooves=new Set(blocks.filter(b=>b.kind==='groove').map(b=>b.letter)).size;
+  const secRow=inR.map(([s])=>{ const a=Math.max(s0,s.startBar), z=Math.min(end,s.startBar+s.bars); return `<span class="dmb-sec" style="flex:${z-a}" title="${esc(s.name)}, ${s.bars} bars">${esc(s.name)}</span>`; }).join('');
+  const blkRow=blocks.map((b,k)=>`<button class="dmb-blk dmb-${b.kind}${b.kind==='groove'?' dmb-g'+(('ABCDEF'.indexOf(b.letter)%6+6)%6):''}" style="flex:${b.len}" data-dmbblk="${k}" title="${esc(dmbSay(bars,b,blocks[k+1]))} Click to hear it.">${esc(b.kind==='groove'?b.letter:dmbName(b))}${b.len>1?`<small>${b.len}</small>`:''}</button>`).join('');
+  const ruler=Array.from({length:W},(_,i)=>`<span style="flex:1">${i%4===0?i+1:''}</span>`).join('');
+  m.innerHTML=`<div class="modal-box mi-box dmb-box"><div class="panel-head"><h2 id="dmbHead">Turn drum MIDI into beats</h2><span>${DMB.fromPart?'<button class="btn mini-btn" data-dmbfile>Use a MIDI file instead…</button> ':''}<button class="btn mini-btn" data-dmbclose>Cancel</button></span></div>
+    <p class="muted" id="dmbSum">${esc(DMB.name)}: ${N} bar${N>1?'s':''} of drums · ${grooves} groove${grooves!==1?'s':''}${cnt('fill')?` · ${cnt('fill')} fill${cnt('fill')>1?'s':''}`:''}${cnt('breakdown')?` · ${cnt('breakdown')} breakdown${cnt('breakdown')>1?'s':''}`:''}</p>
+    ${DMB.fixedAt?'':`<div class="mi-opts"><label><span class="label">Starts at</span> <select id="dmbAt">${secs.map((s,i)=>`<option value="${i}"${i===DMB.at?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label></div>`}
+    <div class="dmb-strip"><div class="dmb-row dmb-secs">${secRow}${cut?`<span class="dmb-sec dmb-past" style="flex:${cut}">past the end</span>`:''}</div><div class="dmb-row dmb-blks" id="dmbBlocks">${blkRow}</div><div class="dmb-row dmb-ruler">${ruler}</div></div>
+    <ol class="dmb-list" id="dmbList">${blocks.map((b,k)=>`<li class="dmb-li-${b.kind}">${esc(dmbSay(bars,b,blocks[k+1]))}</li>`).join('')}</ol>
+    <p class="muted mi-note">Each groove becomes its own beat (1, 2 or 4 bars), and the same groove again shares it, so changing one changes them all. Sections are split where the beat changes (Verse and Verse (2)); chords, melody and words stay as they are. Semitone's own fills are switched off, since these drums have their own.${DMB.fromPart?` ${esc(trName(DMB.fromPart))} is muted afterwards so the drums don't play twice.`:''}${cut?` ${cut} bar${cut>1?'s':''} past the end of the song ${cut>1?'are':'is'} left out.`:''} Undo puts it all back in one step.</p>
+    <div class="mi-foot"><button class="btn primary" id="dmbGo">Make the beats</button></div></div>`; }
+/* hear one block: its pattern once on the built-in kit */
+function dmbHear(k){ const b=DMB.blocks[k]; if(!b||typeof drumHit!=='function') return; ensureAudio(); const sp=60/S.bpm, t0=ac.currentTime+.05; b.pat.forEach((x,f)=>{ if(x<0) return; DMB.bars[x].list.forEach(h=>{ try{ drumHit(h.row,t0+((f*stepsFor(S.meter)+h.step)*.25+h.off)*sp,h.vel); }catch(e){} }); }); }
+function dmbGo(){ dmbClose(); return dmbWrite(); }
+/* one beat from a block's pattern bars, starting at phase f0 */
+function dmbPat(key,b,f0){ const n=stepsFor(S.meter), N=n*(b.p>2?4:b.p), pat={}; ROWS.forEach(r=>{ pat[r]=Array(N).fill(0); }); S.beats[key]=pat; ['beatVel','beatOff','beatX'].forEach(k=>{ if(S[k]&&S[k][key]){ delete S[k][key]; if(!Object.keys(S[k]).length) S[k]=undefined; } });
+  for(let f=0;f<b.p;f++){ const x=b.pat[(f+f0)%b.p]; if(x==null||x<0) continue; DMB.bars[x].list.forEach(h=>{ if(!ROWS.includes(h.row)) return; const j=f*n+h.step; pat[h.row][j]=h.vel>.85?2:1; if(Math.abs(h.off)>.02) mapSet('beatOff',key,h.row,j,h.off); if(Math.abs(h.vel-.8)>.01) mapSet('beatVel',key,h.row,j,+Math.max(.1,Math.min(1.2,.5+.6*h.vel)).toFixed(3)); }); } }
+function dmbWrite(){ const {bars,blocks}=DMB; if(!blocks||!S.song) return null; const secs0=S.song.sections, s0=secs0[DMB.at].startBar, songEnd=secs0.reduce((a,s)=>Math.max(a,s.startBar+s.bars),0), name=DMB.name;
+  let made=0; const pl=S.playing&&S.playMode, pos=pl?playPos():null; if(S.playing) stopPlay();
+  histGroup(`Drums from ${name}`,()=>{ partRevive('drums');
+    /* toms the file plays become drums of their own */
+    const rowsUsed=new Set(); bars.forEach(b=>b.list.forEach(h=>rowsUsed.add(h.row))); rowsUsed.forEach(r=>{ if(TOMS.includes(r)&&!ROWS.includes(r)&&ROWS.length<25){ S.drumRows=[...ROWS,r]; Object.keys(S.beats).forEach(k=>{ S.beats[k][r]=Array(patSteps(k)).fill(0); }); } });
+    /* cut points: every block start inside the song, split from the last so earlier indices stay put */
+    const cuts=[...new Set([...blocks.map(b=>s0+b.start),s0+bars.length])].filter(x=>x>0&&x<songEnd).sort((a,b)=>b-a);
+    cuts.forEach(abs=>{ const L=S.song.sections, si=L.findIndex(s=>abs>s.startBar&&abs<s.startBar+s.bars); if(si>=0) secSplitAt(si,abs-L[si].startBar); });
+    const secs=S.song.sections, keys={}, used=[]; secs.forEach((sc,si)=>{ if(sc.startBar<s0||sc.startBar>=s0+bars.length) return; const b=blocks.find(q=>sc.startBar>=s0+q.start&&sc.startBar<s0+q.start+q.len); if(!b) return; const f=b.kind==='rest'?0:((sc.startBar-s0-b.start)%b.p), id=(b.id||'rest')+'@'+f; /* one beat per groove and phase, across section kinds, so the same groove again is the same beat */
+      if(!keys[id]){ let c=2; while(S.beats[`${sc.type}~${c}`]||secs.some(x=>x.beat===`${sc.type}~${c}`)) c++; const k=keys[id]=`${sc.type}~${c}`; if(b.kind==='rest'){ S.beats[k]={}; ROWS.forEach(r=>{ S.beats[k][r]=Array(stepsFor(S.meter)).fill(0); }); } else dmbPat(k,b,f); made++; }
+      sc.beat=keys[id]; used.push(si); });
+    S.fill=false; partPutBack('drums',used); if(S.parts.drums) S.parts.drums.on=true; if(DMB.fromPart&&S.parts[DMB.fromPart]) S.parts[DMB.fromPart].on=false;
+    const fs=used[0]; if(fs!=null){ S.sel=fs; S.beatSel=bkOf(secs[fs]); }
+    invalidateViews(); S.piece=sectionView(S.sel); if(typeof ROLLP!=='undefined'&&ROLLP){ ROLLP.key=null; ROLLP.d=null; } });
+  syncControls(); renderAll(); renderStrips('song'); arrRender(); sessRender(); if(typeof nativeRefresh==='function') nativeRefresh();
+  if(pl&&typeof playOnFrom==='function') playOnFrom(pl,{si:Math.max(0,S.sel),beat:0}); void pos;
+  const g=new Set(blocks.filter(b=>b.kind==='groove').map(b=>b.letter)).size, fl=blocks.filter(b=>b.kind==='fill').length, br=blocks.filter(b=>b.kind==='breakdown').length, cut=Math.max(0,s0+bars.length-songEnd);
+  toast(`${name}: ${g} groove${g!==1?'s':''}${fl?`, ${fl} fill${fl>1?'s':''}`:''}${br?`, ${br} breakdown${br>1?'s':''}`:''} as ${made} beat${made!==1?'s':''} on the sections${DMB.fromPart?`; ${trName(DMB.fromPart)} is muted`:''}${cut?`. ${cut} bar${cut>1?'s':''} past the end of the song left out`:''}${bars.lost?`. ${bars.lost} note${bars.lost>1?'s':''} that aren't drums left out`:''}. Undo puts it back.`);
+  return {made,blocks:blocks.length}; }
+/* File › Import › Drum MIDI into beats…: the selected part when it holds drum notes, otherwise a MIDI file */
+function dmbAct(){ const p=SHELL&&SHELL.part, q=p&&dmbPartCan(p)?p:[...xList().map(x=>x.id),'lead'].find(dmbPartCan); if(q) return dmbOpen({fromPart:q}); dmbPickFile(); }
+function dmbPickFile(){ impPick('drumbeats','.mid,.midi,audio/midi,audio/x-midi'); }
+/* the MIDI import window's "Drums, split into grooves and fills…": the other tracks import as usual, then this window opens for the drums */
+function midiRoute(data,o){ const g=o.to.map((v,i)=>v==='grooves'?i:-1).filter(i=>i>=0); if(!g.length) return midiApply(data,o); const rest=o.to.map(v=>v==='grooves'?'skip':v); let r=null; if(rest.some(v=>v&&v!=='skip')) r=midiApply(data,{...o,to:rest});
+  const notes=g.flatMap(i=>data.tracks[i].notes.map(n=>({m:n.m,b:n.b!=null?n.b:n.t*data.bpm/60,vel:n.vel}))); dmbOpen({notes,name:o.name||'Drum MIDI',at:o.at|0}); return r||DMB.blocks; }
+async function dmbFile(f,o){ o=o||{}; let data; try{ data=parseMidi(await f.arrayBuffer()); }catch(e){ toast(e.message||'Couldn’t read that MIDI file'); return null; } const tk=data.tracks.filter(t=>t.drums), use=tk.length?tk:data.tracks.filter(t=>dmbLooksDrum(t.notes)); if(!use.length){ toast('That file has no drum track (channel 10) or General MIDI drum notes'); return null; }
+  const notes=use.flatMap(t=>t.notes.map(n=>({m:n.m,b:n.b!=null?n.b:n.t*data.bpm/60,vel:n.vel}))); return dmbOpen({notes,name:f.name||'Drum MIDI',at:o.at!=null?o.at:S.sel}); }
+
 /* ---------- routing + boot ---------- */
 function route(){
   if(location.hash==='#classroom'){ let last='learn'; try{ last=localStorage.getItem('ss_lesson')||'learn'; }catch(e){} if(!['learn','time','read','play','ear'].includes(last)) last='learn'; history.replaceState(null,'','#'+last); }
