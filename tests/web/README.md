@@ -155,3 +155,4 @@ The `teach-*` ownership tests (written by the team's ownership verifier from the
 - `fall-notes.test.js`: the roll's Falling notes button (after Articulations): keyboard at the bottom, notes falling, a two-hand piano keeps its hands, a melody is one hand, chord / note / arpeggio names per hand, off again; the sound picker opens on Company, A–Z / Z–A only sort it, Most used puts favourites first, company folders stay as you left them.
 - `right-erase.test.js`: right-click a roll note deletes it, a right-drag deletes every note it crosses, no menu follows; Ctrl + right-click still opens the menu.
 - `practice.test.js`: Practice beside Falling notes: the section's chords in order, sheet music, the whole chord turns it green and moves on, Reveal lights the keys, Levels 1–3, spelling from the root, off again.
+- `editor-full.test.js`: ⛶ / Ctrl+Shift+F / View › Full-screen editor hides the timeline and side column so the editor fills the window; Esc and ⛶ come back.
