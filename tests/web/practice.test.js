@@ -46,6 +46,15 @@ const fails=[], errs=[]; const ok=(c,m,x)=>{ if(!c) fails.push(m); console.log((
  ok(r.Bb.startsWith('B-1D0F0 C0E-1G0')&&!r.bad.length,'every scale chord is spelled in its key',{Bb:r.Bb,bad:r.bad});
  ok(r.kind==='scales'&&r.song==='Em F♯dim G Am Bm C D'&&/E minor/.test(r.title),'This song walks up the song’s own key (E minor)',r);
  await p.click('[data-pr="kind"][data-k="chords"]'); await p.waitForTimeout(100);
+ // Stats: rounds and chords are logged; the page shows the trend, the trickiest chords and the easy ones
+ r=await p.evaluate(async()=>{ localStorage.removeItem('ss_prac_stats'); PRAC.kind='chords'; PRAC.mode='1'; const C=s=>pracMake(s[0],0,s.slice(1));
+   const now=performance.now(); for(let k=0;k<8;k++){ ['C','Am','F'].forEach(s=>{ PRAC.ct=now-(8-k)*1000; PRAC.wrong=0; pracLog(C(s),'yes'); }); PRAC.ct=now-6000; PRAC.wrong=2; pracLog(C('Bdim'.replace('dim','')).sym?pracMake('B',0,'dim'):null,k%2?'hint':'skip'); PRAC.hard=false; pracLogRound(6,8,60-k*5); }
+   PRAC.stats=true; pracRender(); const card=$('#pracCard'); const hard=[...card.querySelectorAll('.pr-lists>div:first-child li b')].map(x=>x.textContent), easy=[...card.querySelectorAll('.pr-lists>div:last-child li b')].map(x=>x.textContent);
+   const trend=card.querySelector('.pr-trend').textContent, charts=card.querySelectorAll('.pr-spark').length; card.querySelector('[data-pr="hard"]').click(); await new Promise(r=>setTimeout(r,50));
+   const list=PRAC.list.map(c=>c.sym), title=$('.pr-t').textContent; PRAC.hard=false; PRAC.stats=false; pracStart(); return {hard,easy,trend,charts,list,title}; });
+ ok(r.hard[0]==='Bdim'&&r.easy.includes('C')&&!r.easy.includes('Bdim'),'Stats: Bdim is trickiest, C is one you rarely miss',r);
+ ok(/getting faster/.test(r.trend)&&r.charts===2,'it sees you getting faster and draws both history charts',r.trend);
+ ok(r.list.includes('Bdim')&&/hardest/.test(r.title),'Practise my hardest builds a round from your trickiest chords',r);
  await p.click('#pracBtn'); await p.waitForTimeout(200); r=await p.evaluate(()=>({prac:PRAC.on,card:!$('#pracCard')||$('#pracCard').hidden,fall:FALL.on,keys:!!LIVE.keys}));
  ok(!r.prac&&r.card&&!r.fall&&!r.keys,'clicking Practice again puts the normal roll back',r);
  ok(!errs.length,'no page errors',errs); await b.close(); console.log(fails.length?`\n${fails.length} FAILED`:'\nall good'); process.exit(fails.length?1:0); })();
