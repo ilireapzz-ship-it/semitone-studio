@@ -5511,6 +5511,20 @@ function fitBlankAdd(lane,x){ const p=lane._part, r=lane.getBoundingClientRect()
   let bar=Math.floor(Math.max(0,Math.min(T-1e-6,(x-r.left)/r.width*T))/B), a0, b0;
   if(TG.lines==='sec'&&!TG.shade){ const i=lcSecAt(bar*B,st); a0=st[i]; b0=st[i+1]; } else { a0=Math.floor(bar/G)*G*B; b0=Math.min(T,a0+G*B); } const at=Math.max(0,Math.min(T-1e-6,(x-r.left)/r.width*T)); for(const g of lane._groups||[]){ if(g.b<=at+1e-6) a0=Math.max(a0,Math.ceil(g.b/B-1e-6)*B); else if(g.a>at) b0=Math.min(b0,Math.floor(g.a/B+1e-6)*B); } if(b0-a0<B-1e-6) return toast('No empty bar here: notes already fill this stretch');
   fitChange('Add an empty MIDI clip',L=>{ L.blanks=(L.blanks||[]).filter(z=>!(z.p===p&&z.a<b0-1e-6&&z.b>a0+1e-6)); L.blanks.push({id:'b'+Date.now().toString(36),p,a:a0,b:b0,blank:true}); }); }
+/* 27 Dec (Jamie): drag a bubble's left or right edge to resize it. Shrinking cuts the notes outside (one undo step);
+   growing keeps the notes and holds the new empty bars as part of the bubble (midiLayout.blanks merged into it). */
+function fitResize(p,g,edge,delta){ if(LIVE.rec||LIVE.take||Math.abs(delta)<1e-6) return; const st=lcStarts(), T=st.at(-1), eps=1e-6, L=fitState();
+  const va=g.va??g.a, vb=g.vb??g.b, lane=[...document.querySelectorAll('#arrRows .fmNotes')].find(l=>l._part===p), others=(lane?._groups||[]).filter(z=>z!==g&&!(g.blank&&false));
+  const Bb=lcB(), snap=x=>(typeof S.snap==='undefined'||S.snap!==false)?Math.round(x/Bb)*Bb:x; /* edges land on bar lines */
+  let na=va, nb=vb; if(edge==='a') na=Math.max(0,Math.min(vb-.25,snap(va+delta))); else nb=Math.min(T,Math.max(va+.25,snap(vb+delta)));
+  for(const z of others){ const za=z.va??z.a, zb=z.vb??z.b; if(g.blank&&z.bl&&z.bl.includes(g.id)) continue; if(edge==='a'&&zb<=va+eps) na=Math.max(na,zb); if(edge==='b'&&za>=vb-eps) nb=Math.min(nb,za); }
+  if(Math.abs(na-va)<eps&&Math.abs(nb-vb)<eps) return;
+  if(g.blank){ fitChange('Resize empty MIDI clip',L=>{ const q=(L.blanks||[]).find(y=>y.id===g.id); if(q){ q.a=na; q.b=nb; } }); return; }
+  const ids=g.bl||[], label=(na>va+eps||nb<vb-eps)?'Shorten MIDI clip':'Lengthen MIDI clip';
+  const blanks=L2=>{ L2.blanks=(L2.blanks||[]).filter(z=>!ids.includes(z.id)); if(na<g.a-eps) L2.blanks.push({id:'b'+Date.now().toString(36)+'a',p,a:na,b:g.a,blank:true}); if(nb>g.b+eps) L2.blanks.push({id:'b'+Date.now().toString(36)+'b',p,a:g.b,b:nb,blank:true}); };
+  if(na<=g.a+eps&&nb>=g.b-eps) return fitChange(label,blanks);
+  const D=new Map(); for(const q of g.notes) D.set(q.i,null);
+  r4Edit(label,()=>{ for(const i of D.keys()){ const s0=st[i], inG=new Set(g.notes.filter(q=>q.i===i).map(q=>q.n.start.toFixed(5)+'|'+q.n.m)); const out=[]; for(const n of r4Read(p,i)){ const t=s0+n.start; if(!inG.has(n.start.toFixed(5)+'|'+n.m)){ out.push(n); continue; } const e=t+n.dur; if(e<=na+eps||t>=nb-eps) continue; const ns=Math.max(t,na), ne=Math.min(e,nb); out.push({...n,start:+(ns-s0).toFixed(4),dur:+(ne-ns).toFixed(4)}); } r4Write(p,i,out); } blanks(fitState()); }); }
 function fitBlankDel(g){ fitChange('Delete empty MIDI clip',L=>{ L.blanks=(L.blanks||[]).filter(z=>z.id!==g.id); }); fmPickSet(null); }
 function fitToggle(){
  if(LIVE.rec||LIVE.take)return toast('Finish recording first.');if(!fitState()?.enabled)fitChange('Smart Fit MIDI',L=>{L.enabled=true});else arrRender()
@@ -5571,15 +5585,17 @@ function fitPaint(box){
   // Linked rows retain their existing section controls and a single MIDI owner.
   if(layer)lane.classList.add('fitMirror')
   else {lane.classList.add('fmNotes');lane._part=p;lane._groups=groups}
-  if(!layer)for(const z of (L.blanks||[]).filter(z=>z.p===p&&!groups.some(g=>g.a<z.b-1e-6&&g.b>z.a+1e-6))){ const el=button(lane,z,'_fg',trName(p)+' · empty MIDI clip'); el.classList.add('fm-blank'); el.innerHTML='<small>＋ '+esc(trName(p))+'</small>'; if(FMPICK&&FMPICK.p===p&&Math.abs(FMPICK.a-z.a)<1e-6)el.classList.add('fm-pick') }
+  if(!layer){ const bz=(L.blanks||[]).filter(z=>z.p===p); for(const g of groups){ g.va=g.a; g.vb=g.b; g.bl=[]; let more=true; while(more){ more=false; for(const z of bz) if(!g.bl.includes(z.id)&&z.a<=g.vb+1e-6&&z.b>=g.va-1e-6){ g.va=Math.min(g.va,z.a); g.vb=Math.max(g.vb,z.b); g.bl.push(z.id); more=true; } } } }
+  if(!layer)for(const z of (L.blanks||[]).filter(z=>z.p===p&&!groups.some(g=>g.bl&&g.bl.includes(z.id)))){ const el=button(lane,z,'_fg',trName(p)+' · empty MIDI clip'); el.classList.add('fm-blank'); el.innerHTML='<small>＋ '+esc(trName(p))+'</small><i data-edge="a" title="Drag to resize"></i><i data-edge="b" title="Drag to resize"></i>'; if(FMPICK&&FMPICK.p===p&&Math.abs(FMPICK.a-z.a)<1e-6)el.classList.add('fm-pick') }
   for(const g of groups){
    const label=L.labels.find(m=>m.id===g.link?.id),name=trName(p)+(label?' · '+label.name:'')
    const el=button(lane,g,'_fg',name)
+   if(g.va!=null){ const T=st.at(-1); el.style.left=g.va/T*100+'%'; el.style.width=(g.vb-g.va)/T*100+'%' }
    if(FMPICK&&FMPICK.p===p&&Math.abs(FMPICK.a-g.a)<1e-6)el.classList.add('fm-pick')
    if(layer){el.tabIndex=-1;el.setAttribute('aria-hidden','true');el.disabled=true;el._trim=p;mirrors52.push({el,g,lane})}
    const [lo,hi]=rollPitchRange(g.notes.map(q=>q.n.m))||[0,127]
-   const W=g.b-g.a,H=Math.max(6,hi-lo+1)
-   el.innerHTML='<svg viewBox="0 0 '+W+' 40" preserveAspectRatio="none">'+midiInk(g.notes,lo,hi,g.a)+'</svg><small>'+esc(label?'🔗 '+label.name:trName(p))+'</small>'+(layer?'<i data-edge="a" title="Drag to trim the start"></i><i data-edge="b" title="Drag to trim the end"></i>':'')
+   const W=(g.vb??g.b)-(g.va??g.a),H=Math.max(6,hi-lo+1)
+   el.innerHTML='<svg viewBox="0 0 '+W+' 40" preserveAspectRatio="none">'+midiInk(g.notes,lo,hi,g.va??g.a)+'</svg><small>'+esc(label?'🔗 '+label.name:trName(p))+'</small>'+(layer?'<i data-edge="a" title="Drag to trim the start"></i><i data-edge="b" title="Drag to trim the end"></i>':'<i data-edge="a" title="Drag to resize"></i><i data-edge="b" title="Drag to resize"></i>')
   }
  }
  // Match rendered layers only to an editable source. Never write a second MIDI copy.
@@ -5613,7 +5629,8 @@ function fitWire(){
   const mirror=e.target.closest('.shared52 .fmItem');
   const lane=mirror?mirror.parentElement:e.target.closest('.fmLane,.fmNotes');if(!lane)return
   stop(e);TLP.pick=null;clearSamplePick();tlxClear();const el=e.target.closest('.fmItem')
-  drag={el,lane,m:el?._fm||(e.target.dataset.edge&&el?._trim?el._fg:undefined),trim:e.target.dataset.edge&&el?._trim,g:el?._owner52||el?._fg,id:e.pointerId,x:e.clientX,edge:e.target.dataset.edge,song:S.song,w:lane.getBoundingClientRect().width,st:lcStarts().at(-1),a:point(e,lane)}
+  const rs=!!(e.target.dataset.edge&&el&&!el._fm&&!el._trim&&el._fg&&lane.classList.contains('fmNotes'))
+  drag={el,lane,rs,m:el?._fm||(e.target.dataset.edge&&el?._trim?el._fg:rs?{a:el._fg.va??el._fg.a,b:el._fg.vb??el._fg.b}:undefined),trim:e.target.dataset.edge&&el?._trim,g:el?._owner52||el?._fg,id:e.pointerId,x:e.clientX,edge:e.target.dataset.edge,song:S.song,w:lane.getBoundingClientRect().width,st:lcStarts().at(-1),a:point(e,lane)}
   if(drag.g)drag.peers=[...document.querySelectorAll('#arrRows .fmItem')].filter(q=>(q._owner52||q._fg)===drag.g)
   lane.setPointerCapture(e.pointerId)
  },true)
@@ -5637,6 +5654,7 @@ function fitWire(){
   const dx=e.clientX-d.x,delta=r4Snap(dx*d.st/d.w)
   if(d.el&&Math.abs(dx)>3){
    if(d.edge&&d.trim){ fitTrimDrag(d.trim,d.m,d.edge,delta); return }
+   if(d.edge&&d.rs){ fitResize(d.lane._part,d.g,d.edge,delta); return }
    if(d.edge){
     const m=d.m,v=m[d.edge]+delta
     fitChange('Resize marker',()=>{m[d.edge]=d.edge==='a'?Math.max(0,Math.min(v,m.b-.01)):Math.min(d.st,Math.max(v,m.a+.01))})
@@ -5645,10 +5663,11 @@ function fitWire(){
   }else if(d.el?._owner52){openRoll(d.g.p,d.a)
   }else if(d.lane._part){
    if(S.rollTool==='erase'&&d.g)return d.g.blank?fitBlankDel(d.g):fitMove(null,d.g,0,true)
-   if(d.g?.blank){ fmPickSet(d.el,d.lane._part,d.g); clipFocusSet({p:d.lane._part,a:d.g.a,b:d.g.b,c:getComputedStyle(d.el).color}); openRoll(d.lane._part,d.g.a); return }
+   if(d.g?.blank){ fmPickSet(d.el,d.lane._part,d.g); clipFocusSet({p:d.lane._part,a:d.g.a,b:d.g.b,c:getComputedStyle(d.el).color}); openRoll(d.lane._part,d.g.a); rollZoomTo(d.g.a,d.g.b); return }
    fmPickSet(d.el,d.lane._part,d.g)
-   clipFocusSet(d.g&&d.el&&(d.lane._groups||[]).filter(q=>q.p===d.g.p).length>1?{p:d.lane._part,a:d.g.a,b:d.g.b,c:getComputedStyle(d.el).color}:null)
-   openRoll(d.lane._part,d.a)
+   clipFocusSet(d.g&&d.el&&(d.lane._groups||[]).filter(q=>q.p===d.g.p).length>1?{p:d.lane._part,a:d.g.va??d.g.a,b:d.g.vb??d.g.b,c:getComputedStyle(d.el).color}:null)
+   openRoll(d.lane._part,d.g&&d.el?(d.g.va??d.g.a):d.a)
+   if(d.g&&d.el) rollZoomTo(d.g.va??d.g.a,d.g.vb??d.g.b)
   }else if(!d.el)fitMenu(d.lane,d.a)
  },true)
  window.addEventListener('click',e=>{if(e.target.closest('.fmLane,.fmNotes,.shared52'))stop(e)},true)
@@ -14758,6 +14777,8 @@ function tpRender(){ const P=$('#toolPool'); if(!P||P.hidden) return; const L=RA
 /* your own view of the roll: scroll for range, Ctrl+scroll for time, Alt or Command+scroll for track height to zoom the keys, scroll with notes selected to move them */
 const ROLLV={}, RW={acc:0,mv:0,t:0};
 function rollVK(){ return rollPart()||S.editLayer||'melody'; }
+/* 27 Dec (Jamie): clicking a bubble zooms the roll so the bubble's start and end sit at the roll's two edges (song beats in) */
+function rollZoomTo(a,b){ try{ const st=lcStarts(), wh=typeof rollWhole==='function'&&rollWhole(), i=S.sel, s0=wh?0:st[i], TB=wh?st.at(-1):(st[i+1]??s0)-s0; if(!(TB>0)) return; const x0=Math.max(0,a-s0), x1=Math.min(TB,b-s0); if(!(x1>x0)) return; const pad=(x1-x0)*.015, A=Math.max(0,x0-pad), Bb=Math.min(TB,x1+pad), z=Math.min(64,TB/(Bb-A)); if(z<=1.001){ delete ROLLZ[rzKey()]; } else ROLLZ[rzKey()]={z,f:A/TB}; if(!S.playing) renderRoll(); }catch(e){} }
 function rollFit(){ delete ROLLV[rollVK()]; delete ROLLZ[rzKey()]; if(!S.playing) renderRoll(); }
 function rollWheel(e,onKeys){ if(rollPart()==='drums'){ const L=S.rl; if(!L) return; e.preventDefault(); RW.acc+=e.deltaMode===1?e.deltaY*16:e.deltaY; const n=Math.trunc(RW.acc/24); if(n){ RW.acc-=n*24; DRUMUI.hi=L.hi-n; if(!S.playing) renderRoll(); } return; } const L=S.rl; if(!L||!L.rh) return; e.preventDefault(); const k=rollVK(), cv=$('#roll'), r=cv.getBoundingClientRect(), y=e.clientY-r.top-L.top, dy=e.deltaMode===1?e.deltaY*16:e.deltaY;
   { const k2=rzKey(), Z=ROLLZ[k2]||{z:1,f:0}, Ws=cv.clientWidth||L.Ws||L.W, x=e.clientX-r.left;
