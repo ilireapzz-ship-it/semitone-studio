@@ -23,6 +23,12 @@ const fails=[], errs=[]; const ok=(c,m,x)=>{ if(!c) fails.push(m); console.log((
    const L=await p.evaluate(()=>PRAC.list.map(c=>({sym:c.sym,pcs:c.pcs,sp:c.sp}))); ok(L.length===8&&L.every(test),`Level ${lv}: ${lv==='1'?'major and minor on white keys':lv==='2'?'major and minor on sharps and flats':'sevenths, sus, diminished…'}`,L.map(c=>c.sym)); }
  r=await p.evaluate(()=>{ const c=pracMake('B',-1,'m7♭5'), d=pracMake('F',1,''); return {c:c.sp.map(x=>x.letter+x.acc).join(' '),cp:c.pcs.join(),d:d.sp.map(x=>x.letter+x.acc).join(' ')}; });
  ok(r.c==='B-1 D-1 F-1 A-1'&&r.d==='F1 A1 C1','notes are spelled from the root (B♭m7♭5 = B♭ D♭ F♭ A♭, F♯ = F♯ A♯ C♯)',r);
+ r=await p.evaluate(()=>{ const IV={'':[0,4,7],m:[0,3,7],'7':[0,4,7,10],maj7:[0,4,7,11],m7:[0,3,7,10],dim:[0,3,6],aug:[0,4,8],sus2:[0,2,7],sus4:[0,5,7],'m7♭5':[0,3,6,10],'6':[0,4,7,9],add9:[0,2,4,7],m6:[0,3,7,9]}, bad=[]; let n=0;
+   [...PRAC_NAT,...PRAC_ACC].forEach(([L,a])=>Object.keys(PRAC_Q).forEach(q=>{ const c=pracMake(L,a,q); n++; const want=IV[q].map(i=>(c.root+i)%12).sort((x,y)=>x-y).join(), got=[...c.pcs].sort((x,y)=>x-y).join(), sp=c.sp.map(x=>mod(NAT[LET.indexOf(x.letter)]+x.acc,12)).join(), pad=c.pad.map(m=>mod(m,12)).join(); const id=identifyChord(c.pad); const same=id&&[...new Set(c.pad.map(m=>mod(m,12)))].length===c.pcs.length; if(want!==got||sp!==pad||!same) bad.push(c.sym); }));
+   const song=[]; const keep=S.sel; PRAC.mode='song'; for(let si=0;si<S.song.sections.length;si++){ S.sel=si; const want=laneRegions().R.filter(x=>x.c&&x.c.pcs&&x.c.pcs.length).map(x=>x.c.sym+':'+x.c.pcs.map(v=>mod(v,12)).sort((a,b)=>a-b)), got=pracChords().map(c=>c.sym+':'+[...c.pcs].sort((a,b)=>a-b)); if(want.join('|')!==got.join('|')) song.push(S.song.sections[si].name); } S.sel=keep;
+   return {n,bad,song}; });
+ ok(r.n>150&&!r.bad.length,'every level chord has the right notes and the right spelling ('+r.n+' checked)',r.bad);
+ ok(!r.song.length,'This song asks for exactly the chords (and notes) every section has',r.song);
  await p.click('#pracBtn'); await p.waitForTimeout(200); r=await p.evaluate(()=>({prac:PRAC.on,card:!$('#pracCard')||$('#pracCard').hidden,fall:FALL.on,keys:!!LIVE.keys}));
  ok(!r.prac&&r.card&&!r.fall&&!r.keys,'clicking Practice again puts the normal roll back',r);
  ok(!errs.length,'no page errors',errs); await b.close(); console.log(fails.length?`\n${fails.length} FAILED`:'\nall good'); process.exit(fails.length?1:0); })();
