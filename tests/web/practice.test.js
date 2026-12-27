@@ -29,6 +29,23 @@ const fails=[], errs=[]; const ok=(c,m,x)=>{ if(!c) fails.push(m); console.log((
    return {n,bad,song}; });
  ok(r.n>150&&!r.bad.length,'every level chord has the right notes and the right spelling ('+r.n+' checked)',r.bad);
  ok(!r.song.length,'This song asks for exactly the chords (and notes) every section has',r.song);
+ // records: a first round sets one, a slower round with the same score doesn't, a better one does
+ r=await p.evaluate(async()=>{ localStorage.removeItem('ss_prac_best'); PRAC.mode='1'; pracStart(); const run=async(n,secs)=>{ pracStart(); PRAC.got=PRAC.list.map((_,i)=>i<n?'yes':'skip'); PRAC.i=PRAC.list.length; PRAC.t0=performance.now()-secs*1000; pracRender(); return {rec:!!PRAC.rec.better,txt:$('.pr-done').textContent}; };
+   const a=await run(6,40), b=await run(6,50), c=await run(7,60), d=await run(7,30); return {a,b,c,d,best:pracBest(),head:(pracStart(),$('.pr-best')&&$('.pr-best').textContent)}; });
+ ok(r.a.rec&&/New record/.test(r.a.txt),'the first finished round is a new record',r.a);
+ ok(!r.b.rec&&/Your record: 6\/8 in 0:40/.test(r.b.txt),'the same score, slower, is not, and it shows the record to beat',r.b);
+ ok(r.c.rec&&r.d.rec&&r.best.right===7&&r.best.secs===30,'more chords right, or the same faster, beats it',r.best);
+ ok(/7\/8 · 0:30/.test(r.head||''),'the record shows while you play',r.head);
+ // Scales: the chords of a key going up, spelled in that key
+ await p.click('[data-pr="kind"][data-k="scales"]'); await p.waitForTimeout(150);
+ r=await p.evaluate(()=>{ const C=pracScale('C',0,false,false).map(c=>c.sym+'/'+c.num).join(' '), E=pracScale('E',-1,true,true).map(c=>c.sym+'/'+c.num).join(' '), Bb=pracScale('B',-1,false,false).map(c=>c.sp.map(x=>x.letter+x.acc).join('')).join(' ');
+   let bad=[]; ['1','2','3'].forEach(lv=>PRAC_SCALES[lv].forEach(([L,a,mi])=>pracScale(L,a,!!mi,lv==='3').forEach(c=>{ if(/\?/.test(c.sym)||c.sp.map(x=>mod(NAT[LET.indexOf(x.letter)]+x.acc,12)).join()!==c.pad.map(m=>mod(m,12)).join()) bad.push(c.sym); })));
+   PRAC.mode='song'; pracStart(); return {C,E,Bb,bad,song:PRAC.list.map(c=>c.sym).join(' '),title:$('.pr-t').textContent,kind:PRAC.kind}; });
+ ok(r.C==='C/I Dm/ii Em/iii F/IV G/V Am/vi Bdim/vii°','C major scale: C Dm Em F G Am Bdim with their numerals',r.C);
+ ok(r.E==='E♭m7/i7 Fm7♭5/iiø7 G♭maj7/IIImaj7 A♭m7/iv7 B♭m7/v7 C♭maj7/VImaj7 D♭7/VII7','Level 3: E♭ minor in sevenths, spelled in the key (C♭, G♭)',r.E);
+ ok(r.Bb.startsWith('B-1D0F0 C0E-1G0')&&!r.bad.length,'every scale chord is spelled in its key',{Bb:r.Bb,bad:r.bad});
+ ok(r.kind==='scales'&&r.song==='Em F♯dim G Am Bm C D'&&/E minor/.test(r.title),'This song walks up the song’s own key (E minor)',r);
+ await p.click('[data-pr="kind"][data-k="chords"]'); await p.waitForTimeout(100);
  await p.click('#pracBtn'); await p.waitForTimeout(200); r=await p.evaluate(()=>({prac:PRAC.on,card:!$('#pracCard')||$('#pracCard').hidden,fall:FALL.on,keys:!!LIVE.keys}));
  ok(!r.prac&&r.card&&!r.fall&&!r.keys,'clicking Practice again puts the normal roll back',r);
  ok(!errs.length,'no page errors',errs); await b.close(); console.log(fails.length?`\n${fails.length} FAILED`:'\nall good'); process.exit(fails.length?1:0); })();
