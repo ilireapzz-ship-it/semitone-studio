@@ -25,7 +25,7 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  ok(await p.evaluate(()=>!S.artHide)&&await ink()===n0,'clicking again brings the marks back');
  // a saved tool bar from before gets the new button once
  await p.evaluate(()=>{ localStorage.setItem('ss_rail',JSON.stringify(['select','art','draw'])); localStorage.removeItem('ss_rail_marks'); }); await p.reload(); await p.waitForTimeout(1200);
- ok(await p.evaluate(()=>RAIL.L.join()==='select,art,marks,draw'),'an older saved tool bar gets the button next to Articulation mode');
+ ok(await p.evaluate(()=>RAIL.L.join()==='select,art,marks,fall,draw'),'an older saved tool bar gets the button next to Articulation mode');
  await p.evaluate(()=>railSave(['select','draw'])); await p.reload(); await p.waitForTimeout(1200);
  ok(await p.evaluate(()=>!RAIL.L.includes('marks')),'once removed to the Tool Pool, it stays removed');
  ok(!errs.length,'no page errors '+errs.join(' | '));
