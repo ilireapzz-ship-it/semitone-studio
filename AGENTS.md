@@ -1,6 +1,6 @@
 # Semitone Studio — notes for coding agents (Codex and others)
 
-**Read `CLAUDE.md` first.** It is the project guide shared by every agent: layout, the web ⇄ native bridge,
+**Read `CLAUDE.md` first, above all its "Rules for every agent"** (edit the repo, never the installed page; run `tests/web/perf-guard.test.js`). CLAUDE.md is the project guide shared by every agent: layout, the web ⇄ native bridge,
 how to build and test, the sound engine rules, and FL Studio lessons learned the hard way. Everything there applies to you.
 
 ## BUILD QUEUE (6 Nov 2026): start here

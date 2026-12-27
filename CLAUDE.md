@@ -4,6 +4,23 @@ Jamie's music-theory and songwriting app, growing into a standalone DAW (plan: "
 Claude Doc). Desktop app + VST3/AU plugin built with JUCE 8.0.4. Mac (FL Studio 2026 is the main host) and Windows.
 Jamie is a songwriter, not a programmer: explain results in plain words, not code.
 
+## Rules for every agent (27 Dec 2026, after a round of edits froze the app)
+Another agent once patched the installed page (`<app data>/Page/index.html`) round after round, outside git. It made
+clicks 3x slower and made the app load and unload Opus twice a second. Recovering it meant unwrapping that file by hand. So:
+- **Edit `web/semitone-studio.html` in this repo, never the installed page.** Install with `tools/page-local.sh` only. Don't keep
+  `index.before-*.html` copies there; git is the history. Commit each finished, tested batch.
+- **Run `tests/web/perf-guard.test.js` before you commit page changes**, plus the tests for the area you touched. It fails if Semitone
+  redraws while idle, if a redraw restyles more than 6% of the page, or if a plug-in channel flips between two parts.
+- **No `:has()` on a container with many children** (the mixer, the side column, the timeline, pop-ups that are rebuilt): each change
+  inside restyles the whole container. Set a class from the JS that changes the state instead (see `ssFoldSync`).
+- **No timers or animation loops that run all the time.** A loop must stop when nothing changes (see `vizInit`: it rests after 4 s of silence; the
+  stopped timeline's mark only redraws when its position, scroll or zoom changes). Don't read sizes (`getBoundingClientRect`, `offsetHeight`) in one.
+- **Add new CSS to the main stylesheet, not as extra `<style>` blocks** in `<head>` or at the top of the page, and don't stack
+  `!important` overrides on top of older rules: change the rule itself.
+- Plug-ins: one plug-in per engine channel. `hostSync` lets only one part claim a channel (`claim`). A part's channel comes from the MIDI-out
+  routing (`MOUT.map.song`, saved in `ss_mout`) before `x.ch`, so two parts can share one.
+- Measure with a real song before claiming something is faster: trace `UpdateLayoutTree` and its `elementCount` (perf-guard shows how).
+
 ## Start of every session
 - `git pull` first: a cloud Claude session and Codex (see AGENTS.md, which also holds the task list) push to `main` too.
 - Build and install on this Mac: `tools/build-mac.sh` (`--run` opens the app, `--no-install` builds only).
