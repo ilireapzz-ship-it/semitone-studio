@@ -1,0 +1,20 @@
+// 27 Dec (Jamie: "a weird clipping sound every now and then on samples or loops that are printed"). A loop plays one piece per bar; each
+// piece ran 5 ms into the next and then stopped dead, so it doubled up and clicked at every bar that wasn't the loop's own end. In the app
+// each section is its own rendered clip, and a print that carries on into the next section faded in again there. A steady sine loop must
+// now play with no jump anywhere: through the page's own render, and through two section clips put end to end as the app plays them.
+const {chromium}=require('playwright'); const url='file://'+require('path').resolve(__dirname,'../../web/semitone-studio.html');
+const fails=[], errs=[]; const ok=(c,m,x)=>{ if(!c) fails.push(m); console.log((c?'ok  ':'FAIL')+' '+m+(c||x===undefined?'':' '+JSON.stringify(x))); };
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1500,height:900}}); p.on('pageerror',e=>errs.push(e.message));
+ await p.addInitScript(()=>{ window.__noStart=1; }); await p.goto(url); await p.waitForTimeout(1300);
+ await p.evaluate(()=>{ window.__set=cfg=>{ if(!$('#startView').hidden) startClose(); ensureAudio(); S.song.sections.length=Math.min(3,S.song.sections.length); while(S.song.sections.length<3) S.song.sections.push({...S.song.sections[1]}); [4,4,4].forEach((n,i)=>{ S.song.sections[i].bars=n; }); S.bpm=cfg.bpm||120; recomputeStarts();
+     const sr=44100, n=Math.round(sr*(cfg.secs||cfg.bars*4*60/(cfg.src||120))), q=ac.createBuffer(2,n,sr); for(let c=0;c<2;c++){ const d=q.getChannelData(c); for(let i=0;i<n;i++) d[i]=.4*Math.sin(i*2*Math.PI*441/sr); }
+     S.loops=[{id:'A',name:'Keys.wav',secs:[0,1,2],bars:cfg.bars,srcBpm:cfg.src||120,srcKey:0,fitT:cfg.fit!==false,fitK:false,mode:cfg.mode||'resample',kind:'tonal',...(cfg.extra||{})}]; LOOP.raw.A=q; delete LOOP.fit.A;
+     if(cfg.print){ const l=S.loops[0]; l.print={p:'bass'}; l.tr=ltNew('Bass (print)'); l.clips=[{id:lcNewId(),sec:0,at:0,off:0,len:48,free:true}]; lcSync(l); } loopRender(S.loops[0]); invalidateViews(); arrRender(); };
+   window.__scan=(d,sr,a,z,th=.03)=>{ const ev=[]; let pk=0, lo=9; for(let i=a+1;i+1<z;i++){ const s=Math.abs(d[i+1]-2*d[i]+d[i-1]); if(s>th&&(!ev.length||i/sr-ev[ev.length-1]>.02)) ev.push(+(i/sr).toFixed(3)); pk=Math.max(pk,Math.abs(d[i])); } for(let i=a;i+441<z;i+=441){ let m=0; for(let k=0;k<441;k++) m=Math.max(m,Math.abs(d[i+k])); lo=Math.min(lo,m); } return {ev,pk:+pk.toFixed(3),lo:+lo.toFixed(3)}; };
+   window.__page=async cfg=>{ __set(cfg); const r=await renderSpan({sr:44100,from:0,to:48,tail:0,only:'loops',dry:true}), d=(r.buf||r).getChannelData(0); return __scan(d,44100,Math.round(.05*44100),d.length-441); };
+   window.__app=async cfg=>{ __set(cfg); const sr=44100; NSND.sr=sr; const r0=await nRenderSection(0,sr), r1=await nRenderSection(1,sr), T0=Math.round(.1*sr), L=Math.round((r0.marks[r0.marks.length-1]-.1)*sr), a=r0.buf.getChannelData(0), c=r1.buf.getChannelData(0), out=new Float32Array(L*2);
+     for(let i=0;i<L*2;i++){ const ia=T0+i, ib=T0+i-L; out[i]=(ia<a.length?a[ia]:0)+(ib>=0&&ib<c.length?c[ib]:0); } return {...__scan(out,sr,Math.round(.2*sr),out.length-Math.round(.2*sr),.008),join:L/sr}; }; });
+ const cases=[['a 2-bar loop at its own tempo',{bars:2}],['a loop fitted to another tempo (123 BPM)',{bars:2,bpm:123}],['a loop stretched (97 BPM)',{bars:2,bpm:97,mode:'stretch'}],['a loop placed as clips',{bars:2,extra:{clips:[{id:1,sec:0,at:0,off:0,fill:true},{id:2,sec:1,at:0,off:0,fill:true},{id:3,sec:2,at:0,off:0,fill:true}]}}]];
+ for(const [nm,cfg] of cases){ const r=await p.evaluate(c=>__page(c),cfg); ok(!r.ev.length&&r.pk<.25&&r.lo>.2,nm+': no click, no doubled level, no gap in the page',r); }
+ for(const [nm,cfg] of [['a loop',{bars:2}],['a print',{bars:12,fit:false,secs:26,print:true}]]){ const r=await p.evaluate(c=>__app(c),cfg); ok(!r.ev.length&&r.lo>.3&&r.pk<.65,nm+' in the app: two section clips join with no click or dip',r); }
+ ok(!errs.length,'no page errors',errs); await b.close(); console.log(fails.length?`\n${fails.length} FAILED`:'\nall good'); process.exit(fails.length?1:0); })();

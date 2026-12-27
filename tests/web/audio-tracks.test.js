@@ -10,7 +10,7 @@ const wav=`(()=>{ const sr=48000,n=sr*30,b=new ArrayBuffer(44+n*2),v=new DataVie
 
  // 1. Add a part → Vocals: a track on channel 16, armed, centred, mono, high-passed; one undo
  const a=await p.evaluate(async()=>{ S.demo=false; LIVE.countIn=false; const e=$('#structSel'); e.value='pop'; e.dispatchEvent(new Event('change',{bubbles:true})); await new Promise(f=>setTimeout(f,100)); const before=H.past.length;
-   $('#addPartBtn').click(); document.querySelector('[data-xau="lead"]').click(); await new Promise(f=>setTimeout(f,50));
+   xMenu($('#addPartBtn')); document.querySelector('[data-xau="lead"]').click(); await new Promise(f=>setTimeout(f,50));
    const v=auGet('vox'), st=strip('song','vox'), row=document.querySelector('.arr-row[data-au="vox"]');
    return {v, st:{pan:st.pan,mono:st.mono,hp:hasHP(st)}, armed:AU.arm, row:!!row, rowArmed:row&&row.classList.contains('armed'), steps:H.past.length-before, btn:$('#recOpen').textContent, mixer:stripChannels('song').some(x=>x[0]==='vox'&&x[1]==='Vocals'), monoBtn:!!document.querySelector('#cMix .strip[data-ch="vox"] [data-stmore]')&&!!strip('song','vox').mono}; });
  ok(a.v&&a.v.ch===15&&a.v.input==='in1'&&a.v.kind==='lead','Vocals is a track on channel 16, mono input 1');

@@ -24,7 +24,7 @@ const {chromium}=require('playwright'), path=require('path');
  await p.evaluate(()=>$('#histUndo').click()); await p.waitForTimeout(500);
  ok((await rows()).includes('lead')&&await p.evaluate(()=>S.parts.lead.on),'undo brings it back',await rows());
  // bring back from Add a part
- await p.click('.arr-row[data-track="bass"] [data-trdo="del"]'); await p.waitForTimeout(120); await p.evaluate(()=>spPut({big:false})); await p.waitForTimeout(150); await p.click('#addPartBtn'); await p.waitForTimeout(80); await p.click('[data-xback="bass"]'); await p.waitForTimeout(120);
+ await p.click('.arr-row[data-track="bass"] [data-trdo="del"]'); await p.waitForTimeout(120); await p.evaluate(()=>spPut({big:false})); await p.waitForTimeout(150); await p.click('#addPartBtn',{button:'right'}); await p.waitForTimeout(80); await p.click('[data-xback="bass"]'); await p.waitForTimeout(120);
  ok((await rows()).includes('bass'),'Add a part brings a deleted track back');
  // Delete key on a track and a section
  await p.mouse.click(...await p.evaluate(()=>{ const q=document.querySelector('.arr-row[data-track="bass"] [data-partpop]').getBoundingClientRect(); return [q.left+20,q.top+10]; })); await p.waitForTimeout(100); await p.keyboard.press('Delete'); await p.waitForTimeout(150);
