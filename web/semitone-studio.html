@@ -1660,6 +1660,8 @@ body:not(.sp-board) #arr{--tail-room:24px;padding-right:var(--tail-room);box-siz
 body:not(.sp-board) #arr .arr-row::after{content:none}
 body:not(.sp-board) #arr .arr-row.ruler::after{content:"";position:absolute;pointer-events:none;left:100%;top:0;bottom:0;width:var(--tail-room);background:var(--st-panel);border-bottom:inherit} /* the bar ruler runs on over the gap, in front of the fade */
 body:not(.sp-board) #arr #tlRuler{overflow:clip;overflow-clip-margin:var(--tail-room)} /* the last bar number is no longer cut where the tracks end */
+/* 27 Dec: the tracks' box is as wide as the zoomed timeline, so its fade (a mask, which clips at the box) sits at the song's end and zooming in doesn't blank the tracks */
+#arr #arrRows{min-width:calc(var(--hw,170px) + (100% - var(--hw,170px)) * var(--tlz,1))}#arr #arrRows .arr-row{min-width:100%}
 html:not([data-no-tl-fade]) body:not(.sp-board) #arrRows{-webkit-mask-image:linear-gradient(to left,transparent 0 var(--tlf-w,0px),#000 calc(var(--tlf-w,0px) + var(--tlf-f,48px)));mask-image:linear-gradient(to left,transparent 0 var(--tlf-w,0px),#000 calc(var(--tlf-w,0px) + var(--tlf-f,48px)))}html:not([data-no-tl-fade]) body:not(.sp-board) #tlGrid{-webkit-mask-image:linear-gradient(to left,transparent 0 var(--tlf-w,0px),#000 calc(var(--tlf-w,0px) + var(--tlf-f,48px)));mask-image:linear-gradient(to left,transparent 0 var(--tlf-w,0px),#000 calc(var(--tlf-w,0px) + var(--tlf-f,48px)))}
 body:not(.sp-board) #arr .arr-row.ruler::after{--tail-base:var(--st-panel)}
 body:not(.sp-board):not(.sp-big) #arr .arr-row.track::after{top:-1px;--tail-base:linear-gradient(var(--line),var(--line)) top left/100% 1px no-repeat}
@@ -3044,6 +3046,10 @@ body.sc-dragging .sc-slot,body.rl-dragging .sc-slot{min-width:30px;min-height:24
 .dmb-blk.dmb-breakdown{background:transparent;color:inherit;border-style:dashed}
 .dmb-blk.dmb-rest{background:transparent;color:var(--st-text3);border-style:dotted;font-weight:400}
 .dmb-ruler span{font-size:10px;color:var(--st-text3);min-width:0}
+/* 27 Dec: the ▾ that opens a track's sound and plug-in list is bigger and easier to hit; the Transitions row's colour tab is as wide as the tracks' (their 4px edge plus the 3px inset) */
+html body #arr .tr-h:not(.au-h) .tr-n small::after{font-size:17px!important;line-height:1;opacity:.9!important;top:-2px}
+html body #arr .tr-h:not(.au-h) .tr-n small:hover::after{opacity:1!important;color:var(--st-text)}
+#arr #arrRows .arr-row.trl-row>.arr-name{border-left:4px solid var(--c,#9a9ca3)!important}
 .dmb-list{margin:6px 0 0 18px;padding:0;max-height:30vh;overflow:auto;font-size:13px;line-height:1.5}
 .lp-list{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
 .lp-miss{margin:6px 0;color:var(--st-ink-soft-warn)}
@@ -5907,7 +5913,8 @@ function sizeCanvas(cv){
 const ROLLW={x0:{},w:{},rects:{},crects:{},rl:{}};
 function rollWhole(){ const p=typeof TSEL!=='undefined'&&TSEL.p; if(!p||!S.song||S.song.sections.length<2||p==='drums'||S.cue) return false; const rp=rollPart(); return rp?rp===p:p==='chords'?S.editLayer==='chords':p==='lead'&&S.editLayer!=='chords'; }
 function rollRect(){ const r=$('#roll').getBoundingClientRect(), x0=rollWhole()?(ROLLW.x0[S.sel]||0):0; return {left:r.left+x0,top:r.top,right:r.right,bottom:r.bottom}; }
-function rollWholeDown(e){ if(!rollWhole()||e.button>2) return; const r=$('#roll').getBoundingClientRect(), x=e.clientX-r.left+(ROLLW.off||0); let si=S.song.sections.findIndex((_,i)=>x>=ROLLW.x0[i]&&x<ROLLW.x0[i]+ROLLW.w[i]); if(si<0) return; if(si!==S.sel){ S.sel=si; S.beatSel=bkOf(S.song.sections[si]); S.piece=sectionView(si); S.selNote=null; S.selSet=new Set(); S.csel=new Set(); S.playFrom=0; if(typeof selInfo==='function') selInfo(); if(!S.playing) renderRoll(); setTimeout(()=>{ if(typeof drawerTitle==='function') drawerTitle(); if(typeof fromLabel==='function') fromLabel(); },0); } S.rects=ROLLW.rects[si]||[]; S.crects=ROLLW.crects[si]||[]; if(ROLLW.rl[si]) S.rl=ROLLW.rl[si]; }
+function rollWholeDown(e){ if(!rollWhole()||e.button>2) return; const r=$('#roll').getBoundingClientRect(), x=e.clientX-r.left+(ROLLW.off||0); let si=S.song.sections.findIndex((_,i)=>x>=ROLLW.x0[i]&&x<ROLLW.x0[i]+ROLLW.w[i]); if(si<0) return; rollWholeSec(si); }
+function rollWholeSec(si){ if(si!==S.sel){ S.sel=si; S.beatSel=bkOf(S.song.sections[si]); S.piece=sectionView(si); S.selNote=null; S.selSet=new Set(); S.csel=new Set(); S.playFrom=0; if(typeof selInfo==='function') selInfo(); if(!S.playing) renderRoll(); setTimeout(()=>{ if(typeof drawerTitle==='function') drawerTitle(); if(typeof fromLabel==='function') fromLabel(); },0); } S.rects=ROLLW.rects[si]||[]; S.crects=ROLLW.crects[si]||[]; if(ROLLW.rl[si]) S.rl=ROLLW.rl[si]; }
 // Bound pitch-range work to one pass per roll. Avoid spread argument limits on long imports.
 function rollPitchRange(notes){
   let lo=Infinity,hi=-Infinity;
@@ -11857,8 +11864,10 @@ function marqStart(e,scope,el){ MQ={on:true,scope,x0:e.clientX,y0:e.clientY,x1:e
 function marqMove(e){ if(!MQ.on) return; MQ.x1=e.clientX; MQ.y1=e.clientY; if(!MQ.moved&&Math.hypot(MQ.x1-MQ.x0,MQ.y1-MQ.y0)<4) return; MQ.moved=true;
   const l=Math.min(MQ.x0,MQ.x1), t=Math.min(MQ.y0,MQ.y1), r=Math.max(MQ.x0,MQ.x1), b=Math.max(MQ.y0,MQ.y1), d=marqDiv(); d.hidden=false; Object.assign(d.style,{left:l+'px',top:t+'px',width:(r-l)+'px',height:(b-t)+'px'});
   const hit=(cr,q)=>cr.left+q.x<r&&cr.left+q.x+q.w>l&&cr.top+q.y<b&&cr.top+q.y+q.h>t, set=new Set(MQ.add?MQ.base:[]);
-  if(MQ.scope==='songch'){ const cr=rollRect(); (S.crects||[]).forEach(q=>{ if(hit(cr,q)) set.add(`${q.b}:${q.m}`); }); S.csel=set; if(!S.playing) renderRoll(); }
-  else if(MQ.scope==='song'){ const cr=rollRect(); (S.rects||[]).forEach(q=>{ if(q.n.src&&hit(cr,q)) set.add(q.n.src); }); S.selSet=set; S.selNote=set.size===1?[...set][0]:S.selNote&&set.has(S.selNote)?S.selNote:null; if(!S.playing) renderRoll(); }
+  const RR=$('#roll').getBoundingClientRect(), whole=typeof rollWhole==='function'&&rollWhole()&&typeof ROLLW!=='undefined'&&!!ROLLW.rects, crOf=k=>({left:RR.left+(whole?(ROLLW.x0[k]||0):0)-rollOff(),top:RR.top}); /* 27 Dec: note boxes are in the roll's scrolled coordinates (as rollPos reads clicks), one section after another in the whole-track roll */
+  if(MQ.scope==='songch'){ const cr=crOf(S.sel); (S.crects||[]).forEach(q=>{ if(hit(cr,q)) set.add(`${q.b}:${q.m}`); }); S.csel=set; if(!S.playing) renderRoll(); }
+  else if(MQ.scope==='song'){ if(whole){ /* 27 Dec (Jamie: dragging to select doesn't work): the whole-track roll draws every section, so a box picks the section it covers the most notes of, wherever it started */ let best=S.sel, top=-1; Object.keys(ROLLW.rects).forEach(k=>{ const cr=crOf(+k), n=(ROLLW.rects[k]||[]).filter(q=>q.n&&q.n.src&&hit(cr,q)).length; if(n>top||(n===top&&+k===S.sel)){ top=n; best=+k; } }); if(top>0&&best!==S.sel){ rollWholeSec(best); if(!MQ.add) set.clear(); } }
+    const cr=crOf(S.sel); (S.rects||[]).forEach(q=>{ if(q.n.src&&hit(cr,q)) set.add(q.n.src); }); S.selSet=set; S.selNote=set.size===1?[...set][0]:S.selNote&&set.has(S.selNote)?S.selNote:null; if(!S.playing) renderRoll(); }
   else { document.querySelectorAll('.oroll').forEach(cv=>{ const L=ORS[cv.dataset.id]; if(!L) return; const cr=cv.getBoundingClientRect(); L.rects.forEach(q=>{ if(hit(cr,q)) set.add(q.n); }); }); O.selSet=set; O.selNote=set.size===1?[...set][0]:null; document.querySelectorAll('.oroll').forEach(cv=>drawORoll(cv.dataset.id)); }
   selInfo(); }
 function marqEnd(){ if(!MQ.on) return; const was=MQ; MQ={on:false}; marqDiv().hidden=true;
@@ -12863,7 +12872,7 @@ function stemShade(p){
  return '#'+[16,8,0].map((b,j)=>Math.round(((base>>b)&255)+delta+(j===2?i*.08:0)).toString(16).padStart(2,'0')).join('');
 }
 function partVar(p){ p=colourParent(p); if(isLt(p)&&!ltPrintOf(p)) return (S.trackColor||{})[p]||stemShade(p); if(!(S.trackColor||{})[p]&&ltPrintOf(p)) return partVar(ltPrintOf(p)); return (S.trackColor||{})[p]||`var(--st-${PART_TOKEN[p]||(isLt(p)?'loop':'fx')})`; }
-function partColor(p){ p=colourParent(p); if(isLt(p)&&!ltPrintOf(p)) return (S.trackColor||{})[p]||stemShade(p); if(!(S.trackColor||{})[p]&&ltPrintOf(p)) return partColor(ltPrintOf(p)); return (S.trackColor||{})[p]||PART_HEX[p]||(PART_HEX[p]=css(`--st-${PART_TOKEN[p]||(isLt(p)?'loop':'fx')}`)||'#8C8C8C'); }
+function partColor(p){ { const sh=typeof mixTrackPaint==='function'&&mixTrackPaint.song===S.song&&mixTrackPaint.shades, c=sh&&(sh[p]||sh[colourParent(p)]); if(c) return c; } /* 27 Dec: the colour the timeline gives the track, so its notes in the roll, its knob and its tab agree */ p=colourParent(p); if(isLt(p)&&!ltPrintOf(p)) return (S.trackColor||{})[p]||stemShade(p); if(!(S.trackColor||{})[p]&&ltPrintOf(p)) return partColor(ltPrintOf(p)); return (S.trackColor||{})[p]||PART_HEX[p]||(PART_HEX[p]=css(`--st-${PART_TOKEN[p]||(isLt(p)?'loop':'fx')}`)||'#8C8C8C'); }
 function chColor(scope,ch){ if(ch==='master') return null; if(scope==='song'&&rtIs(ch)) return (rtGet(ch)||{}).k==='ret'?'var(--st-emo)':'var(--st-accent)'; if(scope==='song') return partVar(ch); if(typeof OI!=='undefined'&&OI[ch]) return orchColor(ch); const f=OFAMS.find(x=>famId(x)===ch); return f?FAM_COL[f][0]:null; }
 function inkOn(hex){ const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16); return (r*299+g*587+b*114)/1000>165?'#1D2432':'#FFFFFF'; }
 function lighten(hex,a){ const c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)).map(v=>Math.round(v+(255-v)*a)); return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join(''); }
@@ -16836,7 +16845,7 @@ function mixTrackPaint(host,shades){
   if(known[id]||extra[id])e.style.setProperty('--c',c);
  }
 }
-function tlDecor(box,colours){ document.querySelectorAll('#cMix [data-starm]').forEach(b=>b.setAttribute('aria-pressed',String(mixArmed(b.closest('.strip').dataset.ch)))); const tags=[],shades=colours||timelineColours([...new Set([...box.querySelectorAll('.arr-row.track')].map(row=>trackOf(row)||row.dataset.au).filter(Boolean))]); mixTrackPaint.song=S.song;mixTrackPaint.shades=shades;mixTrackPaint($('#cMix'),shades); [...box.querySelectorAll('.arr-row.track')].forEach(row=>{ const p=trackOf(row)||row.dataset.au; if(!p) return; row.dataset.track=p; row.classList.toggle('mix-armed',mixArmed(p)); row.classList.toggle('tr-picked',TSEL.p===p); { const off=isLt(p)?!ltHeard(p):!!(S.parts[p]&&!S.parts[p].on); row.classList.toggle('tr-off',off); row.classList.toggle('tr-soloed-out',off&&!!S.solo&&S.solo!==p); } const c=shades[p], h=row.querySelector('.arr-name'); if(c){
+function tlDecor(box,colours){ document.querySelectorAll('#cMix [data-starm]').forEach(b=>b.setAttribute('aria-pressed',String(mixArmed(b.closest('.strip').dataset.ch)))); const tags=[],shades=colours||timelineColours([...new Set([...box.querySelectorAll('.arr-row.track')].map(row=>trackOf(row)||row.dataset.au).filter(Boolean))]); mixTrackPaint.song=S.song;mixTrackPaint.shades=shades;mixTrackPaint($('#cMix'),shades); try{ pkSync(); }catch(e){} [...box.querySelectorAll('.arr-row.track')].forEach(row=>{ const p=trackOf(row)||row.dataset.au; if(!p) return; row.dataset.track=p; row.classList.toggle('mix-armed',mixArmed(p)); row.classList.toggle('tr-picked',TSEL.p===p); { const off=isLt(p)?!ltHeard(p):!!(S.parts[p]&&!S.parts[p].on); row.classList.toggle('tr-off',off); row.classList.toggle('tr-soloed-out',off&&!!S.solo&&S.solo!==p); } const c=shades[p], h=row.querySelector('.arr-name'); if(c){
  row.classList.add('vivid');
  if(row.classList.contains('vivid')){
  if(row.matches('.lc-row,.au-row')){
