@@ -1615,9 +1615,9 @@ body.rl-dragging,body.rl-dragging *{user-select:none!important;-webkit-user-sele
 body:not(.sp-board) #arr .arr-row:not(.ruler):not(.track){position:relative}
 body:not(.sp-board) #arr{--tail-room:24px;padding-right:var(--tail-room);box-sizing:border-box}
 /* 27 Dec: the timeline's right end fades into darkness (like the app's sidebar) instead of a grey strip with a light line.
-   The mask is on the scroll box, so it fades the visible edge at any zoom; the scrollbar gutter (9px) stays solid. */
+   Only the tracks (#arrRows) and grid lines fade: the bar ruler and the sections bar stay solid on top. */
 body:not(.sp-board) #arr .arr-row::after{content:none}
-html:not([data-no-tl-fade]) body:not(.sp-board) #arr{-webkit-mask-image:linear-gradient(to left,#000 0 9px,transparent 9px,transparent calc(9px + var(--tail-room) * .5),#000 calc(9px + var(--tail-room) + 40px));mask-image:linear-gradient(to left,#000 0 9px,transparent 9px,transparent calc(9px + var(--tail-room) * .5),#000 calc(9px + var(--tail-room) + 40px))}
+html:not([data-no-tl-fade]) body:not(.sp-board) #arrRows{-webkit-mask-image:linear-gradient(to left,transparent,#000 48px);mask-image:linear-gradient(to left,transparent,#000 48px)}html:not([data-no-tl-fade]) body:not(.sp-board) #tlGrid{-webkit-mask-image:linear-gradient(to left,transparent 0 var(--tail-room),#000 calc(var(--tail-room) + 48px));mask-image:linear-gradient(to left,transparent 0 var(--tail-room),#000 calc(var(--tail-room) + 48px))}
 body:not(.sp-board) #arr .arr-row.ruler::after{--tail-base:var(--st-panel)}
 body:not(.sp-board):not(.sp-big) #arr .arr-row.track::after{top:-1px;--tail-base:linear-gradient(var(--line),var(--line)) top left/100% 1px no-repeat}
 body:not(.sp-board) #arr .arr-row.tr-picked::after{--tail-base:color-mix(in srgb,var(--st-accent) 10%,transparent)}
