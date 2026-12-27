@@ -12915,7 +12915,10 @@ function nAudioPump(){ if(NSND.busy||!NSND.queue.length) return; const app=!NATI
     if((NSND.lastLayout+(NSND.want||'')).indexOf(id)<0){ stale=true; return; } if(r){ nSendClip(id,r); sent=true; } }).catch(e=>console.warn('render',e)).finally(()=>{ if(!stale&&sent) NSND.have.add(id); else if(!stale){NSND.want="";NSND.lastLayout="";NSND.items=0;} NSND.busy=false; nSndStatus(); if(NSND.want) nAudioTick(); setTimeout(nAudioPump,30); }); }
 async function nRenderSection(si,sr){ ensureAudio(); const B=METERS[S.meter].B, bars=barList('song').filter(b=>b.si===si); if(!bars.length) return null;
   const TM=bars.map(barTiming), body=TM.reduce((a,x)=>a+x.dur,0), off=new OfflineAudioContext(2,Math.ceil((body+2.6)*sr),sr), marks=[];
-  await pcLoad(off); const realAc=ac, realMaster=master, was=[PLAY_T0,RENDER_ONLY,CLIP_RENDER,S.firstBar,BAR_AHEAD]; let done; /* nothing waits between taking the page's sound away and giving it back, so the song can play on meanwhile */
+  /* 27 Dec: only load the compressor worklet when a part this render plays uses it. Loading it at all made Chrome's offline render ~100x
+     slower and froze the page (Jamie's 142-bar song: minutes, a grey window); in the app only the samples parts render here. */
+  const only=!NATIVE.plugin&&typeof nSampleParts==='function'?nSampleParts():null, needPc=!only||only.some(c=>{ try{ return pcActive(c)||((knFx(c)||{}).type==='pcomp'); }catch(e){ return true; } });
+  if(needPc) await pcLoad(off); const realAc=ac, realMaster=master, was=[PLAY_T0,RENDER_ONLY,CLIP_RENDER,S.firstBar,BAR_AHEAD]; let done; /* nothing waits between taking the page's sound away and giving it back, so the song can play on meanwhile */
   try{ RENDER_ONLY=!NATIVE.plugin?'samples':null; CLIP_RENDER=true; BAR_AHEAD=null; ac=off; master=newMaster('song'); PLAY_T0=.1; let tc=.1; bars.forEach((bar,i)=>{ marks.push(bar.b*B,+tc.toFixed(6)); S.firstBar=i===0; scheduleBar(bar,tc,TM[i].spb,0); tc+=TM[i].dur; }); marks.push(bars.length*B,+tc.toFixed(6));
     done=off.startRendering(); }
   finally{ ac=realAc; master=realMaster; [PLAY_T0,RENDER_ONLY,CLIP_RENDER,S.firstBar,BAR_AHEAD]=was; } return {buf:await done,marks}; }
