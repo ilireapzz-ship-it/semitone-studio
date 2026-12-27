@@ -20,6 +20,18 @@ const fails=[], errs=[]; const ok=(c,m,x)=>{ if(!c) fails.push(m); console.log((
  r=await p.evaluate(()=>{ SHELL.part='lead'; S.editLayer='melody'; shellDock('roll'); fallSync(); fallLoad(true); const n=FALL.notes; const arp=[{m:60,b:0,d:.2,h:'R'},{m:64,b:.25,d:.2,h:'R'},{m:67,b:.5,d:.2,h:'R'},{m:72,b:.75,d:.2,h:'R'}]; const keep=FALL.notes; FALL.notes=arp; const a=fallLabel('R',.8); FALL.notes=keep; return {n:n.length,split:n.every(q=>(q.m<60)===(q.h==='L')),arp:a}; });
  ok(r.n>0&&r.split,'a melody is split the same way, by where each note sits',r);
  ok(r.arp&&r.arp.big==='C'&&r.arp.small==='arpeggio','a broken C chord reads as C, arpeggio',r.arp);
+ // Play along: click the keys, computer keys, MIDI
+ await p.click('#fallPlay'); await p.waitForTimeout(150);
+ r=await p.evaluate(()=>({on:FALL.play&&$('#fallPlay').getAttribute('aria-pressed')==='true',keys:!!LIVE.keys}));
+ ok(r.on&&r.keys,'Play along switches on, and the computer keys play',r);
+ r=await p.evaluate(()=>{ const kb=FALL.kb, k=kb.K[64], cv=$('#fallView canvas'), b=cv.getBoundingClientRect(); return {x:b.left+k.x+k.w/2,y:b.top+kb.top+(cv.clientHeight-kb.top)*.85}; });
+ await p.mouse.move(r.x,r.y); await p.mouse.down(); await p.waitForTimeout(120); const held=await p.evaluate(()=>Object.keys(LIVE.held).map(Number)); await p.mouse.up(); await p.waitForTimeout(80);
+ ok(held.includes(64)&&await p.evaluate(()=>!LIVE.held[64]),'clicking the E key plays E and lets go',held);
+ await p.evaluate(()=>{ document.activeElement&&document.activeElement.blur&&document.activeElement.blur(); }); await p.keyboard.down('a'); await p.waitForTimeout(100); const ha=await p.evaluate(()=>Object.keys(LIVE.held).map(Number)); await p.keyboard.up('a');
+ ok(ha.length===1,'a computer key plays a note',ha);
+ await p.evaluate(()=>onMidi({data:[0x90,67,100],target:{}})); const hm=await p.evaluate(()=>!!LIVE.held[67]); await p.evaluate(()=>onMidi({data:[0x80,67,0],target:{}}));
+ ok(hm,'a MIDI keyboard note plays and lights');
+ await p.click('#fallPlay'); await p.waitForTimeout(100); ok(await p.evaluate(()=>!FALL.play&&!LIVE.keys),'Play along off gives the computer keys back');
  await p.click('#fallBtn'); await p.waitForTimeout(200); ok(await p.evaluate(()=>$('#fallView').hidden&&$('#fallBtn').getAttribute('aria-pressed')==='false'),'clicked again, the normal roll is back');
  // the sound picker
  const st=()=>p.evaluate(()=>{ const L=$('#spList'); return {mode:SPORDER.mode,folders:[...L.querySelectorAll('details.sp-folder')].map(d=>d.querySelector('summary').textContent.replace(/\s+\d+$/,'').trim()+(d.open?'*':'')),first:[...L.querySelectorAll('[data-sv] b')].slice(0,2).map(x=>x.textContent)}; });
