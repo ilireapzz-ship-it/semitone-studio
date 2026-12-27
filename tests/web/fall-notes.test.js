@@ -1,5 +1,5 @@
 // 27 Dec (Jamie): the piano roll's Falling notes button (after Articulations on the roll's tool bar): a keyboard along the bottom, the notes
-// falling into it, left and right hand in their own colours (a two-hand piano part keeps its hands, a melody is one hand), each hand's
+// falling into it, left and right hand in their own colours (below middle C is the left hand, middle C and up the right), each hand's
 // chord big in its corner, and the button turns it off again. Also the sound picker: Company is the default, A–Z / Z–A only sort it,
 // Most used puts favourites first, and the company folders stay open or closed as you left them.
 const {chromium}=require('playwright'); const url='file://'+require('path').resolve(__dirname,'../../web/semitone-studio.html');
@@ -10,15 +10,15 @@ const fails=[], errs=[]; const ok=(c,m,x)=>{ if(!c) fails.push(m); console.log((
    const btn=$('#fallBtn'), rail=[...document.querySelectorAll('#rollRail [data-rid]')].map(x=>x.dataset.rid); return {btn:!!btn,after:rail[rail.indexOf('fall')-1],pressed:btn&&btn.getAttribute('aria-pressed')}; });
  ok(r.btn&&r.after==='marks'&&r.pressed==='false','the piano-keys button sits after Articulations on the roll’s tool bar, off',r);
  await p.click('#fallBtn'); await p.waitForTimeout(300);
- r=await p.evaluate(()=>{ fallLoad(true); const n=FALL.notes, o=$('#fallView'), box=$('#roll').closest('.roll-box').getBoundingClientRect(), ob=o.getBoundingClientRect(); return {on:!o.hidden&&$('#fallBtn').getAttribute('aria-pressed')==='true',cover:Math.abs(ob.width-box.width)<2&&Math.abs(ob.height-box.height)<2,n:n.length,L:n.filter(q=>q.h==='L').length,R:n.filter(q=>q.h==='R').length,lowL:Math.max(...n.filter(q=>q.h==='L').map(q=>q.m))<=Math.min(...n.filter(q=>q.h==='R').map(q=>q.m))+12}; });
+ r=await p.evaluate(()=>{ fallLoad(true); const n=FALL.notes, o=$('#fallView'), box=$('#roll').closest('.roll-box').getBoundingClientRect(), ob=o.getBoundingClientRect(); return {on:!o.hidden&&$('#fallBtn').getAttribute('aria-pressed')==='true',cover:Math.abs(ob.width-box.width)<2&&Math.abs(ob.height-box.height)<2,n:n.length,L:n.filter(q=>q.h==='L').length,R:n.filter(q=>q.h==='R').length,split:n.every(q=>(q.m<60)===(q.h==='L'))}; });
  ok(r.on&&r.cover,'clicked, the falling view covers the roll and the button is lit',r);
- ok(r.n>20&&r.L>0&&r.R>0&&r.lowL,'a two-hand piano part keeps its own left and right hands',r);
+ ok(r.n>20&&r.L>0&&r.R>0&&r.split,'a two-hand piano part: everything below middle C is the left hand, middle C and up the right',r);
  r=await p.evaluate(async()=>{ const n=FALL.notes, chord=n.find((q,i)=>n.filter(z=>z.h===q.h&&Math.abs(z.b-q.b)<.06).length>=3), one=n.find(q=>q.h==='L'); FALL.view=chord.b+.02; const a=fallLabel(chord.h,FALL.view); FALL.view=one.b+.01; const c=fallLabel('L',FALL.view); await new Promise(q=>setTimeout(q,120)); const cv=$('#fallView canvas'), g=cv.getContext('2d'), d=g.getImageData(0,0,cv.width,cv.height).data; let lit=0; for(let i=0;i<d.length;i+=4*97) if(d[i]+d[i+1]+d[i+2]>200) lit++; return {chord:a,one:c,lit}; });
  ok(r.chord&&r.chord.small==='chord'&&r.chord.big.length>0,'three notes together in a hand read as a chord name',r.chord);
  ok(r.one&&/^[A-G][♯♭#b]?-?\d$/.test(r.one.big),'one note on its own reads as the note',r.one);
  ok(r.lit>50,'it draws',r.lit);
- r=await p.evaluate(()=>{ SHELL.part='lead'; S.editLayer='melody'; shellDock('roll'); fallSync(); fallLoad(true); const n=FALL.notes; const arp=[{m:60,b:0,d:.2,h:'R'},{m:64,b:.25,d:.2,h:'R'},{m:67,b:.5,d:.2,h:'R'},{m:72,b:.75,d:.2,h:'R'}]; const keep=FALL.notes; FALL.notes=arp; const a=fallLabel('R',.8); FALL.notes=keep; return {n:n.length,hands:[...new Set(n.map(q=>q.h))],arp:a}; });
- ok(r.n>0&&r.hands.length===1&&r.hands[0]==='R','a melody is one hand (the right)',r);
+ r=await p.evaluate(()=>{ SHELL.part='lead'; S.editLayer='melody'; shellDock('roll'); fallSync(); fallLoad(true); const n=FALL.notes; const arp=[{m:60,b:0,d:.2,h:'R'},{m:64,b:.25,d:.2,h:'R'},{m:67,b:.5,d:.2,h:'R'},{m:72,b:.75,d:.2,h:'R'}]; const keep=FALL.notes; FALL.notes=arp; const a=fallLabel('R',.8); FALL.notes=keep; return {n:n.length,split:n.every(q=>(q.m<60)===(q.h==='L')),arp:a}; });
+ ok(r.n>0&&r.split,'a melody is split the same way, by where each note sits',r);
  ok(r.arp&&r.arp.big==='C'&&r.arp.small==='arpeggio','a broken C chord reads as C, arpeggio',r.arp);
  await p.click('#fallBtn'); await p.waitForTimeout(200); ok(await p.evaluate(()=>$('#fallView').hidden&&$('#fallBtn').getAttribute('aria-pressed')==='false'),'clicked again, the normal roll is back');
  // the sound picker

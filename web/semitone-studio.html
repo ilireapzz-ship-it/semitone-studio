@@ -24728,18 +24728,12 @@ function fallPair(p){ const x=xList().find(q=>q.id===p); if(!x||!x.pair) return 
 function fallRead(p){ try{ const u=mdgMidi(p); if(!u||!u.length) return []; const P=parseMidi(u.buffer.slice(u.byteOffset,u.byteOffset+u.byteLength),true); const out=[]; (P.tracks||[]).forEach(t=>{ if(t.drums) return; t.notes.forEach(n=>out.push({m:n.m,b:n.b,d:n.bd,v:n.vel})); }); return out.sort((a,b)=>a.b-b.b||a.m-b.m); }catch(e){ return []; } }
 /* which hand: groups that start together and spread wider than a hand are split at their widest gap; the rest go by where they sit,
    keeping a single line in the hand it was already in while it stays close (so a melody around middle C doesn't flicker between hands) */
-function fallHands(N){ if(!N.length) return N; const ms=N.map(n=>n.m).sort((a,b)=>a-b), lo=ms[0], hi=ms[ms.length-1];
-  let multi=0, grp=0; for(let i=0;i<N.length;){ let j=i+1; while(j<N.length&&N[j].b-N[i].b<.06) j++; grp++; if(j-i>1) multi++; i=j; }
-  /* a range a hand can cover, or a single line (a melody, a bass line): one hand, by where it sits */ if(hi-lo<=14||multi<grp*.1){ const h=ms[ms.length>>1]>=55?'R':'L'; N.forEach(n=>n.h=h); return N; }
-  const SP=Math.max(50,Math.min(66,Math.round((ms[Math.floor(ms.length*.25)]+ms[Math.floor(ms.length*.75)])/2))); let last={L:null,R:null}, i=0;
-  while(i<N.length){ let j=i+1; while(j<N.length&&N[j].b-N[i].b<.06) j++; const G=N.slice(i,j).sort((a,b)=>a.m-b.m);
-    if(G.length>1&&G[G.length-1].m-G[0].m>12){ let g=0,at=1; for(let k=1;k<G.length;k++){ const d=G[k].m-G[k-1].m; if(d>g){ g=d; at=k; } } G.forEach((n,k)=>n.h=k<at?'L':'R'); }
-    else { const mid=(G[0].m+G[G.length-1].m)/2; let h=mid>=SP?'R':'L'; const o=h==='R'?'L':'R'; if(G.length===1&&last[o]!=null&&Math.abs(G[0].m-last[o])<=4&&Math.abs(mid-SP)<=5) h=o; G.forEach(n=>n.h=h); }
-    G.forEach(n=>last[n.h]=n.m); i=j; }
-  return N; }
+/* 27 Dec (Jamie): the keyboard is split in two like a piano lesson: the bass side, below middle C, is the left hand; middle C and up is the right */
+const FALL_SPLIT=60;
+function fallHands(N){ N.forEach(n=>n.h=n.m<FALL_SPLIT?'L':'R'); return N; }
 function fallLoad(force){ const p=fallPart(); if(!p){ FALL.notes=[]; FALL.part=null; return; } const pr=fallPair(p), k=(pr?pr.R+'+'+pr.L:p)+'|'+(H&&H.past?H.past.length:0)+'|'+S.bpm+'|'+S.song.sections.length;
   if(!force&&k===FALL.key&&performance.now()-FALL.when<(S.playing?60000:1500)) return; FALL.key=k; FALL.when=performance.now(); FALL.part=p;
-  let N; if(pr){ N=[...fallRead(pr.L).map(n=>({...n,h:'L'})),...fallRead(pr.R).map(n=>({...n,h:'R'}))].sort((a,b)=>a.b-b.b||a.m-b.m); } else N=fallHands(fallRead(p));
+  let N; if(pr){ N=fallHands([...fallRead(pr.L),...fallRead(pr.R)].sort((a,b)=>a.b-b.b||a.m-b.m)); } else N=fallHands(fallRead(p));
   FALL.notes=N; const ms=N.map(n=>n.m); let lo=ms.length?Math.min(...ms):48, hi=ms.length?Math.max(...ms):84; lo=Math.max(21,lo-2); hi=Math.min(108,hi+2);
   lo=lo-mod(lo,12); hi=hi+11-mod(hi,12); while(hi-lo<36){ if(lo>21) lo-=12; if(hi-lo<36&&hi<108) hi+=12; if(lo<=21&&hi>=108) break; } FALL.lo=Math.max(21,lo); FALL.hi=Math.min(108,hi); }
 function fallNow(){ const q=S.playing&&typeof playPos==='function'?playPos():null; if(q) return trsBeatOfSec(q.si)+q.beat; if(FALL.view!=null) return FALL.view; const a=songPos(); return trsBeatOfSec(a.si)+a.beat; }
@@ -24756,6 +24750,7 @@ function fallDraw(){ FALL.raf=0; const cv=FALL.cv; if(!FALL.on||!cv||!cv.offsetP
   /* the stage */ const bg=g.createLinearGradient(0,0,0,top); bg.addColorStop(0,'#070a18'); bg.addColorStop(1,'#151b3a'); g.fillStyle=bg; g.fillRect(0,0,W,top);
   for(let m=FALL.lo;m<=FALL.hi;m++){ const k=K[m]; if(!k||k.black) continue; if(mod(m,12)===0){ g.fillStyle='rgba(140,160,255,.16)'; g.fillRect(k.x,0,1,top); } else if(mod(m,12)===5){ g.fillStyle='rgba(140,160,255,.07)'; g.fillRect(k.x,0,1,top); } }
   for(let m=FALL.lo;m<=FALL.hi;m++){ const k=K[m]; if(k&&k.black){ g.fillStyle='rgba(0,0,0,.22)'; g.fillRect(k.x,0,k.w,top); } }
+  { const k=K[FALL_SPLIT]; if(k){ const dg=g.createLinearGradient(k.x-1,0,k.x+1,0); g.save(); g.globalAlpha=.55; g.fillStyle=FALL_COL.L[0]; g.fillRect(k.x-1.5,0,1.5,top); g.fillStyle=FALL_COL.R[0]; g.fillRect(k.x,0,1.5,top); g.restore(); g.font='600 10px '+(FALL.ff||'system-ui'); g.fillStyle='rgba(220,226,255,.55)'; g.textAlign='right'; g.fillText('LEFT',k.x-6,top-8); g.textAlign='left'; g.fillText('RIGHT',k.x+6,top-8); } }
   const b0=Math.floor(now); for(let b=b0;b<now+FALL.ahead+1;b++){ const y=top-(b-now)*ppb; if(y<0||y>top) continue; const bar=mod(b,B)===0; g.fillStyle=bar?'rgba(160,180,255,.22)':'rgba(160,180,255,.07)'; g.fillRect(0,y,W,bar?1.5:1); }
   /* the notes */ const lit={}; FALL.notes.forEach(n=>{ if(n.b>now+FALL.ahead+.1||n.b+n.d<now-.05) return; const k=K[n.m]; if(!k) return; const y1=top-(n.b-now)*ppb, y0=top-(n.b+n.d-now)*ppb, h=Math.max(4,y1-y0), x=k.x+(k.black?0:ww*.08), w=k.black?k.w:ww*.84, [c0,c1]=FALL_COL[n.h], on=n.b<=now&&n.b+n.d>now;
     if(on) lit[n.m]=n.h; const yy=Math.min(y0,top), hh=Math.max(0,Math.min(top,y0+h)-yy); if(hh<=0) return; const gr=g.createLinearGradient(x,yy,x+w,yy+hh); gr.addColorStop(0,c0); gr.addColorStop(1,c1);
