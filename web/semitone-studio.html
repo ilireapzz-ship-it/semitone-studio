@@ -19680,7 +19680,7 @@ function mxInit(){ const host=$('#cMix'); if(!host) return;
  host.addEventListener('contextmenu',e=>{
   const t=e.target.closest('.strip.st2 .st-top');if(!t||e.target.closest('button'))return;
   const id=t.closest('.strip').dataset.ch;if(!id||id==='master'||id==='fx')return;
-  e.preventDefault();e.stopPropagation();ctxOpen(e.clientX,e.clientY,[[rtIs(id)?'Rename bus or return…':'Rename track…',()=>renameChannel(id)]]);
+  e.preventDefault();e.stopPropagation();const bus=rtIs(id), dn=bus?((rtGet(id)||{}).n||'this bus'):trName(id); ctxOpen(e.clientX,e.clientY,[[bus?'Rename bus or return…':'Rename track…',()=>renameChannel(id)],'-',[`Delete ${dn}`,()=>{ if(bus) rtDelete(id); else trackDelete(id); try{ renderStrips('song'); }catch(_){} },true]]); /* 27 Dec (Jamie): delete a strip from its right-click menu; Undo brings it back */
  },true);
   host.addEventListener('pointerdown',e=>{ const st=e.target.closest('.strip[data-ch]'); MXR.down=st&&e.button===0?{ch:st.dataset.ch,x:e.clientX,y:e.clientY}:null; },true);
   host.addEventListener('click',e=>{ const d=MXR.down; MXR.down=null; const st=e.target.closest('.strip[data-ch]'); if(!st||!d||d.ch!==st.dataset.ch||Math.abs(e.clientX-d.x)>4||Math.abs(e.clientY-d.y)>4) return; if(e.target.closest('button,input,select,textarea,[role=slider],[data-mxr],.sf,.knob,[data-mckn],[data-pkn],canvas,a,label')) return; const ch=st.dataset.ch; MXR.selected=ch; if(MXR.src){MXR.src=null;renderStrips('song');} for(const el of host.querySelectorAll('.strip[data-ch]'))el.classList.toggle('mx-selected',el.dataset.ch===ch);host.querySelector('.mix-row')?.redrawCables?.(); });
