@@ -1,0 +1,28 @@
+// 27 Dec (Jamie): Practice, the chord game beside Falling notes. It asks for one chord at a time (this section's chords, or Level 1 to 3),
+// shows its name and how it looks on sheet music, turns it green when its notes are played together and moves on; Reveal lights the keys.
+const {chromium}=require('playwright'); const url='file://'+require('path').resolve(__dirname,'../../web/semitone-studio.html');
+const fails=[], errs=[]; const ok=(c,m,x)=>{ if(!c) fails.push(m); console.log((c?'ok  ':'FAIL')+' '+m+(c||x===undefined?'':' '+JSON.stringify(x))); };
+(async()=>{ const b=await chromium.launch(); const p=await b.newPage({viewport:{width:1440,height:900}}); p.on('pageerror',e=>errs.push(e.message));
+ await p.addInitScript(()=>{ window.__noStart=1; try{ localStorage.removeItem('ss_prac_mode'); }catch(_){} }); await p.goto(url); await p.waitForTimeout(1300);
+ await p.evaluate(async()=>{ try{ startClose(); }catch(e){} SHELL.part='chords'; S.editLayer='chords'; shellDock('roll'); await new Promise(r=>setTimeout(r,300)); });
+ let r=await p.evaluate(()=>{ const b=$('#pracBtn'), f=$('#fallBtn'), fi=$('#drFill'); return {b:!!b&&b.offsetParent!==null,order:f&&b&&f.nextElementSibling===b&&b.nextElementSibling===fi,icon:!!b.querySelector('svg ellipse')}; });
+ ok(r.b&&r.order&&r.icon,'Practice sits between Falling notes and Fill in, with a chord-on-a-staff picture',r);
+ await p.click('#pracBtn'); await p.waitForTimeout(400);
+ r=await p.evaluate(()=>{ const L=laneRegions().R.filter(x=>x.c&&x.c.pcs&&x.c.pcs.length).map(x=>x.c.sym); return {on:PRAC.on&&FALL.on&&FALL.play,card:!$('#pracCard').hidden,list:PRAC.list.map(c=>c.sym),want:L,name:$('.pr-name b').textContent,sheet:!!$('#pracSheet svg'),tabs:[...document.querySelectorAll('.pr-lv')].map(x=>x.textContent+':'+x.getAttribute('aria-pressed'))}; });
+ ok(r.on&&r.card,'Practice opens on the falling keyboard with play-along on',r);
+ ok(r.list.join()===r.want.join()&&r.name===r.list[0],'This song asks for the section’s chords in order',r);
+ ok(r.sheet,'the chord is drawn on sheet music');
+ ok(r.tabs.join()==='This song:true,Level 1:false,Level 2:false,Level 3:false','four tabs: This song and three levels',r.tabs);
+ r=await p.evaluate(async()=>{ const c=PRAC.list[0], w=[...c.pcs].map(x=>60+x); w.slice(0,-1).forEach(m=>liveOn(m,.8)); await new Promise(q=>setTimeout(q,150)); const half=PRAC.got[0]; liveOn(w[w.length-1],.8); await new Promise(q=>setTimeout(q,150)); const got=PRAC.got[0], won=$('.pr-main').classList.contains('won'), chip=$('.pr-chip').classList.contains('yes'); Object.keys(LIVE.held).forEach(m=>liveOff(+m)); await new Promise(q=>setTimeout(q,1100)); return {half,got,won,chip,i:PRAC.i,name:$('.pr-name b')&&$('.pr-name b').textContent}; });
+ ok(!r.half&&r.got==='yes'&&r.won&&r.chip,'part of the chord isn’t enough; all its notes together turn it green',r);
+ ok(r.i===1&&r.name===(await p.evaluate(()=>PRAC.list[1].sym)),'then it moves on to the next chord',r);
+ await p.click('[data-pr="hint"]'); await p.waitForTimeout(200);
+ r=await p.evaluate(()=>{ const lit={}; pracLit(lit); const c=PRAC.list[PRAC.i]; return {lit:Object.keys(lit).length,hs:Object.values(lit).every(v=>v==='H'),n:c.pad.length,names:!$('.pr-notes').classList.contains('hid')}; });
+ ok(r.lit===r.n&&r.hs&&r.names,'Reveal lights the chord’s keys and shows its notes',r);
+ for(const [lv,test] of [['1',c=>/^[A-G]m?$/.test(c.sym)],['2',c=>/^[A-G][♯♭]m?$/.test(c.sym)],['3',c=>!/^[A-G][♯♭]?m?$/.test(c.sym)]]){ await p.click(`[data-pr="mode"][data-m="${lv}"]`); await p.waitForTimeout(150);
+   const L=await p.evaluate(()=>PRAC.list.map(c=>({sym:c.sym,pcs:c.pcs,sp:c.sp}))); ok(L.length===8&&L.every(test),`Level ${lv}: ${lv==='1'?'major and minor on white keys':lv==='2'?'major and minor on sharps and flats':'sevenths, sus, diminished…'}`,L.map(c=>c.sym)); }
+ r=await p.evaluate(()=>{ const c=pracMake('B',-1,'m7♭5'), d=pracMake('F',1,''); return {c:c.sp.map(x=>x.letter+x.acc).join(' '),cp:c.pcs.join(),d:d.sp.map(x=>x.letter+x.acc).join(' ')}; });
+ ok(r.c==='B-1 D-1 F-1 A-1'&&r.d==='F1 A1 C1','notes are spelled from the root (B♭m7♭5 = B♭ D♭ F♭ A♭, F♯ = F♯ A♯ C♯)',r);
+ await p.click('#pracBtn'); await p.waitForTimeout(200); r=await p.evaluate(()=>({prac:PRAC.on,card:!$('#pracCard')||$('#pracCard').hidden,fall:FALL.on,keys:!!LIVE.keys}));
+ ok(!r.prac&&r.card&&!r.fall&&!r.keys,'clicking Practice again puts the normal roll back',r);
+ ok(!errs.length,'no page errors',errs); await b.close(); console.log(fails.length?`\n${fails.length} FAILED`:'\nall good'); process.exit(fails.length?1:0); })();
