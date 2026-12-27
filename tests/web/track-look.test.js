@@ -19,5 +19,10 @@ const {chromium}=require('playwright'); const url='file://'+require('path').reso
  const [L,T,,H]=info.r, drag=async(a,z)=>{ await p.mouse.move(L+a,T+40); await p.mouse.down(); await p.mouse.move(L+(a+z)/2,T+H/2,{steps:5}); await p.mouse.move(L+z,T+H-30,{steps:5}); await p.mouse.up(); return p.evaluate(()=>({n:S.selSet.size,sel:S.sel})); };
  const m1=await drag(info.x0[0]-info.off+5,info.x0[1]-info.off+info.w[1]/2), m2=await drag(info.x0[1]-info.off+5,info.x0[1]-info.off+info.w[1]-5);
  console.log(JSON.stringify({m1,m2})); ok(info.whole,'the roll shows the whole track'); ok(m1.n>0&&m1.sel===1,'a box that starts in an empty section selects the notes it covers in the next one'); ok(m2.n>m1.n,'a box over a whole section selects all of them');
+ // 5. with tall tracks the timeline scrolls down: the playhead still runs past the last track
+ await p.evaluate(()=>{ for(let i=0;i<6;i++) xAdd('pad'); tlZoomTo(4,600); $('#playBtn')?$('#playBtn').click():play(); }); await p.waitForTimeout(1500);
+ const ph=await p.evaluate(()=>{ const A=$('#arr'); A.style.height=A.style.maxHeight='200px'; A.scrollTop=A.scrollHeight; return new Promise(res=>requestAnimationFrame(()=>requestAnimationFrame(()=>{ const h=$('#arrHead').getBoundingClientRect(), rows=[...document.querySelectorAll('#arrRows .arr-row')], last=rows[rows.length-1].getBoundingClientRect(), mk=$('#arrMark'); res({st:A.scrollTop,head:h.bottom,last:last.bottom,mk:mk.style.height,hd:$('#arrHead').style.height}); }))); });
+ await p.evaluate(()=>{ try{ stopPlay(); }catch(e){} const A=$('#arr'); A.style.height=A.style.maxHeight=''; });
+ console.log(JSON.stringify(ph)); ok(ph.st>0&&ph.head>=ph.last-1,'scrolled down, the playhead still reaches the last track'); ok(ph.mk===ph.hd,'the stopped marker is as tall');
  console.log(JSON.stringify(errs)); ok(!errs.length,'no page errors');
  await b.close(); if(fails.length){ console.log('FAILED: '+fails.length); process.exit(1); } console.log('all good'); })();
