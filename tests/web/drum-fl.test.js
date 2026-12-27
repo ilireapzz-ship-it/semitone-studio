@@ -14,10 +14,10 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  const ev=(k,r)=>p.evaluate(([k,r])=>EV(k,r).map(e=>({r:e.r,i:e.i,x:+e.x.toFixed(4),vel:+e.vel.toFixed(3),pan:e.pan,tune:e.tune,len:e.len,gr:e.gr||0})),[k,r]);
  const undo=async()=>{ await p.keyboard.press('Control+z'); await p.waitForTimeout(250); };
  const lastLabel=()=>p.evaluate(()=>H.past.length?H.past[H.past.length-1].label:'');
- const box=sel=>p.evaluate(s=>{ const q=document.querySelector(s).getBoundingClientRect(); return {x:q.left,y:q.top,w:q.width,h:q.height}; },sel);
+ const box=sel=>p.evaluate(s=>{ const el=document.querySelector(s); if(el.closest('#beatPads')) el.scrollIntoView({block:'nearest'}); const q=el.getBoundingClientRect(); return {x:q.left,y:q.top,w:q.width,h:q.height}; },sel);
 
  // ---- the look: every drum has a volume knob, a pan knob, M and S; the strip is under the grid; the header is still one row
- const ui=await p.evaluate(()=>({rows:document.querySelectorAll('#seq .seq-row[data-row]').length,rp:document.querySelectorAll('#seq [data-rp]').length,m:document.querySelectorAll('#seq [data-rm]').length,s:document.querySelectorAll('#seq [data-rs]').length,graph:!!$('#beatGraph'),cols:document.querySelectorAll('#beatGraph .gcol').length,bars:[...document.querySelectorAll('#beatBars [data-bb]')].map(x=>x.textContent+':'+x.getAttribute('aria-pressed')).join(),headH:$('#beatPanel .beat-top').getBoundingClientRect().height,rpW:$('#seq [data-rp]').getBoundingClientRect().width}));
+ const ui=await p.evaluate(()=>({rows:document.querySelectorAll('#seq .seq-row[data-row]').length,rp:document.querySelectorAll('#seq [data-rp]').length,m:document.querySelectorAll('#seq [data-rm]').length,s:document.querySelectorAll('#seq [data-rs]').length,graph:!!$('#beatGraph'),cols:document.querySelectorAll('#beatGraph .gcol').length,bars:[...document.querySelectorAll('#beatBars [data-bb]')].map(x=>x.textContent+':'+x.getAttribute('aria-pressed')).join(),headH:document.querySelector('.beat-top').getBoundingClientRect().height,rpW:$('#seq [data-rp]').getBoundingClientRect().width}));
  ok(ui.rows===7&&ui.rp===7&&ui.m===7&&ui.s===7&&ui.graph&&ui.cols===16&&/1 bar:true/.test(ui.bars)&&ui.headH<70&&ui.rpW<20,'every drum has pan, M and S; the strip sits under the grid; the header is one row',ui);
 
  // ---- the strip under the grid (FL's graph editor)
@@ -118,7 +118,7 @@ const {chromium}=require('playwright'), path=require('path'); const url='file://
  await p.evaluate(()=>{ window.__hits=[]; const d0=drumHit; drumHit=function(k,t,v,o){ if(!(o&&o.bus)) __hits.push([k,+v.toFixed(2)]); return d0.apply(this,arguments); }; });
  await p.click('#beatView [data-bv="pads"]'); await p.waitForTimeout(200);
  const pads=await p.evaluate(()=>({n:document.querySelectorAll('#beatPads .pad[data-pad]').length,add:document.querySelectorAll('#beatPads .pad.add').length,toms:!!document.querySelector('#beatPads .pad[data-pad="tomL"]'),steps:$('#beatSteps').hidden,first:document.querySelector('#beatPads .pad').textContent,rep:document.querySelectorAll('#padRep [data-prep]').length}));
- ok(pads.n===10&&pads.add===2&&pads.toms&&pads.steps&&/Kick/.test(pads.first)&&pads.rep===5,'Pads shows a pad per drum with its key, the toms, empty pads for your own sounds, and note repeat',pads);
+ ok(pads.n===10&&pads.add===1&&pads.toms&&pads.steps&&/Kick/.test(pads.first)&&pads.rep===5,'Pads shows a pad per drum with its key, the toms, one ＋ pad for your own sounds, and note repeat',pads);
  c=await box('#beatPads .pad[data-pad="snare"]'); await p.mouse.move(c.x+c.w/2,c.y+c.h-3); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(80); await p.mouse.move(c.x+c.w/2,c.y+3); await p.mouse.down(); await p.mouse.up(); await p.waitForTimeout(80);
  await p.keyboard.down('a'); await p.keyboard.up('a'); await p.waitForTimeout(80);
  const hits=await p.evaluate(()=>({h:__hits.slice(),tool:S.rollTool||'select'})); ok(hits.h.length===3&&hits.h[0][0]==='snare'&&hits.h[0][1]>hits.h[1][1]&&hits.h[2][0]==='kick'&&hits.tool==='select','a pad plays, harder nearer the bottom; the A key plays the kick and changes no tool',hits);
