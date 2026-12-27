@@ -9,6 +9,8 @@
 @container (max-width:105px){#timeline .sec .sec-grip{display:none}#timeline .sec:has(.r4tag) b{margin-left:30px}#timeline .sec .sec-x{position:absolute;right:0}}
 @container (max-width:52px){#timeline .sec .r4tag{left:4px;padding:0 2px}#timeline .sec .r4tag svg{display:none}#timeline .sec:has(.r4tag) b{margin-left:12px}}
 #arrRows .arr-cell.in-sel{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 72%,transparent),inset 0 0 0 200px color-mix(in srgb,var(--accent) 12%,transparent)!important}
+/* 27 Dec: the Transitions lane has no clip of its own, so the selected section doesn't outline it (its samples and blocks draw in .trl-ovl) */
+#arrRows .trl-cells>.arr-cell.in-sel{box-shadow:none!important}
 .r4line,.r4tip{position:fixed;z-index:99999;pointer-events:none;background:#78e4cb;color:#10222c}
 .r4line{width:2px}.r4tip{padding:5px 9px;border-radius:6px;font:600 12px system-ui}
 .r4drag,.r4drag *{user-select:none!important;cursor:grabbing!important}
@@ -5609,6 +5611,7 @@ function fitWire(){
   }else if(d.el?._owner52){openRoll(d.g.p,d.a)
   }else if(d.lane._part){
    if(S.rollTool==='erase'&&d.g)return fitMove(null,d.g,0,true)
+   clipFocusSet(d.g&&d.el&&(d.lane._groups||[]).filter(q=>q.p===d.g.p).length>1?{p:d.lane._part,a:d.g.a,b:d.g.b,c:getComputedStyle(d.el).color}:null)
    openRoll(d.lane._part,d.a)
   }else if(!d.el)fitMenu(d.lane,d.a)
  },true)
@@ -5880,7 +5883,7 @@ function renderRollOne(beatPos,O){
   });
   if(PV){ S.rects=[]; const col=partColor(RP), edit=!rollLinked(); g.globalAlpha=S.parts[RP]&&S.parts[RP].on?1:.4; PV.forEach(n=>{ const a=swingT(n.start), e=swingT(n.start+n.dur), on=beatPos!=null&&beatPos>=a&&beatPos<e, x=X(a)+1, w=Math.max(X(e)-X(a)-2,3), y=Y(n.m)+.5, h=Math.max(rh-1,3); g.fillStyle=on?lighten(col,.35):col; g.beginPath(); g.roundRect?g.roundRect(x,y,w,h,2):g.rect(x,y,w,h); g.fill(); if(n.src===S.selNote||S.selSet.has(n.src)){ g.strokeStyle=ink; g.lineWidth=2; g.strokeRect(x+1,y+1,w-2,h-2); if(S.selSet.has(n.src)&&S.selSet.size>1){ const ga=g.globalAlpha; g.fillStyle=ink; g.globalAlpha=.18; g.fillRect(x,y,w,h); g.globalAlpha=ga; } } if(w>=20&&h>=7){ g.save(); g.beginPath(); g.rect(x,y,w,h); g.clip(); g.fillStyle=inkOn(col); g.font=`600 ${Math.max(7,Math.min(10,h-1)).toFixed(1)}px ${MF()}`; g.textBaseline='middle'; g.fillText(noteName(n.m),x+3,y+h/2+.5); g.restore(); } if(edit) S.rects.push({x,y,w,h,n}); }); }
   arpDraw(g,X,Y,rh,beatPos); let keyOn=null; if(beatPos!=null){ keyOn=new Set(); (PV||P.melody).forEach(n=>{ const a=swingT(n.start), e=swingT(n.start+n.dur); if(beatPos>=a&&beatPos<e) keyOn.add(n.m); }); }
-  g.globalAlpha=1; S.rl={TB,W,H,lo,hi,top,rh,B}; if(O) O.out={X,Y,rh,lo,hi,keyOn}; else { rollKeys(lo,hi,Y,rh,keyOn); if(beatPos==null) rollLane(X,W); if(typeof renderBassRoll==='function') renderBassRoll(beatPos); }
+  g.globalAlpha=1; { const F=!O&&clipFocus(); if(F){ g.save(); g.fillStyle='#000'; g.globalAlpha=.22; if(F.a>0) g.fillRect(0,top-4,X(F.a),H-8-top); if(F.b<TB) g.fillRect(X(F.b),top-4,W-X(F.b),H-8-top); g.globalAlpha=.7; g.strokeStyle=F.c||acc; g.lineWidth=1.5; [F.cutA&&F.a,F.cutB&&F.b].forEach(v=>{ if(v===false||v==null) return; const x=Math.round(X(v))+.5; g.beginPath(); g.moveTo(x,top-4); g.lineTo(x,H-12); g.stroke(); }); g.restore(); } } S.rl={TB,W,H,lo,hi,top,rh,B}; if(O) O.out={X,Y,rh,lo,hi,keyOn}; else { rollKeys(lo,hi,Y,rh,keyOn); if(beatPos==null) rollLane(X,W); if(typeof renderBassRoll==='function') renderBassRoll(beatPos); }
   if(!O||O.active){ const mx=X(S.playFrom||0); g.strokeStyle=ratio; g.globalAlpha=.75; g.setLineDash([3,3]); g.lineWidth=1; g.beginPath(); g.moveTo(mx+.5,top-6); g.lineTo(mx+.5,H-12); g.stroke(); g.setLineDash([]); g.globalAlpha=1; g.fillStyle=ratio; g.beginPath(); g.moveTo(mx-5,0); g.lineTo(mx+5,0); g.lineTo(mx,8); g.closePath(); g.fill(); }
   if(S.sliceX!=null){ g.strokeStyle=css('--bad'); g.lineWidth=1.5; g.setLineDash([4,3]); g.beginPath(); g.moveTo(S.sliceX+.5,top-4); g.lineTo(S.sliceX+.5,H-12); g.stroke(); g.setLineDash([]); g.fillStyle=css('--bad'); g.font='12px system-ui'; g.fillText('✂',S.sliceX+3,top+4); }
   if(S.editLayer==='chords') S.rects=[];
@@ -14452,7 +14455,12 @@ function bassGenSec(si){ const B=METERS[S.meter].B, out=[]; barList('song').forE
 /* the list of notes the roll edits. A bass line nobody has touched, or an empty part, is a draft until the first real change. */
 function rollArr(){ const p=rollPart(); if(!p) return matOfSel().melody; if(p==='drums') return drumArr(); const k=secKey(S.sel), x=rollX(); if(x&&x.linkTo) return xNotes(x,S.sel); const own=x?x.notes[k]:(S.bassOwn||{})[k]; if(own) return own; const key=p+'|'+k; if(ROLLP.key!==key||!ROLLP.draft){ ROLLP.key=key; ROLLP.k=k; ROLLP.p=p; ROLLP.draft=x?[]:bassGenSec(S.sel); ROLLP.base=JSON.stringify(ROLLP.draft); } return ROLLP.draft; }
 function rollAttach(){ if(!ROLLP) return; drumWrite(); const D=ROLLP.draft, same=!D||JSON.stringify(D)===ROLLP.base; /* mid-drag, an untouched draft must survive: the first small move used to drop it, so the note snapped back on release */ if(same&&((typeof drag!=='undefined'&&drag)||(typeof VEL!=='undefined'&&VEL.d))) return; ROLLP.key=null; ROLLP.draft=null; if(same) return; if(ROLLP.p==='bass') S.bassOwn={...(S.bassOwn||{}),[ROLLP.k]:D}; else { const x=xList().find(q=>q.id===ROLLP.p); if(x) x.notes[ROLLP.k]=D; } }
-function rollView(){ if(rollPart()==='drums') return rollArr().map(n=>({...n,dur:.25,src:n})); const x=rollX(), oc=x&&!x.linkTo?(x.octave||0)*12:0; return rollArr().map(n=>({...n,m:n.m+oc,src:n})); }
+function rollView(){ if(rollPart()==='drums') return rollArr().map(n=>({...n,dur:.25,src:n})); const x=rollX(), oc=x&&!x.linkTo?(x.octave||0)*12:0, F=clipFocus(); return rollArr().filter(n=>!F||(n.start>=F.a-1e-6&&n.start<F.b-1e-6)).map(n=>({...n,m:n.m+oc,src:n})); }
+/* 27 Dec (Jamie): clicking a small Smart Fit bubble shows only its notes in the roll, between two faint lines in the bubble's colour;
+   the track name, or a bubble that holds the whole part, shows everything. CLIPF is in song beats; clipFocus() gives it in the open section's beats. */
+let CLIPF=null;
+function clipFocusSet(f){ CLIPF=f||null; }
+function clipFocus(){ const F=CLIPF; if(!F||!S.song||F.p!==rollPart()||rollPart()==='drums') return null; try{ const st=lcStarts(), s0=st[S.sel]; if(s0==null) return null; const a=F.a-s0, b=F.b-s0, TB=(S.song.sections[S.sel]||{}).bars*METERS[S.meter].B; if(!(b>0&&a<TB)) return null; return {a:Math.max(0,a),b:Math.min(TB,b),c:F.c,cutA:a>0,cutB:b<TB}; }catch(e){ return null; } }
 /* drums: the step grid and the piano roll are two views of one pattern. Each row is a line on the roll, the pattern is one bar. */
 function drumM(i){ return 60+ROWS.length-1-i; }
 function rollMin(){ const p=rollPart(); return p==='drums'?60-DR_R:p?12:36; }
@@ -16813,7 +16821,7 @@ const FILL_OF={lead:'melody',chords:'chords',bass:'bass',drums:'drums'};
 function ctxFill(p,at){ if(!S.song||!wtCan(p)) return []; const sec=S.song.sections[S.sel], go=sc=>()=>{ wtStart(p,sc); toast(`${WT.label}: › for another, ‹ to go back, Undo takes it out`); };   return [[`✦ Fill in ${trName(p)} for ${sec.name}`,go('sec')],[`✦ Fill in ${trName(p)} for the whole song`,go('all')],...(FILL_OF[p]?[['Fill in other parts…',()=>fillPop(at)]]:[]),'-']; }
 /* pick a whole track: click the empty part of its name box. Right-click it to write it, then step through takes until one fits */
 const TSEL={p:null};
-function trSelectPart(p){ trPick(p); if(p==='drums') shellDock('beat'); else if(xList().some(q=>q.id===p)) shellDock('xroll'); else if(p==='bass') shellDock('bass'); else { shellDock('roll'); setLayer(p==='lead'?'melody':'chords'); } SHELL.part=p; arrRender(); }
+function trSelectPart(p){ clipFocusSet(null); trPick(p); if(p==='drums') shellDock('beat'); else if(xList().some(q=>q.id===p)) shellDock('xroll'); else if(p==='bass') shellDock('bass'); else { shellDock('roll'); setLayer(p==='lead'?'melody':'chords'); } SHELL.part=p; arrRender(); }
 function trPick(p,paint){ TSEL.p=p||null; if(p) SHELL.part=p;  /* 21 Dec: an older print (an audio track from a render) is never armed by a click */ if(p&&!isAu(p)&&!isLt(p)){ const want=p==='lead'?'melody':p==='chords'?'chords':(p==='bass'||p==='drums'||xList().some(x=>x.id===p))?'part':null; if(want&&S.editLayer!==want){ setLayer(want); SHELL.part=p; } else if(!S.playing) setTimeout(()=>renderRoll(),0); } if(!p) wtClose(); if(paint||!p){ document.querySelectorAll('#arrRows .arr-row.track').forEach(r=>{ const on=!!p&&r.dataset.track===p; r.classList.toggle('tr-picked',on); const h=r.querySelector('.tr-h'); if(h) h.classList.toggle('sel',on); }); } else arrRender(); }
 const WT={p:null,scope:'sec',si:0,list:[],i:-1,label:null};
 function wtCan(p){ if(FILL_OF[p]) return true; const x=xList().find(q=>q.id===p); return !!(x&&!x.linkTo&&XP.name[x.role]&&x.role!=='texture'); }
