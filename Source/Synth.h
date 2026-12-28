@@ -924,6 +924,10 @@ namespace st
 class Synth
 {
 public:
+    // 28 Dec: a second engine plays the keys you press, on the audio thread, the moment they arrive (PluginProcessor `live`). It shares the
+    // song's patch but not its effect bank, whose filters and echoes belong to the song's own engine.
+    bool liveOnly = false;
+
     static constexpr int maxVoices = 96;
 
     Synth() { sorted.reserve (8192); }
@@ -963,7 +967,7 @@ public:
         if (next != current)
         {
             current = std::move (next);
-            fxBus = current ? current->fx.get() : nullptr;
+            fxBus = current && ! liveOnly ? current->fx.get() : nullptr;   // the keys you play (liveOnly) leave the song's effects alone: they hold running state
             if (fxBus != nullptr && current->fxTune) for (const auto& d : *current->fxTune) if (auto* f = fxBus->find (d)) f->retune (d);
             transAt = 0; lastBeat = -1;
             busL.fill (0); busR.fill (0); chorusCh.fill (-1); busLevel.fill (1); busPan.fill (0); busStereo.fill (false);

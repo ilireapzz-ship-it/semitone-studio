@@ -149,6 +149,8 @@ SemitoneEditor::SemitoneEditor (SemitoneProcessor& p)
         midiWatch = juce::MidiDeviceListConnection::make ([self] { if (self != nullptr) { self->midiKeyboardsOn(); if (self->extLast.isObject()) self->extApply (self->extLast); } });
     }
     startTimerHz (60);
+    midiPump.f = [this] { pumpMidi(); };
+    midiPump.startTimer (4);
 }
 
 // A loop's audio stays beside the app, so the app and the plug-in window both find it. Chunks of base64, like the section clips.
@@ -340,6 +342,7 @@ void SemitoneEditor::clipFile()
 SemitoneEditor::~SemitoneEditor()
 {
     stopTimer();
+    midiPump.stopTimer();
     proc.writeAutosave (true);      // 25 Nov: the last seconds before closing were lost. First as it is, in case a plug-in crashes when asked for its sound
     proc.refreshHostStates();
     proc.writeAutosave (true);
@@ -347,6 +350,19 @@ SemitoneEditor::~SemitoneEditor()
 }
 
 // Where the page runs, and the song it opens with. `again`: a different song was put in from outside (a DAW preset) while the window was open.
+void SemitoneEditor::pumpMidi()
+{
+    incoming.clear();
+    if (proc.popIncomingMidi (incoming) > 0)
+    {
+        juce::Array<juce::var> arr;
+        for (auto v : incoming) { arr.add ((int) (v & 0xff)); arr.add ((int) ((v >> 8) & 0xff)); arr.add ((int) ((v >> 16) & 0xff)); }
+        auto* m = new juce::DynamicObject();
+        m->setProperty ("m", arr);
+        browser.emitEventIfBrowserIsVisible ("st_midiin", juce::var (m));
+    }
+}
+
 void SemitoneEditor::sendInit (bool again)
 {
     loadsSeen = proc.stateLoads();
@@ -356,6 +372,7 @@ void SemitoneEditor::sendInit (bool again)
     o->setProperty ("bounce2", true);   // st_bounce takes a range, solo channels (stems), dry, bits, sr, tail and norm; st_bounce_cancel
     o->setProperty ("convert", true);   // st_convert: pick audio files and save them as WAV
     o->setProperty ("drumHit", true);   // this build's engine takes a drum hit's own pan, pitch and length (controllers 85-88, Synth::handle)
+    o->setProperty ("live", true);   // 28 Dec: st_live {ch, kind}: the app plays the keys you press itself (1 built-in sound, 2 a plug-in); st_live_ready {ch}
     o->setProperty ("wideCh", true);   // 27 Dec: parts may use channels 25-40 as well as 0-15 (Chans.h); MIDI out still carries only 0-15
     o->setProperty ("extSynth", proc.host != nullptr);   // 10 Dec: st_ext / st_ext_list: a part on an outside synth (MIDI out + an audio input), the app only
     o->setProperty ("lib2", true);  // 20 Dec: st_lib comes once per tab with src (splice, cloud, other); st_lib_pick and st_lib_get take src
@@ -437,6 +454,7 @@ juce::WebBrowserComponent::Options SemitoneEditor::makeOptions()
             if (path.isNotEmpty()) openSongAt (juce::File (path)); else openSong();
         })
         // Semitone's own sounds: the interface sends the section layout, renders what is missing, sends it in chunks
+        .withEventListener ("st_live", [this] (const juce::var& v) { proc.setLive ((int) v.getProperty ("ch", -1), (int) v.getProperty ("kind", 0)); })
         .withEventListener ("st_soundmode", [this] (const juce::var& v) { proc.setSoundMode ((int) v.getProperty ("mode", 0)); })
         .withEventListener ("st_audio_layout", [this] (const juce::var& v) {
             const auto need = proc.setAudioLayout (v.getProperty ("items", juce::var()));
@@ -843,14 +861,13 @@ void SemitoneEditor::timerCallback()
             browser.emitEventIfBrowserIsVisible ("st_macro_host", juce::var (o));
         }
     // notes played into the plugin
-    incoming.clear();
-    if (proc.popIncomingMidi (incoming) > 0)
+    pumpMidi();
+    // 28 Dec: the part you play live has every key ready in the app's engine: the page stops playing those keys itself
+    if (proc.liveReady.load() != liveReadySent)
     {
-        juce::Array<juce::var> arr;
-        for (auto v : incoming) { arr.add ((int) (v & 0xff)); arr.add ((int) ((v >> 8) & 0xff)); arr.add ((int) ((v >> 16) & 0xff)); }
-        auto* m = new juce::DynamicObject();
-        m->setProperty ("m", arr);
-        browser.emitEventIfBrowserIsVisible ("st_midiin", juce::var (m));
+        liveReadySent = proc.liveReady.load();
+        auto* o = new juce::DynamicObject(); o->setProperty ("ch", liveReadySent);
+        browser.emitEventIfBrowserIsVisible ("st_live_ready", juce::var (o));
     }
 
     // transport for the interface: playhead, tempo, whether the host is playing

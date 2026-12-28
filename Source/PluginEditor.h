@@ -16,6 +16,10 @@ public:
 
 private:
     void timerCallback() override;
+    // 28 Dec: notes you play reach the page within ~4 ms (the main timer runs 60 times a second)
+    void pumpMidi();
+    struct MidiPump : juce::Timer { std::function<void()> f; void timerCallback() override { if (f) f(); } } midiPump;
+    int liveReadySent = -2;
     juce::WebBrowserComponent::Options makeOptions();
     std::optional<juce::WebBrowserComponent::Resource> getResource (const juce::String& url);
     void saveFile (const juce::String& name, const juce::String& base64);

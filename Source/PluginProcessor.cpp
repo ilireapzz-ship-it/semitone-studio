@@ -79,6 +79,10 @@ void SemitoneProcessor::prepareToPlay (double sampleRate, int maxBlock)
     if (changed && takeRecorder.active()) takeRecorder.endEarly();   // the rest would be at another speed
     sr = sampleRate;
     blockNow = maxBlock;
+    liveSynth.liveOnly = true;
+    liveEv.reserve (512); liveOffs.reserve (128); noLive.clear();
+    if (changed) liveSynth.setPatch (nullptr);
+    liveSynth.prepare (sr);
     if (changed) { synth.setPatch (nullptr); listenWasLo = listenWasHi = -1; }   // -1: the Listen filters are worked out again for the new rate   // notes rendered for the old rate would play out of tune until the rebuild lands
     synth.prepare (sr);
     st::shelfHigh (kShelf, 1681.97, 4, sr); kHp.highpass (38.13, -6.0206, sr); kShelf.z1[0] = kShelf.z1[1] = kShelf.z2[0] = kShelf.z2[1] = 0; kHp.z1[0] = kHp.z1[1] = kHp.z2[0] = kHp.z2[1] = 0; kAcc = 0; kN = 0;
@@ -106,6 +110,16 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
         takeRecorder.push (buffer.getReadPointer (0), getTotalNumInputChannels() > 1 && buffer.getNumChannels() > 1 ? buffer.getReadPointer (1) : nullptr, buffer.getNumSamples());
     buffer.clear();
     // pass notes you play to the interface (it uses them for play-along and live recording)
+    liveEv.clear(); liveOffs.clear();
+    const int lch = liveCh.load(), lk0 = soundMode.load() == 2 ? 0 : liveKind.load(), lkind = lk0 == 1 && liveReady.load() != lch ? 0 : lk0;   // the built-in sound plays only once every key is ready; until then the page plays it
+    if (lch != liveChWas || lkind != liveKindWas)
+    {
+        // the keys go somewhere else now: let go of the ones still held where they were
+        if (liveKindWas == 1) liveSynth.silence();
+        else if (liveKindWas == 2 && st::partCh (liveChWas))
+            for (int k = 0; k < 128; ++k) if (liveDown[0].test ((size_t) k)) liveOffs.push_back ({ 0, (unsigned char) (0x80 | st::nibOf (liveChWas)), (unsigned char) k, 0, st::hiOf (liveChWas) });
+        liveDown[0].reset(); liveChWas = lch; liveKindWas = lkind;
+    }
     for (const auto meta : midi)
     {
         const auto m = meta.getMessage();
@@ -114,6 +128,12 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
             const auto* d = m.getRawData();
             // 10 Dec: a synth that echoes back the notes Semitone sends it (the JN-80 over USB) would record them twice, or loop
             if (host && host->extEcho (d[0], m.getRawDataSize() > 1 ? d[1] : 0, m.getRawDataSize() > 2 ? d[2] : 0)) continue;
+            if (lkind > 0 && st::partCh (lch) && (m.isNoteOnOrOff() || m.isPitchWheel()) && m.getRawDataSize() >= 3)
+            {
+                const int type = d[0] & 0xF0;
+                liveEv.push_back ({ juce::jlimit (0, juce::jmax (0, buffer.getNumSamples() - 1), meta.samplePosition), (unsigned char) (type | st::nibOf (lch)), d[1], d[2], st::hiOf (lch) });
+                if (type == 0x90 && d[2] > 0) liveDown[0].set ((size_t) (d[1] & 127)); else if (type == 0x80 || type == 0x90) liveDown[0].reset ((size_t) (d[1] & 127));
+            }
             const auto packed = (juce::uint32) d[0] | ((juce::uint32) d[1] << 8) | ((juce::uint32) (m.getRawDataSize() > 2 ? d[2] : 0) << 16);
             const auto w = inFifo.write (1);
             if (w.blockSize1 > 0) inBuf[(size_t) w.startIndex1] = packed;
@@ -179,6 +199,10 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
                 if (type == 0x90 && e.d2 > 0) outDown[(size_t) (e.status & 15)].set ((size_t) (e.d1 & 127));
                 else if (type == 0x80 || type == 0x90) outDown[(size_t) (e.status & 15)].reset ((size_t) (e.d1 & 127));
             }
+
+    // 28 Dec: keys you play into a part on one of your plug-ins go straight to it (they never go out as MIDI)
+    events.insert (events.end(), liveOffs.begin(), liveOffs.end());   // the keys you held on a plug-in before they moved elsewhere
+    if (liveKindWas == 2) events.insert (events.end(), liveEv.begin(), liveEv.end());
 
     // Semitone's own instruments, rendered by the interface, played on the DAW's timeline
     // (the standalone app plays its sound in the interface itself)
@@ -256,6 +280,15 @@ void SemitoneProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::Mi
     }
     else if (engineWas) { synth.silence(); waiting.clear(); }   // 25 Nov: notes left held here came back as a drone when the engine was next used
     engineWas = engineOn;
+    // 28 Dec: the keys you play, in the part's own built-in sound, as soon as they arrive
+    // it runs while a key sounds and for 8 s after (the room rings on), and costs nothing otherwise
+    if (liveKindWas == 1 && ! liveEv.empty()) liveTail = (juce::int64) (sr * 8);
+    if (liveSynth.activeVoices() > 0) liveTail = juce::jmax (liveTail, (juce::int64) (sr * 8));
+    if (mode != 2 && buffer.getNumChannels() > 0 && liveTail > 0)
+    {
+        liveSynth.process (liveKindWas == 1 ? liveEv : noLive, n, buffer.getWritePointer (0), buffer.getNumChannels() > 1 ? buffer.getWritePointer (1) : buffer.getWritePointer (0));
+        if (liveSynth.activeVoices() == 0) liveTail -= n;
+    }
 
     // your own plug-ins on Semitone's parts (desktop app)
     if (host && buffer.getNumChannels() > 0)
@@ -648,6 +681,11 @@ void SemitoneProcessor::buildSynthPatch()
             tmpl = synthTemplate;
             keys = synthKeys;
         }
+        // 28 Dec: the part you play live gets every key from C2 to C7, not only the ones the song uses
+        const int liveWant = liveKind.load() == 1 ? liveCh.load() : -1;
+        if (tmpl && liveWant >= 0)
+            for (size_t i = 0; i < tmpl->parts.size() && i < keys.size(); ++i)
+                if (tmpl->parts[i].ch == liveWant) for (int k = 36; k <= 96; ++k) keys[i].insert (k);
         std::shared_ptr<st::SynthPatch> built;
         if (tmpl != nullptr)
         {
@@ -711,6 +749,8 @@ void SemitoneProcessor::buildSynthPatch()
         retiredPatches.erase (std::remove_if (retiredPatches.begin(), retiredPatches.end(), [now] (const auto& r) { return now - r.second > 5000; }), retiredPatches.end());
         patchNow = built;
         synth.setPatch (patchNow);
+        liveSynth.setPatch (patchNow);
+        liveReady = liveWant;
     });
 }
 
@@ -1207,6 +1247,14 @@ void SemitoneProcessor::releaseRetired()
 {
     const auto now = juce::Time::getMillisecondCounter();
     retired.erase (std::remove_if (retired.begin(), retired.end(), [now] (const auto& r) { return now - r.second > 5000; }), retired.end());
+}
+
+void SemitoneProcessor::setLive (int ch, int kind)
+{
+    if (ch == liveCh.load() && kind == liveKind.load()) return;
+    liveReady = -1;
+    liveCh = ch; liveKind = kind;
+    if (kind == 1) buildSynthPatch();   // its piano or plucked notes for every key (cached once each)
 }
 
 int SemitoneProcessor::popIncomingMidi (std::vector<juce::uint32>& dest)

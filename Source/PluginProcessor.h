@@ -111,6 +111,9 @@ public:
     // MIDI played into the plugin (your keyboard, via the DAW), handed to the interface for
     // play-along, ear training and live recording. Audio thread writes, message thread reads.
     int popIncomingMidi (std::vector<juce::uint32>& dest);
+    // 28 Dec: the keys you play sound here at once (no trip through the page). kind 1: the built-in sound of part `ch`, 2: the plug-in on `ch`, 0: the page plays them
+    void setLive (int ch, int kind);
+    std::atomic<int> liveReady { -1 };   // the channel whose sound is ready to play live (every key rendered), for the page
 
 private:
     st::Sequencer sequencer;
@@ -172,6 +175,12 @@ private:
 
     // the native engine: plays whatever no rendered section covers
     st::Synth synth;
+    st::Synth liveSynth;                 // the keys you press (see setLive)
+    std::atomic<int> liveCh { -1 }, liveKind { 0 };
+    std::vector<st::Event> liveEv, liveOffs, noLive;
+    juce::int64 liveTail = 0;
+    int liveChWas = -1, liveKindWas = 0;
+    std::array<std::bitset<128>, 1> liveDown {};
     // "Macro 1-8": host parameters FL Studio can automate. Once FL moves one, its value drives that macro's controls (Automation → macros)
     std::array<juce::AudioParameterFloat*, 8> macroParams {};
     std::array<std::atomic<float>, 8> macroVal {};

@@ -11519,11 +11519,24 @@ var TAKES=[];
 const LIVE={midi:null,held:{},rec:false,recSi:null,recNotes:[],quant:.25,keys:false,oct:0,take:null,stream:null,countIn:true};
 const LKMAP={a:0,w:1,s:2,e:3,d:4,f:5,t:6,g:7,y:8,h:9,u:10,j:11,k:12,o:13,l:14,p:15,';':16};
 function posAt(now){ const P=S.PT; if(!S.playing||!P) return null; const T=P.TT; let k=0; while(k+1<T.starts.length&&T.starts[k+1]<=now) k++; if(T.starts[k]==null||now<T.starts[0]) return null; const bar=P.barAt(k), fr=Math.max(0,Math.min(1,(now-T.starts[k])/(T.durs[k]||1))); return {si:bar.si,beat:bar.b*P.B+fr*P.B}; }
+/* 28 Dec (Jamie: MIDI input a little laggy): in the app the keys you press used to come to the page and be played here, through the page's own
+   audio output, so every note waited for the page. Now the app plays them itself, on its audio thread, in the part's built-in sound or its plug-in
+   (st_live {ch, kind}); the page still lights, records and follows them, and keeps the sound for what the app can't play (drums, your samples, an
+   outside synth, the learning pages, the computer keys). A built-in sound waits for st_live_ready (every key rendered) before the page goes quiet. */
+const LIVEN={sent:'',ready:-1,ch:-1,kind:0,eng:null,engT:0};
+function liveInto(){ return LIVE.rec?LIVE.recInto||'lead':recViewOpen()&&REC.mode==='keys'?keysInto():rollPaneOpen()?rollRecPart():padsOn()?'drums':'lead'; }
+function liveNWant(){ if(!window.__JUCE__||!NATIVE.live||(typeof NSND!=='undefined'&&NSND.mode===2)) return {ch:-1,kind:0}; const page=(location.hash||'#compose').slice(1); if(/^(play|read|ear|learn|time)$/.test(page)) return {ch:-1,kind:0};
+  let p; try{ p=liveInto(); }catch(e){ return {ch:-1,kind:0}; } if(p==='drums'||extOn(p)) return {ch:-1,kind:0}; const q=S.parts[p]||xList().some(x=>x.id===p)?p:'lead'; if(isPlug(q)) return hostsHere()?{ch:hostCh(q),kind:2}:{ch:-1,kind:0};
+  const ch=hostCh(q); if(ch==null) return {ch:-1,kind:0}; if(!LIVEN.eng||performance.now()-LIVEN.engT>1000) liveNEng(); return LIVEN.eng.has(ch)?{ch,kind:1}:{ch:-1,kind:0}; }
+/* the channels the app's engine has a sound for (nativeSoundInfo takes a few ms, so at most once a second) */
+function liveNEng(){ LIVEN.engT=performance.now(); try{ LIVEN.eng=new Set((nativeSoundInfo().parts||[]).map(x=>x.ch)); }catch(e){ LIVEN.eng=new Set(); } }
+function liveNSync(){ if(!window.__JUCE__||!NATIVE.live) return; const w=liveNWant(), k=w.ch+'|'+w.kind; LIVEN.ch=w.ch; LIVEN.kind=w.kind; if(k===LIVEN.sent) return; LIVEN.sent=k; if(w.kind!==1) LIVEN.ready=-1; nEmit('st_live',w); }
+function liveNHere(p){ if(!LIVE.fromApp||!NATIVE.live||LIVEN.kind===0) return false; const q=S.parts[p]||xList().some(x=>x.id===p)?p:'lead'; if(hostCh(q)!==LIVEN.ch) return false; return LIVEN.kind===2||LIVEN.ready===LIVEN.ch; }
 function liveOn(m,vel){ if(typeof ktMidi==='function'&&ktMidi(m)) return; ensureAudio(); if(!master) master=newMaster('song'); if(LIVE.held[m]) liveOff(m);
-  const into=LIVE.rec?LIVE.recInto||'lead':recViewOpen()&&REC.mode==='keys'?keysInto():rollPaneOpen()?rollRecPart():padsOn()?'drums':'lead', ng=keysSound(into,m,vel);
+  if(LIVE.fromApp&&window.__JUCE__&&LIVEN.eng){ const t=LIVEN.engT; LIVEN.engT=performance.now(); liveNSync(); LIVEN.engT=t; } const into=liveInto(), ng=liveNHere(into)?null:keysSound(into,m,vel);
   let pos=LIVE.rec?posAt(ac.currentTime):null; if(LIVE.rec&&!pos&&LIVE.recCount) pos={si:LIVE.recSi,beat:0}; /* 11 Nov: a note a moment before the count-in ends lands on the first beat instead of being lost */ LIVE.held[m]={ng,pos,t:ac.currentTime,v:vel,oct:LIVE.oct}; keysRefresh();
   const k=document.querySelector(`.lk-key[data-m="${m}"]`); if(k) k.classList.add('down'); }
-function liveOff(m){ const h=LIVE.held[m]; if(!h) return; delete LIVE.held[m]; const now=ac.currentTime; if(h.ng){ h.ng.gain.setTargetAtTime(0,now,.05); setTimeout(()=>{ try{ h.ng.disconnect(); }catch(e){} },900); }
+function liveOff(m){ const h=LIVE.held[m]; if(!h) return; delete LIVE.held[m]; const now=ac.currentTime; if(h.ng){ const at=Math.max(now,h.t+.11); /* a quick tap: its release can arrive with the press, which cut it to nothing */ h.ng.gain.setTargetAtTime(0,at,.05); setTimeout(()=>{ try{ h.ng.disconnect(); }catch(e){} },900+(at-now)*1000); }
   if(LIVE.rec&&h.pos&&(h.pos.si===LIVE.recSi||LIVE.recAcross)){ const spb=S.PT?60/(typeof tempoAt==='function'?tempoAt(h.pos.si,h.pos.beat):S.bpm):60/S.bpm; LIVE.recNotes.push({m,beat:h.pos.beat,dur:Math.max(.1,(now-h.t)/spb),v:h.v,oct:h.oct,si:h.pos.si}); renderLiveStatus(); }
   keysRefresh();
   const k=document.querySelector(`.lk-key[data-m="${m}"]`); if(k) k.classList.remove('down'); }
@@ -12731,9 +12744,12 @@ function nativeBarHTML(){ const H=esc(NATIVE.host||'your DAW'); return `<div cla
   <div class="set-row" id="nbTempoRow" hidden><div class="set-l"><b>Tempo</b></div><div class="set-c"><button class="btn mini-btn" id="nbTempo" hidden></button></div></div></div>`; }
 // MIDI you play into the plugin (keyboard -> DAW -> Semitone): play-along, ear training and quizzes use noteOn; Compose/Orchestral play and record live
 function nativeKbMsg(){ return `Your MIDI keyboard comes in through ${NATIVE.host||'your DAW'}: select the Semitone Studio channel (in FL Studio, click it in the Channel Rack) and play. It works here, in Play along and in Ear training.`; }
-function nativeMidiIn(d){ const m=(d&&d.m)||[]; if(typeof ktMidi==='function'&&m.length>=3&&(m[0]&0xF0)===0x90&&m[2]>0&&ktMidi(m[1])) return; for(let i=0;i+2<m.length;i+=3) if((m[i]&0xF0)===0xB0&&typeof autCC==='function') autCC(m[i+1],m[i+2]); const page=(location.hash||'#compose').slice(1); const learnish=/^(play|read|ear|learn|time)$/.test(page); if(!learnish&&m.length>=3){ const st=m[0]&0xF0; if(st===0x90&&m[2]>0) capPush(m[1],m[2]/127,true); else if(st===0x80||st===0x90) capPush(m[1],0,false); }
+/* 28 Dec (Jamie: MIDI input sometimes misses notes): the app sends what you played about 60 times a second, so a chord (or a quick tap and its release)
+   arrives as one batch. Only the batch's first note reached Capture, and a key-lesson answer threw the rest of the batch away. Every note counts now. */
+function nativeMidiIn(d){ const m=(d&&d.m)||[]; for(let i=0;i+2<m.length;i+=3) if((m[i]&0xF0)===0xB0&&typeof autCC==='function') autCC(m[i+1],m[i+2]); const page=(location.hash||'#compose').slice(1); const learnish=/^(play|read|ear|learn|time)$/.test(page);
   for(let i=0;i+2<m.length;i+=3){ const st=m[i], n=m[i+1], v=m[i+2], c=st&0xf0; const on=c===0x90&&v>0, off=c===0x80||(c===0x90&&v===0); if(!on&&!off) continue;
-    try{ if(learnish){ on?noteOn(n,Math.max(.4,v/127)):noteOff(n); } else { on?liveOn(n,v/127):liveOff(n); } }catch(e){} } }
+    if(on&&typeof ktMidi==='function'&&ktMidi(n)) continue; if(!learnish){ try{ capPush(n,on?v/127:0,on); }catch(e){} }
+    LIVE.fromApp=true; try{ if(learnish){ on?noteOn(n,Math.max(.4,v/127)):noteOff(n); } else { on?liveOn(n,v/127):liveOff(n); } }catch(e){} LIVE.fromApp=false; } }
 /* big text from the app arrives as base64: see forPage in PluginEditor.cpp */
 function nB64(x){
  if(!x)return '';
@@ -12853,7 +12869,7 @@ function open51(d){if(G51.ignore)return;
 }
 
 function nativeInit(){ if(!NATIVE.on) return;
-  nOn('st_init',d=>{ d.project=(d.plugin||d.again||window.__noStart)?nB64(d.projectB64):''; if(NATIVE.inited){ /* 25 Nov: a DAW preset or project put another song in while the window was open */ if(d.again&&d.project){ keepSong('a song from your DAW'); stopPlay(); if(!nativeRestore(d.project)) restoreFailed(); nativeSync(); nativeSaveState(); } return; } if(d.second) setTimeout(()=>toast('Semitone is already open. This window keeps its own autosave.'),1200); if(d.restored==='damaged') setTimeout(()=>toast('Your last autosave was damaged. It is kept in Semitone’s folder; your saved songs are safe.'),900); if(d.prefs&&d.prefs.theme){ /* the app's settings file still says Studio Black right after the page moved to Glass, so this start's move wins and is saved there too */ const th=THEME.glassMoved&&d.prefs.theme==='studio-black'?'glass':themeGlassOnce(d.prefs.theme); themeUse(th,th!==d.prefs.theme||!!THEME.glassMoved); THEME.glassMoved=false; } if(d.prefs&&d.prefs.click&&typeof clkLoad==='function'){ clkLoad(d.prefs.click); if($('#clkBtn')) clkSync(); } NATIVE.plugin=!!d.plugin; NATIVE.drumHit=!!d.drumHit; NATIVE.wideCh=!!d.wideCh; NATIVE.bounce2=!!d.bounce2; NATIVE.bounceBack=!!d.bounceBack; NATIVE.convert=!!d.convert; NATIVE.lib=!!d.lib; NATIVE.lib2=!!d.lib2; NATIVE.extSynth=!!d.extSynth; NATIVE.host=(d.host||'').replace(/\s*\(.*\)$/,'')||'your DAW'; if(NATIVE.host==='Unknown') NATIVE.host='your DAW'; if(/fruity|fl ?studio/i.test(NATIVE.host)) NATIVE.host='FL Studio'; 
+  nOn('st_init',d=>{ d.project=(d.plugin||d.again||window.__noStart)?nB64(d.projectB64):''; if(NATIVE.inited){ /* 25 Nov: a DAW preset or project put another song in while the window was open */ if(d.again&&d.project){ keepSong('a song from your DAW'); stopPlay(); if(!nativeRestore(d.project)) restoreFailed(); nativeSync(); nativeSaveState(); } return; } if(d.second) setTimeout(()=>toast('Semitone is already open. This window keeps its own autosave.'),1200); if(d.restored==='damaged') setTimeout(()=>toast('Your last autosave was damaged. It is kept in Semitone’s folder; your saved songs are safe.'),900); if(d.prefs&&d.prefs.theme){ /* the app's settings file still says Studio Black right after the page moved to Glass, so this start's move wins and is saved there too */ const th=THEME.glassMoved&&d.prefs.theme==='studio-black'?'glass':themeGlassOnce(d.prefs.theme); themeUse(th,th!==d.prefs.theme||!!THEME.glassMoved); THEME.glassMoved=false; } if(d.prefs&&d.prefs.click&&typeof clkLoad==='function'){ clkLoad(d.prefs.click); if($('#clkBtn')) clkSync(); } NATIVE.plugin=!!d.plugin; NATIVE.drumHit=!!d.drumHit; NATIVE.live=!!d.live; LIVEN.sent=''; LIVEN.ready=-1; NATIVE.wideCh=!!d.wideCh; NATIVE.bounce2=!!d.bounce2; NATIVE.bounceBack=!!d.bounceBack; NATIVE.convert=!!d.convert; NATIVE.lib=!!d.lib; NATIVE.lib2=!!d.lib2; NATIVE.extSynth=!!d.extSynth; NATIVE.host=(d.host||'').replace(/\s*\(.*\)$/,'')||'your DAW'; if(NATIVE.host==='Unknown') NATIVE.host='your DAW'; if(/fruity|fl ?studio/i.test(NATIVE.host)) NATIVE.host='FL Studio'; 
     /* 5 Dec: the app/DAW controls are Settings › In your DAW (the plug-in) and the status dot beside ⚙ */
     { const D=$('#setDaw'); if(D) D.innerHTML=nativeBarHTML(); } document.body.classList.add('is-native');
     // inside a DAW the song is saved in the DAW project: no browser 'restore unsaved work' prompt
@@ -12869,7 +12885,7 @@ function nativeInit(){ if(!NATIVE.on) return;
   nOn('st_song_opened',open51);
   nOn('st_init',()=>bootShown());
   nOn('st_host',nativeHost); nOn('st_host_loaded',d=>{ if(HOSTS.showCh!=null&&d&&d.ch===HOSTS.showCh){ HOSTS.showCh=null; if(d.ok)nEmit('st_host_open',{ch:d.ch}); } });
-  nOn('st_midiin',nativeMidiIn); nOn('st_midi_inputs',midiInputsGot); nOn('st_macro_host',macroHost);
+  nOn('st_midiin',nativeMidiIn); nOn('st_live_ready',d=>{ LIVEN.ready=d&&d.ch!=null?+d.ch:-1; }); setInterval(liveNSync,250); nOn('st_midi_inputs',midiInputsGot); nOn('st_macro_host',macroHost);
   nOn('st_saved',d=>toast(d.ok?'Saved to '+d.path:'Not saved'));
   for(const ev of ['pointerdown','pointerup','keydown','input','change','drop','paste','hashchange'])window.addEventListener(ev,()=>{dirty54=true},true);
   setInterval(periodic54,700); setInterval(nativeSaveState,1000);
